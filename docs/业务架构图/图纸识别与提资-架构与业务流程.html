@@ -1,0 +1,1996 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>图纸识别与提资 · 架构与 15 步业务流程（交互演示版）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F5F7FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --ink-primary: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+      --line-hair: #E2E8F0;
+      --line-strong: #CBD5E1;
+
+      --harness: #0F766E;
+      --harness-soft: #ECFDF5;
+      --harness-border: #99F6E4;
+
+      --model: #C2410C;
+      --model-soft: #FFF7ED;
+      --model-border: #FED7AA;
+
+      --human: #1D4ED8;
+      --human-soft: #EFF6FF;
+      --human-border: #BFDBFE;
+
+      --store: #334155;
+      --store-soft: #F1F5F9;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+
+      --font-sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line-hair);
+    }
+    .topbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 28px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--ink-primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding-left: 10px;
+      border-left: 1px solid var(--line-hair);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      padding: 6px 2px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.16s ease, border-color 0.16s ease;
+    }
+    .nav-links a:hover { color: var(--ink-primary); }
+    .nav-links a.active {
+      color: var(--ink-primary);
+      font-weight: 600;
+      border-bottom-color: var(--harness);
+    }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--harness);
+      background: var(--harness);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease;
+    }
+    .nav-cta:hover { background: #0D645D; }
+
+    /* Container */
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 26px 28px 68px;
+    }
+
+    /* Compact Editorial Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 24px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .hero-copy {
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--harness);
+    }
+    .hero h1 {
+      margin: 6px 0 10px;
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hero-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      max-width: 56ch;
+    }
+    .formula-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .formula-bar .seg-model { color: var(--model); font-weight: 600; }
+    .formula-bar .seg-harness { color: var(--harness); font-weight: 600; }
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line-hair);
+    }
+    .metric-item .m-val {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+    .metric-item .m-lbl {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .hero-visual {
+      position: relative;
+      min-height: 268px;
+      background: #EBF0F5;
+      overflow: hidden;
+    }
+    .hero-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hero-visual::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0%, rgba(15, 23, 42, 0) 24%, rgba(15, 23, 42, 0.45) 100%);
+      pointer-events: none;
+    }
+    .hero-caption {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 14px;
+      z-index: 2;
+    }
+    .hero-caption-box {
+      display: inline-block;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 30px 0 14px;
+    }
+    .sec-head h2 {
+      margin: 2px 0 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--harness);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .sec-sub {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    /* 3-Image Visual Pairing Strip */
+    .visual-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .visual-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 128px minmax(0, 1fr);
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+    }
+    .visual-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-card);
+      transform: translateY(-2px);
+    }
+    .visual-card.is-active {
+      border-color: var(--harness);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+    .visual-thumb {
+      background: #E2E8F0;
+      min-height: 96px;
+      overflow: hidden;
+    }
+    .visual-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .visual-meta {
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+    .visual-meta .v-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--harness);
+    }
+    .visual-meta .v-tag.amber { color: var(--model); }
+    .visual-meta .v-tag.blue { color: var(--human); }
+    .visual-meta .v-title { font-size: 13.5px; font-weight: 700; }
+    .visual-meta .v-desc { font-size: 12px; color: var(--ink-secondary); line-height: 1.4; }
+
+    /* Interactive Diagram Stage Shell */
+    .stage-shell {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .control-bar {
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--line-hair);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 33px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .ctrl-btn:hover { background: #F1F5F9; border-color: #94A3B8; }
+    .ctrl-btn.primary {
+      background: var(--harness);
+      border-color: var(--harness);
+      color: #fff;
+    }
+    .ctrl-btn.primary:hover { background: #0D645D; }
+    .ctrl-btn.is-playing {
+      background: var(--model);
+      border-color: var(--model);
+      color: #fff;
+    }
+    .seg-tabs {
+      display: inline-flex;
+      background: #E2E8F0;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      gap: 2px;
+    }
+    .seg-tab {
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .seg-tab.active {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .speed-select {
+      height: 33px;
+      padding: 0 9px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Presenter Narrator Deck (Crisp, Concise — No Wall of Text) */
+    .narrator-bar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+      padding: 13px 18px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--line-hair);
+    }
+    .step-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--harness);
+      background: var(--harness-soft);
+      border: 1px solid var(--harness-border);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+    .step-badge.role-model {
+      color: var(--model);
+      background: var(--model-soft);
+      border-color: var(--model-border);
+    }
+    .step-badge.role-human {
+      color: var(--human);
+      background: var(--human-soft);
+      border-color: var(--human-border);
+    }
+    .step-badge.role-store {
+      color: var(--store);
+      background: var(--store-soft);
+      border-color: var(--line-strong);
+    }
+    .narrator-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 2px;
+    }
+    .narrator-desc {
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+    .narrator-facts {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .fact-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-hair);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .fact-chip strong { color: var(--ink-primary); }
+
+    /* Diagram Viewport */
+    .diagram-viewport {
+      padding: 16px 18px 18px;
+      background:
+        radial-gradient(circle at 1px 1px, #E2E8F0 1px, transparent 0) 0 0 / 24px 24px,
+        #FCFDFE;
+      overflow-x: auto;
+    }
+    .diag-svg {
+      width: 100%;
+      min-width: 1120px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Interactive SVG Node & Edge Animation States */
+    .s-node {
+      cursor: pointer;
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+    .s-node:hover .n-rect { stroke-width: 2; }
+    .diag-svg.has-focus .s-node { opacity: 0.32; }
+    .diag-svg.has-focus .s-node.is-visited { opacity: 0.62; }
+    .diag-svg.has-focus .s-node.is-active {
+      opacity: 1;
+      filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.14));
+    }
+    .diag-svg.has-focus .s-node.is-skipped { opacity: 0.18; }
+
+    .s-edge {
+      transition: opacity 0.25s ease, stroke-width 0.22s ease;
+    }
+    .diag-svg.has-focus .s-edge { opacity: 0.18; }
+    .diag-svg.has-focus .s-edge.is-visited { opacity: 0.55; }
+    .diag-svg.has-focus .s-edge.is-active {
+      opacity: 1;
+      stroke-width: 2.6;
+      stroke-dasharray: 8 6;
+      animation: dashFlow 0.85s linear infinite;
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .ambient-flow {
+      stroke-dasharray: 5 5;
+      animation: dashFlow 2s linear infinite;
+    }
+    @keyframes haloPulse {
+      0%, 100% { stroke-opacity: 0.92; stroke-width: 2.6; }
+      50% { stroke-opacity: 0.3; stroke-width: 4.4; }
+    }
+    .n-halo {
+      fill: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .s-node.is-active .n-halo {
+      opacity: 1;
+      animation: haloPulse 1.5s ease-in-out infinite;
+    }
+
+    /* Compact 15-Step Timeline Scrubber */
+    .step-strip {
+      display: grid;
+      grid-template-columns: repeat(15, minmax(0, 1fr));
+      gap: 6px;
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--line-hair);
+    }
+    .step-pill-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-hair);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all 0.15s ease;
+    }
+    .step-pill-btn:hover { border-color: var(--line-strong); color: var(--ink-primary); }
+    .step-pill-btn .sp-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .step-pill-btn .sp-lbl {
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .step-pill-btn.is-active {
+      background: var(--harness);
+      border-color: var(--harness);
+      color: #fff;
+    }
+    .step-pill-btn.is-active.role-model {
+      background: var(--model);
+      border-color: var(--model);
+    }
+    .step-pill-btn.is-active.role-human {
+      background: var(--human);
+      border-color: var(--human);
+    }
+    .step-pill-btn.is-active.role-store {
+      background: var(--store);
+      border-color: var(--store);
+    }
+    .step-pill-btn.is-skipped {
+      opacity: 0.42;
+      border-style: dashed;
+    }
+
+    .stage-footer {
+      padding: 11px 18px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--line-hair);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .legend-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .swatch-dash { width: 20px; height: 0; border-top: 2px dashed var(--model); display: inline-block; }
+
+    /* Compact Tabbed Reference Drawer (No Long Wall of Text) */
+    .ref-shell {
+      margin-top: 28px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .ref-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 18px 0;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--line-hair);
+    }
+    .ref-tab {
+      border: 0;
+      background: transparent;
+      padding: 10px 16px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+    .ref-tab:hover { color: var(--ink-primary); }
+    .ref-tab.active {
+      color: var(--harness);
+      border-bottom-color: var(--harness);
+    }
+    .ref-panel {
+      display: none;
+      padding: 20px 22px;
+    }
+    .ref-panel.active { display: block; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .mini-card {
+      padding: 14px 16px;
+      border: 1px solid var(--line-hair);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+    }
+    .mini-card .mc-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--harness);
+      margin-bottom: 4px;
+    }
+    .mini-card h4 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+    .mini-card p { margin: 0; font-size: 12.5px; color: var(--ink-secondary); line-height: 1.5; }
+
+    .chk-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .chk-table th, .chk-table td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line-hair);
+    }
+    .chk-table th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+    }
+    .chk-code {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .tag-p0 { color: #B91C1C; font-weight: 600; }
+    .tag-revisit { color: var(--model); font-weight: 600; }
+    .tag-ok { color: var(--harness); font-weight: 600; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-flow,
+      .s-edge.is-active,
+      .s-node.is-active .n-halo {
+        animation: none !important;
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .hero { grid-template-columns: 1fr; }
+      .visual-strip { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .metrics-row { grid-template-columns: repeat(2, 1fr); }
+      .narrator-bar { grid-template-columns: 1fr; }
+      .step-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./图纸识别与提资-架构与业务流程.html">
+        <span class="brand-mark">TZ</span>
+        <span class="brand-title">图纸识别与提资</span>
+        <span class="brand-sub">架构与 15 步端到端业务流程</span>
+      </a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#arch-section" class="active">系统架构图</a>
+        <a href="#workflow-section">15 步业务流程</a>
+        <a href="#reference-section">规则速查</a>
+        <a href="./图纸识别与提资-架构图.html">架构图独立大屏 ↗</a>
+      </nav>
+      <button class="nav-cta" id="heroDemoBtn" type="button">▶ 演示 15 步流程</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- Hero Banner -->
+    <section class="hero" aria-label="项目概览">
+      <div class="hero-copy">
+        <div>
+          <div class="eyebrow">PowerCostingAI · Tizi Architecture &amp; Workflow</div>
+          <h1>图纸识别与提资：架构全景与 15 步业务闭环</h1>
+          <p class="hero-desc">
+            以确定性矢量坐标提取为主引擎、视觉大模型仅在 3 处受控提议、跨表守恒校验与人工审核闸门兜底，实现高准确、可追溯、断点可恢复的电力工程施工图提资交付。
+          </p>
+        </div>
+        <div class="formula-bar">
+          <strong>Agent</strong>
+          <span>=</span>
+          <span class="seg-model">Model（仅 3 处虚线提议）</span>
+          <span>+</span>
+          <span class="seg-harness">Harness（L1 ~ L6 六层确定性终审）</span>
+        </div>
+        <div class="metrics-row">
+          <div class="metric-item">
+            <div class="m-val">1.00</div>
+            <div class="m-lbl">黄金集 Micro-F1</div>
+          </div>
+          <div class="metric-item">
+            <div class="m-val">16.8s</div>
+            <div class="m-lbl">9 册 / 214 塔端到端</div>
+          </div>
+          <div class="metric-item">
+            <div class="m-val">15 步</div>
+            <div class="m-lbl">四泳道闭环演进</div>
+          </div>
+          <div class="metric-item">
+            <div class="m-val">3 处</div>
+            <div class="m-lbl">受控模型提议点</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img
+          src="./images/hero-grid-blueprint.jpg"
+          alt="高压输电铁塔与 CAD 工程施工图纸矢量解析示意图"
+          referrerpolicy="no-referrer"
+        />
+        <div class="hero-caption">
+          <div class="hero-caption-box">矢量网格首轮零幻觉 · 局部详图红框复核 · 双轨 Excel 交付</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: INTERACTIVE ARCHITECTURE DIAGRAM WITH IMAGERY -->
+    <div class="sec-head" id="arch-section">
+      <div>
+        <div class="sec-kicker">01 · System Architecture</div>
+        <h2>系统架构图（Harness 六层骨架 + Model 三处提议）</h2>
+      </div>
+      <p class="sec-sub">点击下方场景图或架构模块可直接高亮讲解，也可一键自动动画演示。</p>
+    </div>
+
+    <div class="visual-strip" aria-label="架构核心场景配图">
+      <div class="visual-card" data-arch-jump="2" tabindex="0">
+        <div class="visual-thumb">
+          <img src="./images/hero-grid-blueprint.jpg" alt="矢量图纸坐标提取" referrerpolicy="no-referrer" />
+        </div>
+        <div class="visual-meta">
+          <span class="v-tag">N1 → N3 · 确定性主引擎</span>
+          <div class="v-title">矢量网格首轮提数</div>
+          <div class="v-desc">直接读 PDF 网格坐标，9 张提资表零 Token 复现。</div>
+        </div>
+      </div>
+
+      <div class="visual-card" data-arch-jump="4" tabindex="0">
+        <div class="visual-thumb">
+          <img src="./images/visual-crop-detail.jpg" alt="基础详图局部精裁复核" referrerpolicy="no-referrer" />
+        </div>
+        <div class="visual-meta">
+          <span class="v-tag amber">N4 ⇄ N5 / N6 · 视觉重访</span>
+          <div class="v-title">缺口触发局部精裁</div>
+          <div class="v-desc">仅补基础/塔重缺口，自动外扩防截断、只填空位。</div>
+        </div>
+      </div>
+
+      <div class="visual-card" data-arch-jump="5" tabindex="0">
+        <div class="visual-thumb">
+          <img src="./images/dual-excel-delivery.jpg" alt="双轨 Excel 交付成果" referrerpolicy="no-referrer" />
+        </div>
+        <div class="visual-meta">
+          <span class="v-tag blue">N7 ⇄ N8 → N9 · 门控交付</span>
+          <div class="v-title">人工闸门与双轨导出</div>
+          <div class="v-desc">P0 清零后放行标准表与带追溯核查表。</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="stage-shell" aria-label="交互式架构图舞台">
+      <div class="control-bar">
+        <div class="ctrl-group">
+          <button class="ctrl-btn primary" id="archPlayBtn" type="button">▶ 自动讲解架构</button>
+          <button class="ctrl-btn" id="archPrevBtn" type="button">◀ 上一步</button>
+          <button class="ctrl-btn" id="archNextBtn" type="button">下一步 ▶</button>
+          <button class="ctrl-btn" id="archResetBtn" type="button">↺ 全景</button>
+        </div>
+        <div class="ctrl-group">
+          <select class="speed-select" id="archSpeedSelect" aria-label="架构动画速度">
+            <option value="4200">讲解慢速 (4.2s)</option>
+            <option value="2800" selected>标准节奏 (2.8s)</option>
+            <option value="1700">快速巡检 (1.7s)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="narrator-bar" aria-live="polite">
+        <span class="step-badge" id="archBadge">架构全景</span>
+        <div>
+          <div class="narrator-title" id="archTitle">点击「自动讲解架构」或点击任意模块，动态高亮信号流向</div>
+          <div class="narrator-desc" id="archDesc">左侧 Harness（L1~L6）掌握控制流、唯一库写入与规则终审；右侧 Model 仅在 N2 / N3-V / N6 三处提供受控提议。</div>
+        </div>
+        <div class="narrator-facts" id="archFacts">
+          <span class="fact-chip"><strong>唯一写库</strong> workbook_store_patch</span>
+          <span class="fact-chip"><strong>重访预算</strong> ≤2 轮 / ≤24 图</span>
+        </div>
+      </div>
+
+      <div class="diagram-viewport">
+        <!-- PURE SVG: ZERO HTML TAGS INSIDE SVG -->
+        <svg id="archSvg" class="diag-svg" viewBox="0 0 1320 650" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图纸识别与提资系统架构图">
+          <defs>
+            <marker id="a-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0F766E" />
+            </marker>
+            <marker id="a-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#C2410C" />
+            </marker>
+            <marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1D4ED8" />
+            </marker>
+            <marker id="a-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#334155" />
+            </marker>
+            <filter id="glowA" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="3" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Top UI Layer -->
+          <g class="s-node" data-aid="ui">
+            <rect class="n-halo" x="16" y="10" width="1288" height="84" rx="13" stroke="#1D4ED8" />
+            <rect class="n-rect" x="20" y="14" width="1280" height="76" rx="11" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5" />
+            <text x="36" y="38" font-size="13" font-weight="700" fill="#1E40AF">交互工作台 · 中栏主控（发起 / SSE 进度 / 行内审单 / 下载） + 右栏按需 3-Tab 对图（PDF 红框定位）</text>
+            <text x="36" y="62" font-size="11.5" fill="#475569">主线入口：/api/tizi/chat 驱动状态图 ｜ 兼容旧轨：POST /api/tizi/run 走 TiziJob 线性步骤（不入图） ｜ 侧栏 #drawingHistory 隔离历史</text>
+          </g>
+
+          <!-- Harness Container -->
+          <rect x="20" y="114" width="956" height="516" rx="13" fill="#F3FAF9" stroke="#99F6E4" stroke-width="1.5" />
+          <text x="36" y="138" font-size="13.5" font-weight="700" fill="#0F766E">HARNESS · 六层确定性工程骨架（L1 ~ L6）</text>
+
+          <!-- L1 + L2 -->
+          <g class="s-node" data-aid="l12">
+            <rect class="n-halo" x="32" y="148" width="932" height="60" rx="10" stroke="#0F766E" />
+            <rect class="n-rect" x="36" y="152" width="452" height="52" rx="8" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.2" />
+            <text x="50" y="173" font-size="12" font-weight="700" fill="#0F766E">L1 · 脱敏与限幅网关</text>
+            <text x="50" y="191" font-size="10.5" fill="#475569">DesensitizeGateway · ≤3 图 / ≤1568px · &gt;2KB 落盘传引用</text>
+
+            <rect class="n-rect" x="504" y="152" width="456" height="52" rx="8" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.2" />
+            <text x="518" y="173" font-size="12" font-weight="700" fill="#0F766E">L2 · 13 个 Pydantic 契约工具</text>
+            <text x="518" y="191" font-size="10.5" fill="#475569">唯一写库白名单：仅 workbook_store_patch 可修改九张提资表</text>
+          </g>
+
+          <!-- L3 Execution Frame -->
+          <rect x="36" y="218" width="924" height="236" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4" />
+          <text x="50" y="240" font-size="12.5" font-weight="700" fill="#0F172A">L3 · LangGraph StateGraph + SqliteSaver 编排核心（max_revisits=2 · max_vlm_crops=24）</text>
+
+          <!-- Row 1: N1 -> N2 -> N3 -> N3-V -> N4 -->
+          <g class="s-node" data-aid="n12">
+            <rect class="n-halo" x="48" y="252" width="320" height="64" rx="9" stroke="#0F766E" />
+            <rect class="n-rect" x="52" y="256" width="144" height="56" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.3" />
+            <text x="64" y="278" font-size="12" font-weight="700" fill="#0F766E">N1 · 建档体检</text>
+            <text x="64" y="296" font-size="10.5" fill="#475569">T0~T3 与 doc_role</text>
+
+            <rect class="n-rect" x="216" y="256" width="148" height="56" rx="7" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.3" />
+            <text x="228" y="278" font-size="12" font-weight="700" fill="#9A3412">N2 · 版式路由</text>
+            <text x="228" y="296" font-size="10.5" fill="#475569">直通 / 陌生院学表头</text>
+          </g>
+
+          <g class="s-node" data-aid="n3">
+            <rect class="n-halo" x="382" y="252" width="174" height="64" rx="9" stroke="#059669" />
+            <rect class="n-rect" x="386" y="256" width="166" height="56" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+            <text x="398" y="278" font-size="12" font-weight="700" fill="#065F46">N3 · 九表首轮提取</text>
+            <text x="398" y="296" font-size="10.5" fill="#059669">矢量网格 · 零 Token</text>
+          </g>
+
+          <g class="s-node" data-aid="n3v">
+            <rect class="n-halo" x="572" y="252" width="166" height="64" rx="9" stroke="#C2410C" />
+            <rect class="n-rect" x="576" y="256" width="158" height="56" rx="7" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.3" stroke-dasharray="5 3" />
+            <text x="588" y="278" font-size="12" font-weight="700" fill="#9A3412">N3-V · 扫描补读</text>
+            <text x="588" y="296" font-size="10.5" fill="#475569">串行 · 仅 T0 扫描表</text>
+          </g>
+
+          <g class="s-node" data-aid="n4">
+            <rect class="n-halo" x="756" y="252" width="188" height="64" rx="9" stroke="#0F766E" />
+            <rect class="n-rect" x="760" y="256" width="180" height="56" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5" />
+            <text x="772" y="278" font-size="12" font-weight="700" fill="#0F766E">N4 · 跨表约束校验</text>
+            <text x="772" y="296" font-size="10.5" fill="#475569">CHK-01~08 缺口/冲突</text>
+          </g>
+
+          <!-- Row 2: N5 -> N6 | N7 -> N8 -> N9 -->
+          <g class="s-node" data-aid="n56">
+            <rect class="n-halo" x="48" y="366" width="424" height="72" rx="9" stroke="#C2410C" />
+            <rect class="n-rect" x="52" y="370" width="190" height="64" rx="7" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.3" />
+            <text x="64" y="392" font-size="12" font-weight="700" fill="#0F766E">N5 · 确定性规划重访</text>
+            <text x="64" y="410" font-size="10.5" fill="#475569">纯 Python（不调模型）</text>
+            <text x="64" y="424" font-size="10" fill="#64748B">同型号合并 · 跨轮去重</text>
+
+            <rect class="n-rect" x="266" y="370" width="202" height="64" rx="7" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5" />
+            <text x="278" y="392" font-size="12" font-weight="700" fill="#9A3412">N6 · 局部视觉精裁补缺</text>
+            <text x="278" y="410" font-size="10.5" fill="#475569">Send 并行 · 外扩 +20%</text>
+            <text x="278" y="424" font-size="10" fill="#C2410C">只填空位 · 禁区间/占位词</text>
+          </g>
+
+          <g class="s-node" data-aid="n789">
+            <rect class="n-halo" x="502" y="366" width="444" height="72" rx="9" stroke="#1D4ED8" />
+            <rect class="n-rect" x="506" y="370" width="136" height="64" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4" />
+            <text x="518" y="392" font-size="12" font-weight="700" fill="#1E40AF">N7 · 审核闸门</text>
+            <text x="518" y="410" font-size="10.5" fill="#475569">P0/P1/P2 挂起</text>
+            <text x="518" y="424" font-size="10" fill="#1D4ED8">interrupt()</text>
+
+            <rect class="n-rect" x="660" y="370" width="132" height="64" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3" />
+            <text x="672" y="392" font-size="12" font-weight="700" fill="#1E40AF">N8 · 恢复重算</text>
+            <text x="672" y="410" font-size="10.5" fill="#475569">4 腿基础 DAG</text>
+            <text x="672" y="424" font-size="10" fill="#1D4ED8">resume 唤醒</text>
+
+            <rect class="n-rect" x="810" y="370" width="132" height="64" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+            <text x="822" y="392" font-size="12" font-weight="700" fill="#065F46">N9 · 双轨交付</text>
+            <text x="822" y="410" font-size="10.5" fill="#475569">标准 + 核查表</text>
+            <text x="822" y="424" font-size="10" fill="#059669">P0=0 门控</text>
+          </g>
+
+          <!-- Bottom L4 / L5 / L6 -->
+          <g class="s-node" data-aid="l456">
+            <rect class="n-halo" x="32" y="468" width="932" height="146" rx="10" stroke="#334155" />
+            <rect class="n-rect" x="36" y="472" width="298" height="138" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+            <text x="50" y="496" font-size="12" font-weight="700" fill="#0F172A">L4 · 唯一权威库与记忆</text>
+            <text x="50" y="518" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#0F766E">08_store/workbook_v2.json</text>
+            <text x="50" y="538" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#334155">09_checkpoints/langgraph.sqlite</text>
+            <text x="50" y="560" font-size="10.5" fill="#475569">enterprise_memory/ 仅存验证表头</text>
+            <text x="50" y="578" font-size="10.5" fill="#9A3412">严禁写入未核 VLM 读数</text>
+
+            <rect class="n-rect" x="350" y="472" width="296" height="138" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+            <text x="364" y="496" font-size="12" font-weight="700" fill="#0F172A">L5 · 评测与全链路观测</text>
+            <text x="364" y="518" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#334155">10_traces/trace.jsonl</text>
+            <text x="364" y="538" font-size="10.5" fill="#475569">SSE 实时流桥接中栏进度卡</text>
+            <text x="364" y="560" font-size="10.5" font-weight="600" fill="#059669">龙泉山黄金集 Micro-F1 = 1.00</text>
+            <text x="364" y="578" font-size="10.5" fill="#64748B">9 册 PDF / 214 塔 · 16.8s</text>
+
+            <rect class="n-rect" x="662" y="472" width="298" height="138" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+            <text x="676" y="496" font-size="12" font-weight="700" fill="#0F172A">L6 · 约束校验与恢复</text>
+            <text x="676" y="518" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#0F766E">CHK-01~08 跨表与量纲守恒</text>
+            <text x="676" y="538" font-size="10.5" fill="#475569">VLM 标定上限 ≤0.78</text>
+            <text x="676" y="560" font-size="10.5" fill="#334155">evaluate_export_gate() 阻断 P0</text>
+            <text x="676" y="578" font-size="10.5" fill="#1E40AF">4 腿基础 DAG 自动联动重算</text>
+          </g>
+
+          <!-- Right Model Column -->
+          <rect x="1000" y="114" width="300" height="516" rx="13" fill="#FFF8F1" stroke="#FDBA74" stroke-width="1.5" stroke-dasharray="6 4" />
+          <text x="1016" y="138" font-size="13.5" font-weight="700" fill="#9A3412">MODEL · 仅 3 处虚线提议</text>
+
+          <g class="s-node" data-aid="m1">
+            <rect class="n-halo" x="1012" y="152" width="276" height="136" rx="10" stroke="#C2410C" />
+            <rect class="n-rect" x="1016" y="156" width="268" height="128" rx="8" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.4" />
+            <text x="1030" y="179" font-size="12" font-weight="700" fill="#9A3412">通道 ① · N2 陌生院学表头</text>
+            <text x="1030" y="200" font-size="10.5" fill="#334155">同义词 &lt;0.85 且未命中记忆</text>
+            <text x="1030" y="218" font-size="10.5" fill="#334155">只学一次列映射 Schema</text>
+            <text x="1030" y="242" font-size="10.5" font-weight="600" fill="#C2410C">门控：5 行物理值域自检</text>
+            <text x="1030" y="260" font-size="10" fill="#64748B">自检失败禁入 N3</text>
+          </g>
+
+          <g class="s-node" data-aid="m2">
+            <rect class="n-halo" x="1012" y="302" width="276" height="136" rx="10" stroke="#C2410C" />
+            <rect class="n-rect" x="1016" y="306" width="268" height="128" rx="8" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.4" />
+            <text x="1030" y="329" font-size="12" font-weight="700" fill="#9A3412">通道 ② · N3-V 扫描表补读</text>
+            <text x="1030" y="350" font-size="10.5" fill="#334155">仅针对无文字层 T0 扫描页</text>
+            <text x="1030" y="368" font-size="10.5" fill="#334155">全工程上限 ≤6 张截图</text>
+            <text x="1030" y="392" font-size="10.5" font-weight="600" fill="#C2410C">门控：标定上限 ≤0.78</text>
+            <text x="1030" y="410" font-size="10" fill="#64748B">强制标为 vlm_pending</text>
+          </g>
+
+          <g class="s-node" data-aid="m3">
+            <rect class="n-halo" x="1012" y="452" width="276" height="162" rx="10" stroke="#C2410C" />
+            <rect class="n-rect" x="1016" y="456" width="268" height="154" rx="8" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.4" />
+            <text x="1030" y="479" font-size="12" font-weight="700" fill="#9A3412">通道 ③ · N6 详图局部精裁</text>
+            <text x="1030" y="500" font-size="10.5" fill="#334155">仅 CHK-08 / CHK-04 触发</text>
+            <text x="1030" y="518" font-size="10.5" fill="#334155">必须存在对应 T3 详图分册</text>
+            <text x="1030" y="542" font-size="10.5" font-weight="600" fill="#C2410C">门控：截断自动外扩 +20%</text>
+            <text x="1030" y="560" font-size="10" fill="#64748B">拦截区间值与占位词</text>
+            <text x="1030" y="576" font-size="10" fill="#64748B">只填空位，绝不覆盖矢量数</text>
+          </g>
+
+          <!-- Edges -->
+          <path id="ae-ui-n1" class="s-edge" d="M 124 90 L 124 254" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#a-blue)" />
+          <path id="ae-n1-n2" class="s-edge" d="M 196 284 L 214 284" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#a-teal)" />
+          <path id="ae-n2-n3" class="s-edge" d="M 364 284 L 384 284" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#a-teal)" />
+          <path id="ae-n3-n3v" class="s-edge" d="M 552 284 L 574 284" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#a-teal)" />
+          <path id="ae-n3v-n4" class="s-edge" d="M 734 284 L 758 284" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#a-teal)" />
+          <path id="ae-n4-n5" class="s-edge" d="M 812 312 L 812 338 L 146 338 L 146 368" fill="none" stroke="#C2410C" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#a-amber)" />
+          <path id="ae-n5-n6" class="s-edge" d="M 242 402 L 264 402" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#a-teal)" />
+          <path id="ae-n6-n4" class="s-edge" d="M 366 370 L 366 352 L 850 352 L 850 314" fill="none" stroke="#0F766E" stroke-width="1.7" marker-end="url(#a-teal)" />
+          <path id="ae-n4-n7" class="s-edge" d="M 888 312 L 888 358 L 574 358 L 574 368" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#a-blue)" />
+          <path id="ae-n7-n8" class="s-edge" d="M 642 402 L 658 402" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#a-blue)" />
+          <path id="ae-n8-n9" class="s-edge" d="M 792 402 L 808 402" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#a-teal)" />
+          <path id="ae-n9-ui" class="s-edge" d="M 896 370 L 896 208 L 986 208 L 986 90" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#a-teal)" />
+          <path id="ae-n2-m1" class="s-edge ambient-flow" d="M 290 256 L 290 212 L 1014 212" fill="none" stroke="#C2410C" stroke-width="1.5" marker-end="url(#a-amber)" />
+          <path id="ae-n3v-m2" class="s-edge ambient-flow" d="M 655 256 L 655 246 L 988 246 L 988 368 L 1014 368" fill="none" stroke="#C2410C" stroke-width="1.5" marker-end="url(#a-amber)" />
+          <path id="ae-n6-m3" class="s-edge ambient-flow" d="M 366 434 L 366 448 L 988 448 L 988 532 L 1014 532" fill="none" stroke="#C2410C" stroke-width="1.5" marker-end="url(#a-amber)" />
+          <path id="ae-l3-bot" class="s-edge" d="M 498 454 L 498 470" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#a-slate)" />
+
+          <circle id="archPacket" r="5.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" filter="url(#glowA)" opacity="0" pointer-events="none" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 2: SIMPLIFIED & ANIMATED 15-STEP END-TO-END WORKFLOW -->
+    <div class="sec-head" id="workflow-section">
+      <div>
+        <div class="sec-kicker">02 · 15-Step End-to-End Business Workflow</div>
+        <h2>简明 15 步端到端业务流程图（四泳道动画演示）</h2>
+      </div>
+      <p class="sec-sub">图面仅保留步骤编号与一句核心动作；点击任意步骤或播放演示，下方讲解条实时同步说明。</p>
+    </div>
+
+    <section class="stage-shell" aria-label="15步端到端业务流程图">
+      <div class="control-bar">
+        <div class="ctrl-group">
+          <button class="ctrl-btn primary" id="wfPlayBtn" type="button">▶ 开始 15 步演示</button>
+          <button class="ctrl-btn" id="wfPrevBtn" type="button">◀ 上一步</button>
+          <button class="ctrl-btn" id="wfNextBtn" type="button">下一步 ▶</button>
+          <button class="ctrl-btn" id="wfResetBtn" type="button">↺ 全景</button>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="seg-tabs" role="tablist" aria-label="流程模式切换">
+            <button class="seg-tab active" data-wf-mode="full" type="button">全链路（15步含视觉重访）</button>
+            <button class="seg-tab" data-wf-mode="fast" type="button">纯矢量快车道（零模型）</button>
+          </div>
+          <select class="speed-select" id="wfSpeedSelect" aria-label="流程动画速度">
+            <option value="3800">讲解慢速 (3.8s)</option>
+            <option value="2500" selected>标准节奏 (2.5s)</option>
+            <option value="1500">快速巡检 (1.5s)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Synchronized Concise Step Presenter Bar -->
+      <div class="narrator-bar" aria-live="polite">
+        <span class="step-badge" id="wfBadge">流程全景 · 15 步</span>
+        <div>
+          <div class="narrator-title" id="wfTitle">点击「开始 15 步演示」或直接点选图中任一步骤卡片</div>
+          <div class="narrator-desc" id="wfDesc">四条泳道清晰划定职责：造价员负责发起与终审、Harness 负责编排与守恒校验、Model 仅在 04/06/09 三步受控补位、L4 负责唯一落库。</div>
+        </div>
+        <div class="narrator-facts" id="wfFacts">
+          <span class="fact-chip"><strong>执行方</strong> 全链路四泳道</span>
+          <span class="fact-chip"><strong>模型介入</strong> 仅 04 / 06 / 09</span>
+        </div>
+      </div>
+
+      <div class="diagram-viewport">
+        <!-- PURE SVG: STRICTLY ZERO HTML TAGS INSIDE SVG — CLEAN, SCANNABLE 15-STEP SWIMLANE FLOW -->
+        <svg id="wfSvg" class="diag-svg" viewBox="0 0 1320 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="15步端到端业务流程图">
+          <defs>
+            <marker id="w-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0F766E" />
+            </marker>
+            <marker id="w-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#C2410C" />
+            </marker>
+            <marker id="w-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1D4ED8" />
+            </marker>
+            <marker id="w-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#334155" />
+            </marker>
+            <filter id="glowW" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="3.2" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+
+          <!-- 4 Horizontal Swimlanes Background -->
+          <!-- Lane A: User / UI -->
+          <rect x="14" y="16" width="1292" height="126" rx="10" fill="#F8FBFF" stroke="#DBEAFE" stroke-width="1.2" />
+          <rect x="14" y="16" width="106" height="126" rx="10" fill="#EFF6FF" />
+          <rect x="108" y="16" width="12" height="126" fill="#EFF6FF" />
+          <text x="67" y="72" font-size="12.5" font-weight="700" text-anchor="middle" fill="#1E40AF">造价员</text>
+          <text x="67" y="92" font-size="10.5" text-anchor="middle" fill="#3B82F6">主控与审单</text>
+
+          <!-- Lane B: Harness Deterministic -->
+          <rect x="14" y="156" width="1292" height="162" rx="10" fill="#F3FAF9" stroke="#CCFBF1" stroke-width="1.2" />
+          <rect x="14" y="156" width="106" height="162" rx="10" fill="#CCFBF1" fill-opacity="0.55" />
+          <rect x="108" y="156" width="12" height="162" fill="#CCFBF1" fill-opacity="0.55" />
+          <text x="67" y="232" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0F766E">Harness</text>
+          <text x="67" y="252" font-size="10.5" text-anchor="middle" fill="#0F766E">确定性主干</text>
+
+          <!-- Lane C: Model 3 Proposal Points -->
+          <rect x="14" y="332" width="1292" height="132" rx="10" fill="#FFF9F3" stroke="#FED7AA" stroke-width="1.2" stroke-dasharray="5 3" />
+          <rect x="14" y="332" width="106" height="132" rx="10" fill="#FFEDD5" fill-opacity="0.7" />
+          <rect x="108" y="332" width="12" height="132" fill="#FFEDD5" fill-opacity="0.7" />
+          <text x="67" y="392" font-size="12.5" font-weight="700" text-anchor="middle" fill="#9A3412">Model</text>
+          <text x="67" y="412" font-size="10.5" text-anchor="middle" fill="#C2410C">仅 3 处提议</text>
+
+          <!-- Lane D: L4 Authority Store & Delivery -->
+          <rect x="14" y="478" width="1292" height="126" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2" />
+          <rect x="14" y="478" width="106" height="126" rx="10" fill="#E2E8F0" fill-opacity="0.65" />
+          <rect x="108" y="478" width="12" height="126" fill="#E2E8F0" fill-opacity="0.65" />
+          <text x="67" y="534" font-size="12.5" font-weight="700" text-anchor="middle" fill="#334155">L4 底座</text>
+          <text x="67" y="554" font-size="10.5" text-anchor="middle" fill="#64748B">唯一库与交付</text>
+
+          <!-- CONNECTORS (Clean Orthogonal Routing) -->
+          <path id="we-1-2" class="s-edge" d="M 282 79 L 314 79" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#w-blue)" />
+          <path id="we-2-3" class="s-edge" d="M 388 112 L 388 148 L 210 148 L 210 176" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#w-blue)" />
+          <path id="we-3-4" class="s-edge" d="M 282 212 L 314 212" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#w-teal)" />
+          <path id="we-4-5" class="s-edge" d="M 462 212 L 494 212" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#w-teal)" />
+          <!-- 04 optional model call down to note -->
+          <path id="we-4-m" class="s-edge" d="M 388 248 L 388 358" fill="none" stroke="#C2410C" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#w-amber)" />
+          <!-- 05 -> 06 (serial down to Model Lane) -->
+          <path id="we-5-6" class="s-edge" d="M 568 248 L 568 358" fill="none" stroke="#C2410C" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#w-amber)" />
+          <!-- 05 fast-track direct to 07 -->
+          <path id="we-5-7-fast" class="s-edge" d="M 642 212 L 674 212" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#w-teal)" />
+          <!-- 06 -> 07 (back up to Harness N4) -->
+          <path id="we-6-7" class="s-edge" d="M 642 394 L 660 394 L 660 228 L 674 228" fill="none" stroke="#0F766E" stroke-width="1.7" marker-end="url(#w-teal)" />
+          <!-- 07 -> 08 (revisit trigger) -->
+          <path id="we-7-8-clean" class="s-edge" d="M 822 212 L 854 212" fill="none" stroke="#C2410C" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#w-amber)" />
+          <!-- 08 -> 09 (down to Model Lane Col 5) -->
+          <path id="we-8-9" class="s-edge" d="M 928 248 L 928 358" fill="none" stroke="#C2410C" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#w-amber)" />
+          <!-- 09 -> 07 (revisit loop back to N4) -->
+          <path id="we-9-7" class="s-edge" d="M 854 394 L 748 394 L 748 250" fill="none" stroke="#0F766E" stroke-width="1.7" marker-end="url(#w-teal)" />
+          <text x="802" y="412" font-size="10" font-weight="600" text-anchor="middle" fill="#0F766E">回填空位 → 重验 N4</text>
+
+          <!-- 07 -> 10 (converged / fast track over to Col 6 N7) -->
+          <path id="we-7-10" class="s-edge" d="M 748 176 L 748 164 L 1071 164 L 1071 176" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#w-blue)" />
+          <text x="908" y="158" font-size="10" font-weight="600" text-anchor="middle" fill="#1D4ED8">收敛或达上限 → 进入审核闸门</text>
+
+          <!-- 10 -> 11 (up to User Lane Col 6) -->
+          <path id="we-10-11" class="s-edge" d="M 1071 176 L 1071 114" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#w-blue)" />
+
+          <!-- 11 -> 12 (cleanly through gap between Step 11 and Step 15) -->
+          <path id="we-11-12" class="s-edge" d="M 1136 96 L 1146 96 L 1146 150 L 1190 150 L 1190 176" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#w-blue)" />
+
+          <!-- 12 -> 13 (down within Harness Lane) -->
+          <path id="we-12-13" class="s-edge" d="M 1220 244 L 1220 264" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#w-teal)" />
+
+          <!-- 13 -> 14 (down to L4 Delivery Store) -->
+          <path id="we-13-14" class="s-edge" d="M 1220 308 L 1220 502" fill="none" stroke="#059669" stroke-width="1.9" marker-end="url(#w-teal)" />
+
+          <!-- 14 -> 15 (clean right-margin return lane up to Step 15) -->
+          <path id="we-14-15" class="s-edge" d="M 1292 542 L 1303 542 L 1303 79 L 1294 79" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#w-teal)" />
+
+          <!-- L4 Authority Store Persistence Links -->
+          <path id="we-5-store" class="s-edge" d="M 520 248 L 520 502" fill="none" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#w-slate)" />
+          <path id="we-10-store" class="s-edge" d="M 1030 248 L 1030 502" fill="none" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#w-slate)" />
+
+          <!-- ==================== 15 CRISP STEP NODES ==================== -->
+          <!-- Step 01 (User Lane, Col 1) -->
+          <g class="s-node" data-step="1">
+            <rect class="n-halo" x="134" y="42" width="152" height="74" rx="10" stroke="#1D4ED8" />
+            <rect class="n-rect" x="138" y="46" width="144" height="66" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4" />
+            <text x="150" y="68" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">01 · 造价员</text>
+            <text x="150" y="87" font-size="12.5" font-weight="700" fill="#0F172A">选目录建任务</text>
+            <text x="150" y="103" font-size="10.5" fill="#64748B">绑定工程 PDF 文件夹</text>
+          </g>
+
+          <!-- Step 02 (User Lane, Col 2) -->
+          <g class="s-node" data-step="2">
+            <rect class="n-halo" x="312" y="42" width="152" height="74" rx="10" stroke="#1D4ED8" />
+            <rect class="n-rect" x="316" y="46" width="144" height="66" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4" />
+            <text x="328" y="68" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">02 · 造价员</text>
+            <text x="328" y="87" font-size="12.5" font-weight="700" fill="#0F172A">中栏发起提资</text>
+            <text x="328" y="103" font-size="10.5" fill="#64748B">启动 LangGraph 主线</text>
+          </g>
+
+          <!-- Step 03 (Harness Lane, Col 1) -->
+          <g class="s-node" data-step="3">
+            <rect class="n-halo" x="134" y="174" width="152" height="76" rx="10" stroke="#0F766E" />
+            <rect class="n-rect" x="138" y="178" width="144" height="68" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4" />
+            <text x="150" y="200" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">03 · N1 确定性</text>
+            <text x="150" y="219" font-size="12.5" font-weight="700" fill="#0F172A">建档与载体体检</text>
+            <text x="150" y="235" font-size="10.5" fill="#64748B">标定 T0~T3 / 分册角色</text>
+          </g>
+
+          <!-- Step 04 (Harness Lane, Col 2 + Model Channel 1 below) -->
+          <g class="s-node" data-step="4">
+            <rect class="n-halo" x="312" y="174" width="152" height="76" rx="10" stroke="#C2410C" />
+            <rect class="n-rect" x="316" y="178" width="144" height="68" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4" />
+            <text x="328" y="200" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">04 · N2 路由</text>
+            <text x="328" y="219" font-size="12.5" font-weight="700" fill="#0F172A">版式与表头映射</text>
+            <text x="328" y="235" font-size="10.5" fill="#64748B">同义词直通 / 陌生学1次</text>
+          </g>
+
+          <!-- Visual callout box in Model Lane for Channel 1 (tied to Step 4) -->
+          <g class="s-node" data-step="4">
+            <rect class="n-rect" x="316" y="360" width="144" height="68" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.3" stroke-dasharray="4 3" />
+            <text x="328" y="381" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">Model 通道 ①</text>
+            <text x="328" y="400" font-size="12" font-weight="700" fill="#9A3412">生疏院学表头</text>
+            <text x="328" y="416" font-size="10" fill="#7C2D12">须过 5 行值域自检</text>
+          </g>
+
+          <!-- Step 05 (Harness Lane, Col 3) -->
+          <g class="s-node" data-step="5">
+            <rect class="n-halo" x="492" y="174" width="152" height="76" rx="10" stroke="#059669" />
+            <rect class="n-rect" x="496" y="178" width="144" height="68" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.6" />
+            <text x="508" y="200" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#059669">05 · N3 零模型</text>
+            <text x="508" y="219" font-size="12.5" font-weight="700" fill="#065F46">九表首轮提取</text>
+            <text x="508" y="235" font-size="10.5" fill="#047857">矢量网格 100% 复现</text>
+          </g>
+
+          <!-- Step 06 (Model Lane, Col 3) -->
+          <g class="s-node" data-step="6">
+            <rect class="n-halo" x="492" y="356" width="152" height="76" rx="10" stroke="#C2410C" />
+            <rect class="n-rect" x="496" y="360" width="144" height="68" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5" />
+            <text x="508" y="381" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">06 · N3-V 模型 ②</text>
+            <text x="508" y="400" font-size="12.5" font-weight="700" fill="#9A3412">扫描件补读通道</text>
+            <text x="508" y="416" font-size="10" fill="#7C2D12">仅 T0 扫描 · 压至 ≤0.78</text>
+          </g>
+
+          <!-- Step 07 (Harness Lane, Col 4) -->
+          <g class="s-node" data-step="7">
+            <rect class="n-halo" x="672" y="174" width="152" height="76" rx="10" stroke="#0F766E" />
+            <rect class="n-rect" x="676" y="178" width="144" height="68" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6" />
+            <text x="688" y="200" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">07 · N4 校验</text>
+            <text x="688" y="219" font-size="12.5" font-weight="700" fill="#0F172A">跨表约束与分流</text>
+            <text x="688" y="235" font-size="10.5" fill="#64748B">CHK-01~08 判重访/P0</text>
+          </g>
+
+          <!-- Step 08 (Harness Lane, Col 5) -->
+          <g class="s-node" data-step="8">
+            <rect class="n-halo" x="852" y="174" width="152" height="76" rx="10" stroke="#0F766E" />
+            <rect class="n-rect" x="856" y="178" width="144" height="68" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4" />
+            <text x="868" y="200" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">08 · N5 纯代码</text>
+            <text x="868" y="219" font-size="12.5" font-weight="700" fill="#0F172A">确定性规划重访</text>
+            <text x="868" y="235" font-size="10.5" fill="#64748B">型号合并 · 跨轮去重</text>
+          </g>
+
+          <!-- Step 09 (Model Lane, Col 5) -->
+          <g class="s-node" data-step="9">
+            <rect class="n-halo" x="852" y="356" width="152" height="76" rx="10" stroke="#C2410C" />
+            <rect class="n-rect" x="856" y="360" width="144" height="68" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6" />
+            <text x="868" y="381" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">09 · N6 模型 ③</text>
+            <text x="868" y="400" font-size="12.5" font-weight="700" fill="#9A3412">详图局部精裁</text>
+            <text x="868" y="416" font-size="10" fill="#7C2D12">外扩+20% · 只填空位</text>
+          </g>
+
+          <!-- Step 10 (Harness Lane, Col 6) -->
+          <g class="s-node" data-step="10">
+            <rect class="n-halo" x="1014" y="174" width="114" height="76" rx="10" stroke="#1D4ED8" />
+            <rect class="n-rect" x="1018" y="178" width="106" height="68" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" />
+            <text x="1028" y="200" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">10 · N7</text>
+            <text x="1028" y="219" font-size="12" font-weight="700" fill="#1E40AF">审核挂起</text>
+            <text x="1028" y="235" font-size="10" fill="#475569">P0/P1/P2 队列</text>
+          </g>
+
+          <!-- Step 11 (User Lane, Col 6) -->
+          <g class="s-node" data-step="11">
+            <rect class="n-halo" x="992" y="42" width="148" height="74" rx="10" stroke="#1D4ED8" />
+            <rect class="n-rect" x="996" y="46" width="140" height="66" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6" />
+            <text x="1008" y="68" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">11 · 造价员</text>
+            <text x="1008" y="87" font-size="12.5" font-weight="700" fill="#0F172A">审单与红框对图</text>
+            <text x="1008" y="103" font-size="10.5" fill="#64748B">裁决 P0 / 确认 P1</text>
+          </g>
+
+          <!-- Step 12 (Harness Lane, Col 7 Top) -->
+          <g class="s-node" data-step="12">
+            <rect class="n-halo" x="1144" y="174" width="152" height="74" rx="10" stroke="#1D4ED8" />
+            <rect class="n-rect" x="1148" y="178" width="144" height="66" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4" />
+            <text x="1160" y="199" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">12 · N8 恢复</text>
+            <text x="1160" y="218" font-size="12" font-weight="700" fill="#1E40AF">联动 4 腿重算</text>
+            <text x="1160" y="234" font-size="10" fill="#475569">Command(resume)</text>
+          </g>
+
+          <!-- Step 13 (Harness Lane, Col 7 Bottom) -->
+          <g class="s-node" data-step="13">
+            <rect class="n-halo" x="1144" y="262" width="152" height="50" rx="9" stroke="#059669" />
+            <rect class="n-rect" x="1148" y="266" width="144" height="42" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+            <text x="1160" y="284" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#059669">13 · N9 导出门控</text>
+            <text x="1160" y="300" font-size="10.5" fill="#065F46">校验 P0 = 0 放行</text>
+          </g>
+
+          <!-- L4 Persistent Context Boxes (Left/Mid) -->
+          <rect x="138" y="504" width="440" height="76" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+          <text x="154" y="528" font-size="12" font-weight="700" fill="#0F172A">唯一权威底稿：08_store/workbook_v2.json</text>
+          <text x="154" y="548" font-size="10.5" fill="#475569">步骤 05 / 06 / 09 / 12 全部通过 workbook_store_patch 写入同一份 9 表底稿</text>
+          <text x="154" y="566" font-size="10" font-family="IBM Plex Mono, monospace" fill="#64748B">同步落盘：10_traces/trace.jsonl ｜ enterprise_memory/</text>
+
+          <rect x="600" y="504" width="480" height="76" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+          <text x="616" y="528" font-size="12" font-weight="700" fill="#0F172A">断点持久化：09_checkpoints/langgraph.sqlite</text>
+          <text x="616" y="548" font-size="10.5" fill="#475569">步骤 10 挂起后完整保存执行栈，关闭桌面端重启仍可原位恢复审核</text>
+          <text x="616" y="566" font-size="10" font-family="IBM Plex Mono, monospace" fill="#64748B">SSE 实时推送至中栏流式进度卡</text>
+
+          <!-- Step 14 (L4 Lane, Right) -->
+          <g class="s-node" data-step="14">
+            <rect class="n-halo" x="1144" y="500" width="152" height="84" rx="10" stroke="#059669" />
+            <rect class="n-rect" x="1148" y="504" width="144" height="76" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.6" />
+            <text x="1160" y="526" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#059669">14 · L4 落盘</text>
+            <text x="1160" y="546" font-size="12.5" font-weight="700" fill="#0F172A">双轨 Excel 产出</text>
+            <text x="1160" y="564" font-size="10.5" fill="#475569">标准 9 表 + 核查表</text>
+          </g>
+
+          <!-- Step 15 (User Lane, Right) -->
+          <g class="s-node" data-step="15">
+            <rect class="n-halo" x="1152" y="42" width="144" height="74" rx="10" stroke="#059669" />
+            <rect class="n-rect" x="1156" y="46" width="136" height="66" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.6" />
+            <text x="1168" y="68" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#059669">15 · 交付完成</text>
+            <text x="1168" y="87" font-size="12.5" font-weight="700" fill="#065F46">下载与下游衔接</text>
+            <text x="1168" y="103" font-size="10.5" fill="#047857">对接物资与造价评审</text>
+          </g>
+
+          <!-- Animated Signal Packet for 15-Step Workflow -->
+          <circle id="wfPacket" r="6" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" filter="url(#glowW)" opacity="0" pointer-events="none" />
+        </svg>
+      </div>
+
+      <!-- Compact 15-Step Clickable Scrubber Strip -->
+      <div class="step-strip" id="wfStrip" aria-label="15 步快速跳转条"></div>
+
+      <div class="stage-footer">
+        <div class="legend-list">
+          <span class="legend-item"><span class="swatch" style="background:#1D4ED8"></span>造价员交互与裁决</span>
+          <span class="legend-item"><span class="swatch" style="background:#0F766E"></span>Harness 确定性执行</span>
+          <span class="legend-item"><span class="swatch-dash"></span>Model 受控提议（仅 04 / 06 / 09）</span>
+          <span class="legend-item"><span class="swatch" style="background:#334155"></span>L4 唯一库与断点落盘</span>
+        </div>
+        <div>提示：点击任意步骤卡片或底部编号即可定点讲解</div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: COMPACT TABBED QUICK REFERENCE (NO WALL OF TEXT) -->
+    <section class="ref-shell" id="reference-section" aria-label="核心规则速查">
+      <div class="ref-tabs" role="tablist">
+        <button class="ref-tab active" data-ref="boundaries" type="button">读图必知（3 条红线）</button>
+        <button class="ref-tab" data-ref="sheets" type="button">9 张院标提资表</button>
+        <button class="ref-tab" data-ref="chk" type="button">CHK-01 ~ 08 约束与门控</button>
+      </div>
+
+      <div class="ref-panel active" id="panel-boundaries">
+        <div class="grid-3">
+          <div class="mini-card">
+            <div class="mc-code">REDLINE 01 · ENTRY</div>
+            <h4>主线状态图 vs 兼容旧轨</h4>
+            <p>对话「开始提资」（<code>/api/tizi/chat</code>）走 LangGraph 状态图；<code>POST /api/tizi/run</code> 保留为旧线性接口，互不混淆。</p>
+          </div>
+          <div class="mini-card">
+            <div class="mc-code">REDLINE 02 · NO BLIND VLM</div>
+            <h4>首轮不读详图，N5 不调模型</h4>
+            <p>N3-V 仅读 T0 扫描表；N5 是纯 Python 确定性规划；T3 详图仅在 N4 报 CHK-04/08 且存在对应分册时由 N6 精裁。</p>
+          </div>
+          <div class="mini-card">
+            <div class="mc-code">REDLINE 03 · EXPORT GATE</div>
+            <h4>P0 未清零禁出标准表</h4>
+            <p>运距单位、量纲冲突等 P0 项不送模型猜测，强制交造价员在 N7 裁决；P0=0 方可经 N9 导出标准提资表。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref-panel" id="panel-sheets">
+        <div class="grid-3">
+          <div class="mini-card"><div class="mc-code">SHEET 01 ~ 03</div><h4>基础档案与杆塔明细</h4><p>① 工程概况与路径参数 · ② 杆塔明细表（塔号/塔型/呼高/全高/塔重） · ③ 基础工程量表（4 腿砼/钢筋/垫层）</p></div>
+          <div class="mini-card"><div class="mc-code">SHEET 04 ~ 06</div><h4>导地线、绝缘子与接地</h4><p>④ 导地线及 OPGW 架线表 · ⑤ 绝缘子串与金具表 · ⑥ 接地装置及土壤电阻率（ρ）明细</p></div>
+          <div class="mini-card"><div class="mc-code">SHEET 07 ~ 09</div><h4>交叉跨越、护坡与材料清册</h4><p>⑦ 交叉跨越明细表 · ⑧ 护坡/挡土墙/排水沟防护表 · ⑨ 工程材料汇总清册（统一 kg→t 换算）</p></div>
+        </div>
+      </div>
+
+      <div class="ref-panel" id="panel-chk">
+        <table class="chk-table">
+          <thead>
+            <tr>
+              <th>规则编号</th>
+              <th>校验维度</th>
+              <th>处置动作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="chk-code">CHK-01 ~ 03</td>
+              <td>塔号全集一致性、段号外键完整、跨表总数守恒</td>
+              <td class="tag-p0">异常入 P0 队列，阻断标准表导出</td>
+            </tr>
+            <tr>
+              <td class="chk-code">CHK-04</td>
+              <td>杆塔塔重 / 全高缺失校验</td>
+              <td class="tag-revisit">有 tower_profile 分册 → 触发 N5/N6 局部精裁</td>
+            </tr>
+            <tr>
+              <td class="chk-code">CHK-05 ~ 07</td>
+              <td>运距单位冲突（m vs km）、量纲冲突（m vs m³）、物理上下限</td>
+              <td class="tag-p0">严禁送模型，直接列 P0 交造价员裁决</td>
+            </tr>
+            <tr>
+              <td class="chk-code">CHK-08</td>
+              <td>非标基础单腿砼量 / 钢筋量缺失校验</td>
+              <td class="tag-revisit">有 foundation_detail 分册 → 触发 N5/N6 精裁；无分册入 P2</td>
+            </tr>
+            <tr>
+              <td class="chk-code">GATE · N9</td>
+              <td><code>evaluate_export_gate()</code> 导出红线</td>
+              <td class="tag-ok">仅 P0 = 0 放行标准 9 表；核查表始终带证据追溯输出</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function createPacketAnimator(circleEl) {
+        let rafId = null;
+        let currentPath = null;
+        return {
+          stop() {
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            currentPath = null;
+            circleEl.setAttribute("opacity", "0");
+          },
+          run(edgeId, color) {
+            this.stop();
+            if (!edgeId || reducedMotion()) return;
+            const pathEl = document.getElementById(edgeId);
+            if (!pathEl || typeof pathEl.getTotalLength !== "function") return;
+            const len = pathEl.getTotalLength();
+            if (!len) return;
+            currentPath = pathEl;
+            circleEl.setAttribute("fill", color || "#0F766E");
+            circleEl.setAttribute("opacity", "1");
+            const dur = 1250;
+            let start = null;
+            function frame(ts) {
+              if (!currentPath) return;
+              if (!start) start = ts;
+              const p = ((ts - start) % dur) / dur;
+              const pt = currentPath.getPointAtLength(p * len);
+              circleEl.setAttribute("cx", pt.x.toFixed(1));
+              circleEl.setAttribute("cy", pt.y.toFixed(1));
+              rafId = requestAnimationFrame(frame);
+            }
+            rafId = requestAnimationFrame(frame);
+          }
+        };
+      }
+
+      /* ==================== 1. ARCHITECTURE DIAGRAM CONTROLLER ==================== */
+      const ARCH_STEPS = [
+        {
+          badge: "架构 1 / 6 · 交互入口",
+          role: "human",
+          title: "中栏主控 + 右栏按需对图",
+          desc: "中栏承载目录选择、发起提资、SSE 流式进度与行内审单；右栏默认收起，点单元格再滑出 3-Tab 与 PDF 红框。",
+          facts: ["主线 /api/tizi/chat", "兼容 /api/tizi/run 独立旧轨"],
+          nodes: ["ui"],
+          edges: ["ae-ui-n1"],
+          packet: "ae-ui-n1",
+          color: "#1D4ED8",
+          vCard: null
+        },
+        {
+          badge: "架构 2 / 6 · L1 + L2 护栏",
+          role: "harness",
+          title: "L1 脱敏限幅 + L2 工具写库白名单",
+          desc: "出站图片先经脱敏与 ≤1568px 限幅；13 个注册工具里只有 workbook_store_patch 能修改 9 张提资表。",
+          facts: ["≤3 图 / ≤1568px", "唯一写库白名单"],
+          nodes: ["l12"],
+          edges: [],
+          packet: null,
+          color: "#0F766E",
+          vCard: null
+        },
+        {
+          badge: "架构 3 / 6 · N1 → N2 → N3 主干",
+          role: "harness",
+          title: "建档路由 + 九表首轮确定性提取",
+          desc: "N1 标记 T0~T3；N2 优先同义词与记忆直通（生疏院仅调 1 次模型学表头 + 5 行自检）；N3 矢量网格零 Token 写齐 9 表。",
+          facts: ["Model 通道 ① 可选", "N3 零 Token 100% 复现"],
+          nodes: ["n12", "n3", "m1"],
+          edges: ["ae-n1-n2", "ae-n2-n3", "ae-n2-m1"],
+          packet: "ae-n2-n3",
+          color: "#0F766E",
+          vCard: 2
+        },
+        {
+          badge: "架构 4 / 6 · N3-V 扫描补读",
+          role: "model",
+          title: "与 N3 串行，仅补读无文字层 T0 扫描件",
+          desc: "无扫描件毫秒跳过；存在 T0 扫描表时最多裁 6 张图交 Model 通道 ②，结果标定压至 ≤0.78（vlm_pending）。",
+          facts: ["Model 通道 ②", "标定上限 ≤0.78"],
+          nodes: ["n3v", "m2"],
+          edges: ["ae-n3-n3v", "ae-n3v-m2", "ae-n3v-n4"],
+          packet: "ae-n3v-m2",
+          color: "#C2410C",
+          vCard: null
+        },
+        {
+          badge: "架构 5 / 6 · N4 ⇄ N5 / N6 视觉重访",
+          role: "model",
+          title: "缺口触发 → N5 纯代码规划 → N6 局部精裁",
+          desc: "仅 CHK-08/04 缺口且有详图分册时重访。N5 纯 Python 合并同型号去重；N6 并行精裁、外扩防截断、只填空位并回边重验 N4。",
+          facts: ["N5 不调模型", "Model 通道 ③ 只填空位"],
+          nodes: ["n4", "n56", "m3"],
+          edges: ["ae-n4-n5", "ae-n5-n6", "ae-n6-m3", "ae-n6-n4"],
+          packet: "ae-n6-m3",
+          color: "#C2410C",
+          vCard: 4
+        },
+        {
+          badge: "架构 6 / 6 · N7 ⇄ N8 → N9 与底座",
+          role: "human",
+          title: "人工闸门挂起、4 腿重算与双轨交付",
+          desc: "N7 持久化挂起 P0/P1/P2 队列；造价员裁决后 N8 唤醒并联动 4 腿 DAG 重算；N9 校验 P0=0 导出标准表与核查表。",
+          facts: ["SQLite 原位恢复", "Micro-F1 = 1.00 / 16.8s"],
+          nodes: ["n789", "l456", "ui"],
+          edges: ["ae-n4-n7", "ae-n7-n8", "ae-n8-n9", "ae-n9-ui", "ae-l3-bot"],
+          packet: "ae-n9-ui",
+          color: "#059669",
+          vCard: 5
+        }
+      ];
+
+      const archSvg = document.getElementById("archSvg");
+      const archBadge = document.getElementById("archBadge");
+      const archTitle = document.getElementById("archTitle");
+      const archDesc = document.getElementById("archDesc");
+      const archFacts = document.getElementById("archFacts");
+      const archPlayBtn = document.getElementById("archPlayBtn");
+      const archSpeedSelect = document.getElementById("archSpeedSelect");
+      const archPacketAnim = createPacketAnimator(document.getElementById("archPacket"));
+      const visualCards = Array.from(document.querySelectorAll(".visual-card"));
+
+      let archIdx = -1;
+      let archPlaying = false;
+      let archTimer = null;
+
+      function setArchOverview() {
+        stopArchPlay();
+        archIdx = -1;
+        archSvg.classList.remove("has-focus");
+        archSvg.querySelectorAll(".s-node, .s-edge").forEach(el => el.classList.remove("is-active", "is-visited"));
+        visualCards.forEach(c => c.classList.remove("is-active"));
+        archPacketAnim.stop();
+        archBadge.textContent = "架构全景";
+        archBadge.className = "step-badge";
+        archTitle.textContent = "点击「自动讲解架构」或点击任意模块，动态高亮信号流向";
+        archDesc.textContent = "左侧 Harness（L1~L6）掌握控制流、唯一库写入与规则终审；右侧 Model 仅在 N2 / N3-V / N6 三处提供受控提议。";
+        archFacts.innerHTML = '<span class="fact-chip"><strong>唯一写库</strong> workbook_store_patch</span><span class="fact-chip"><strong>重访预算</strong> ≤2 轮 / ≤24 图</span>';
+      }
+
+      function showArchStep(i) {
+        if (i < 0 || i >= ARCH_STEPS.length) { setArchOverview(); return; }
+        archIdx = i;
+        const st = ARCH_STEPS[i];
+        archSvg.classList.add("has-focus");
+        archSvg.querySelectorAll(".s-node, .s-edge").forEach(el => el.classList.remove("is-active", "is-visited"));
+        st.nodes.forEach(id => {
+          const el = archSvg.querySelector(`.s-node[data-aid="${id}"]`);
+          if (el) el.classList.add("is-active");
+        });
+        st.edges.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add("is-active");
+        });
+        visualCards.forEach(c => c.classList.toggle("is-active", Number(c.dataset.archJump) === st.vCard));
+
+        archBadge.textContent = st.badge;
+        archBadge.className = "step-badge role-" + st.role;
+        archTitle.textContent = st.title;
+        archDesc.textContent = st.desc;
+        archFacts.innerHTML = st.facts.map(f => `<span class="fact-chip">${f}</span>`).join("");
+        archPacketAnim.run(st.packet, st.color);
+      }
+
+      function stopArchPlay() {
+        archPlaying = false;
+        if (archTimer) { clearInterval(archTimer); archTimer = null; }
+        archPlayBtn.textContent = "▶ 自动讲解架构";
+        archPlayBtn.classList.remove("is-playing");
+      }
+
+      function toggleArchPlay() {
+        if (archPlaying) { stopArchPlay(); return; }
+        stopWfPlay();
+        archPlaying = true;
+        archPlayBtn.textContent = "⏸ 暂停架构讲解";
+        archPlayBtn.classList.add("is-playing");
+        showArchStep(archIdx < 0 || archIdx >= ARCH_STEPS.length - 1 ? 0 : archIdx + 1);
+        archTimer = setInterval(() => {
+          showArchStep(archIdx < ARCH_STEPS.length - 1 ? archIdx + 1 : 0);
+        }, Number(archSpeedSelect.value) || 2800);
+      }
+
+      archPlayBtn.addEventListener("click", toggleArchPlay);
+      document.getElementById("archPrevBtn").addEventListener("click", () => {
+        stopArchPlay();
+        showArchStep(archIdx <= 0 ? ARCH_STEPS.length - 1 : archIdx - 1);
+      });
+      document.getElementById("archNextBtn").addEventListener("click", () => {
+        stopArchPlay();
+        showArchStep(archIdx >= ARCH_STEPS.length - 1 ? 0 : archIdx + 1);
+      });
+      document.getElementById("archResetBtn").addEventListener("click", setArchOverview);
+      archSpeedSelect.addEventListener("change", () => {
+        if (archPlaying) { stopArchPlay(); toggleArchPlay(); }
+      });
+      visualCards.forEach(card => {
+        const go = () => {
+          stopArchPlay();
+          showArchStep(Number(card.dataset.archJump));
+        };
+        card.addEventListener("click", go);
+        card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      });
+      archSvg.querySelectorAll(".s-node").forEach(n => {
+        n.addEventListener("click", () => {
+          stopArchPlay();
+          const aid = n.dataset.aid;
+          const idx = ARCH_STEPS.findIndex(s => s.nodes.includes(aid));
+          if (idx >= 0) showArchStep(idx);
+        });
+      });
+
+      /* ==================== 2. 15-STEP WORKFLOW CONTROLLER ==================== */
+      const WF_STEPS = [
+        {
+          step: 1, short: "选目录", role: "human", owner: "造价员 · 界面", model: "不调模型",
+          title: "01 · 新建提资任务并选择工程目录",
+          desc: "在侧栏「图纸识别与提资」新建隔离会话（session_kind='drawing'），选定包含全部施工图与提资总表的本地 PDF 目录。",
+          edge: null, color: "#1D4ED8"
+        },
+        {
+          step: 2, short: "发起提资", role: "human", owner: "造价员 · 中栏", model: "不调模型",
+          title: "02 · 中栏一键发起「开始提资」",
+          desc: "中栏调用 /api/tizi/chat（或 /api/tizi/harness/run）进入 LangGraph 状态图主线，同时建立 SSE 实时进度流。",
+          edge: "we-1-2", color: "#1D4ED8"
+        },
+        {
+          step: 3, short: "N1 建档", role: "harness", owner: "Harness · N1", model: "不调模型",
+          title: "03 · N1 建档盘点与载体体检",
+          desc: "扫描目录内所有 PDF，判定载体类型（T0 扫描 / T1 矢量 / T2 混合 / T3 详图）与业务角色 doc_role，生成工程清单。",
+          edge: "we-2-3", color: "#0F766E"
+        },
+        {
+          step: 4, short: "N2 路由", role: "model", owner: "Harness + Model ①", model: "陌生院仅学 1 次",
+          title: "04 · N2 版式识别与列映射路由",
+          desc: "优先同义词与企业记忆零 Token 直通；仅当陌生院匹配度 <0.85 时调用 Model 通道 ① 学一次表头，并经 5 行物理值域自检门控。",
+          edge: "we-3-4", extraEdges: ["we-4-m"], color: "#C2410C"
+        },
+        {
+          step: 5, short: "N3 提九表", role: "harness", owner: "Harness · N3", model: "零 Token 主引擎",
+          title: "05 · N3 九表首轮确定性提取",
+          desc: "GridCellExtractor 直接解析 PDF 矢量坐标与网格线，完成 kg→t 换算与段号外键关联，100% 确定可复现地写入 workbook_v2.json。",
+          edge: "we-4-5", extraEdges: ["we-5-store"], color: "#059669"
+        },
+        {
+          step: 6, short: "N3-V 扫描", role: "model", owner: "Model 通道 ②", model: "仅 T0 扫描件",
+          title: "06 · N3-V 无文字层扫描表补读（与 N3 串行）",
+          desc: "纯矢量工程毫秒跳过；若存在 T0 扫描分册，最多裁 6 张图交模型补读，置信度强制压至 ≤0.78（vlm_pending），等待人审。",
+          edge: "we-5-6", color: "#C2410C"
+        },
+        {
+          step: 7, short: "N4 校验", role: "harness", owner: "Harness · N4", model: "不调模型",
+          title: "07 · N4 跨表守恒与实体约束校验（CHK-01~08）",
+          desc: "找出缺数与冲突：仅 CHK-08 基础/CHK-04 塔重缺口且有对应详图分册才触发重访；运距与量纲冲突严禁送模型，直接列 P0 留给造价员。",
+          edge: "we-6-7", fastEdge: "we-5-7-fast", color: "#0F766E"
+        },
+        {
+          step: 8, short: "N5 规划", role: "harness", owner: "Harness · 纯 Python", model: "不调模型",
+          title: "08 · N5 确定性规划视觉重访任务",
+          desc: "纯 Python 代码把分散缺口塔号映射到对应型号、合并重复型号只裁 1 次，过滤非详图分册并跨轮去重（上限 2 轮 / 24 图）。",
+          edge: "we-7-8-clean", color: "#0F766E"
+        },
+        {
+          step: 9, short: "N6 精裁", role: "model", owner: "Model 通道 ③", model: "Send 并行精裁",
+          title: "09 · N6 局部视觉精裁补缺并回边重验",
+          desc: "并行裁剪详图关键区域：疑似截断自动外扩 +20% 重裁 1 次，拦截区间值与占位词，只填空位绝不覆盖矢量数，写回后回到步骤 07 重验。",
+          edge: "we-8-9", extraEdges: ["we-9-7"], color: "#C2410C"
+        },
+        {
+          step: 10, short: "N7 挂起", role: "human", owner: "Harness · N7 闸门", model: "不调模型",
+          title: "10 · N7 审核闸门持久化挂起（interrupt）",
+          desc: "导出前强制停住，将待决项排为 P0（冲突拦截）/ P1（VLM 补读）/ P2（缺分册提示）三级队列，执行栈完整存入 langgraph.sqlite。",
+          edge: "we-7-10", extraEdges: ["we-10-store"], color: "#1D4ED8"
+        },
+        {
+          step: 11, short: "人工审单", role: "human", owner: "造价员 · 双栏协同", model: "人工最终裁决",
+          title: "11 · 中栏行内裁决 + 右栏 PDF 红框核对",
+          desc: "造价员在中栏逐项确认或修改数值；需要看原图时点「查看红框」，右栏即时滑出并高亮定位至对应 PDF 区域。",
+          edge: "we-10-11", color: "#1D4ED8"
+        },
+        {
+          step: 12, short: "N8 重算", role: "human", owner: "Harness · N8", model: "不调模型",
+          title: "12 · N8 原位恢复与 4 腿基础 DAG 重算",
+          desc: "通过 Command(resume) 唤醒挂起图，将人工裁决写回唯一权威库，并自动触发 4 腿基础工程量 DAG 联动重算，无需整轮重跑。",
+          edge: "we-11-12", color: "#1D4ED8"
+        },
+        {
+          step: 13, short: "N9 门控", role: "harness", owner: "Harness · N9", model: "不调模型",
+          title: "13 · N9 导出门控红线校验",
+          desc: "调用 evaluate_export_gate() 检查所有 P0 是否清零：仍有未解 P0 则阻断标准表放行，守住造价底稿质量底线。",
+          edge: "we-12-13", color: "#059669"
+        },
+        {
+          step: 14, short: "双轨落盘", role: "store", owner: "L4 · 导出落盘", model: "不调模型",
+          title: "14 · 唯一权威库生成双轨 Excel 交付物",
+          desc: "同时写出① 院标 9 表标准提资工作簿（可直接进造价软件）与② 带置信度、红框坐标和改动记录的核查留痕表。",
+          edge: "we-13-14", color: "#059669"
+        },
+        {
+          step: 15, short: "交付衔接", role: "human", owner: "造价员 · 交付", model: "闭环完成",
+          title: "15 · 中栏一键下载并衔接下游业务",
+          desc: "交付卡片自动推送至中栏对话流，支持一键打开双轨 Excel 或直接带入下游「物资智能评审」与造价编制流程。",
+          edge: "we-14-15", color: "#059669"
+        }
+      ];
+
+      const FAST_SEQUENCE = [1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 14, 15];
+      const FULL_SEQUENCE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+
+      const wfSvg = document.getElementById("wfSvg");
+      const wfBadge = document.getElementById("wfBadge");
+      const wfTitle = document.getElementById("wfTitle");
+      const wfDesc = document.getElementById("wfDesc");
+      const wfFacts = document.getElementById("wfFacts");
+      const wfStrip = document.getElementById("wfStrip");
+      const wfPlayBtn = document.getElementById("wfPlayBtn");
+      const heroDemoBtn = document.getElementById("heroDemoBtn");
+      const wfSpeedSelect = document.getElementById("wfSpeedSelect");
+      const wfModeTabs = Array.from(document.querySelectorAll("[data-wf-mode]"));
+      const wfPacketAnim = createPacketAnimator(document.getElementById("wfPacket"));
+
+      let wfMode = "full";
+      let wfPos = -1; // index into active sequence
+      let wfPlaying = false;
+      let wfTimer = null;
+
+      function getWfSeq() {
+        return wfMode === "fast" ? FAST_SEQUENCE : FULL_SEQUENCE;
+      }
+
+      function buildWfStrip() {
+        wfStrip.innerHTML = "";
+        const seq = getWfSeq();
+        WF_STEPS.forEach(s => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "step-pill-btn";
+          btn.dataset.stepBtn = String(s.step);
+          if (wfMode === "fast" && !seq.includes(s.step)) {
+            btn.classList.add("is-skipped");
+            btn.title = `纯矢量快车道自动跳过步骤 ${s.step}`;
+          }
+          btn.innerHTML = `<span class="sp-num">${String(s.step).padStart(2, "0")}</span><span class="sp-lbl">${s.short}</span>`;
+          btn.addEventListener("click", () => {
+            stopWfPlay();
+            if (wfMode === "fast" && !seq.includes(s.step)) {
+              wfMode = "full";
+              wfModeTabs.forEach(t => t.classList.toggle("active", t.dataset.wfMode === "full"));
+              buildWfStrip();
+            }
+            const idx = getWfSeq().indexOf(s.step);
+            showWfPos(idx >= 0 ? idx : 0);
+          });
+          wfStrip.appendChild(btn);
+        });
+      }
+
+      function resetWfOverview() {
+        stopWfPlay();
+        wfPos = -1;
+        wfSvg.classList.remove("has-focus");
+        wfSvg.querySelectorAll(".s-node, .s-edge").forEach(el => {
+          el.classList.remove("is-active", "is-visited", "is-skipped");
+        });
+        wfStrip.querySelectorAll(".step-pill-btn").forEach(b => b.classList.remove("is-active", "role-human", "role-harness", "role-model", "role-store"));
+        wfPacketAnim.stop();
+        wfBadge.textContent = "流程全景 · 15 步";
+        wfBadge.className = "step-badge";
+        wfTitle.textContent = "点击「开始 15 步演示」或直接点选图中任一步骤卡片";
+        wfDesc.textContent = "四条泳道清晰划定职责：造价员负责发起与终审、Harness 负责编排与守恒校验、Model 仅在 04/06/09 三步受控补位、L4 负责唯一落库。";
+        wfFacts.innerHTML = '<span class="fact-chip"><strong>执行方</strong> 全链路四泳道</span><span class="fact-chip"><strong>模型介入</strong> 仅 04 / 06 / 09</span>';
+      }
+
+      function showWfPos(pos) {
+        const seq = getWfSeq();
+        if (pos < 0 || pos >= seq.length) { resetWfOverview(); return; }
+        wfPos = pos;
+        const stepNum = seq[pos];
+        const info = WF_STEPS[stepNum - 1];
+        const visitedSet = new Set(seq.slice(0, pos));
+
+        wfSvg.classList.add("has-focus");
+        wfSvg.querySelectorAll(".s-node").forEach(el => {
+          const n = Number(el.dataset.step);
+          el.classList.remove("is-active", "is-visited", "is-skipped");
+          if (n === stepNum) el.classList.add("is-active");
+          else if (visitedSet.has(n)) el.classList.add("is-visited");
+          else if (wfMode === "fast" && !seq.includes(n)) el.classList.add("is-skipped");
+        });
+
+        wfSvg.querySelectorAll(".s-edge").forEach(el => el.classList.remove("is-active", "is-visited"));
+        // Mark edges for visited steps
+        seq.slice(0, pos).forEach(sn => {
+          const st = WF_STEPS[sn - 1];
+          const eid = (wfMode === "fast" && st.fastEdge) ? st.fastEdge : st.edge;
+          if (eid) { const e = document.getElementById(eid); if (e) e.classList.add("is-visited"); }
+        });
+
+        const activeEdgeId = (wfMode === "fast" && info.fastEdge) ? info.fastEdge : info.edge;
+        if (activeEdgeId) {
+          const e = document.getElementById(activeEdgeId);
+          if (e) e.classList.add("is-active");
+        }
+        if (info.extraEdges && !(wfMode === "fast" && stepNum === 4)) {
+          info.extraEdges.forEach(eid => {
+            const e = document.getElementById(eid);
+            if (e) e.classList.add("is-active");
+          });
+        }
+
+        // Update scrubber pills
+        wfStrip.querySelectorAll(".step-pill-btn").forEach(b => {
+          const bn = Number(b.dataset.stepBtn);
+          b.classList.remove("is-active", "role-human", "role-harness", "role-model", "role-store");
+          if (bn === stepNum) {
+            b.classList.add("is-active", "role-" + info.role);
+          }
+        });
+
+        // Update narrator bar
+        const modeTag = wfMode === "fast" ? "快车道" : "全链路";
+        wfBadge.textContent = `${modeTag} ${pos + 1} / ${seq.length} · 步骤 ${String(stepNum).padStart(2, "0")}`;
+        wfBadge.className = "step-badge role-" + info.role;
+        wfTitle.textContent = info.title;
+        wfDesc.textContent = (wfMode === "fast" && stepNum === 4)
+          ? "同义词与企业记忆直接命中，零 Token 跳过 Model 通道 ①，直达 N3 九表矢量提取。"
+          : (wfMode === "fast" && stepNum === 7)
+            ? "无 T0 扫描件直接跳过 N3-V；N4 校验 CHK-01~08 无结构缺口，直接绕过 N5/N6 进入 N7 审核闸门。"
+            : info.desc;
+
+        const modelTxt = (wfMode === "fast" && stepNum === 4) ? "已命中记忆 · 0 模型" : info.model;
+        wfFacts.innerHTML = `<span class="fact-chip"><strong>执行方</strong> ${info.owner}</span><span class="fact-chip"><strong>模型</strong> ${modelTxt}</span>`;
+
+        wfPacketAnim.run(activeEdgeId, info.color);
+      }
+
+      function stopWfPlay() {
+        wfPlaying = false;
+        if (wfTimer) { clearInterval(wfTimer); wfTimer = null; }
+        wfPlayBtn.textContent = "▶ 开始 15 步演示";
+        wfPlayBtn.classList.remove("is-playing");
+        heroDemoBtn.textContent = "▶ 演示 15 步流程";
+      }
+
+      function toggleWfPlay() {
+        if (wfPlaying) { stopWfPlay(); return; }
+        stopArchPlay();
+        wfPlaying = true;
+        wfPlayBtn.textContent = "⏸ 暂停流程演示";
+        wfPlayBtn.classList.add("is-playing");
+        heroDemoBtn.textContent = "⏸ 暂停流程演示";
+        const seq = getWfSeq();
+        showWfPos(wfPos < 0 || wfPos >= seq.length - 1 ? 0 : wfPos + 1);
+        wfTimer = setInterval(() => {
+          const s = getWfSeq();
+          showWfPos(wfPos < s.length - 1 ? wfPos + 1 : 0);
+        }, Number(wfSpeedSelect.value) || 2500);
+      }
+
+      wfPlayBtn.addEventListener("click", toggleWfPlay);
+      heroDemoBtn.addEventListener("click", () => {
+        document.getElementById("workflow-section").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (!wfPlaying) toggleWfPlay();
+        else stopWfPlay();
+      });
+      document.getElementById("wfPrevBtn").addEventListener("click", () => {
+        stopWfPlay();
+        const seq = getWfSeq();
+        showWfPos(wfPos <= 0 ? seq.length - 1 : wfPos - 1);
+      });
+      document.getElementById("wfNextBtn").addEventListener("click", () => {
+        stopWfPlay();
+        const seq = getWfSeq();
+        showWfPos(wfPos >= seq.length - 1 ? 0 : wfPos + 1);
+      });
+      document.getElementById("wfResetBtn").addEventListener("click", resetWfOverview);
+      wfSpeedSelect.addEventListener("change", () => {
+        if (wfPlaying) { stopWfPlay(); toggleWfPlay(); }
+      });
+
+      wfModeTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          stopWfPlay();
+          wfModeTabs.forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          wfMode = tab.dataset.wfMode || "full";
+          buildWfStrip();
+          showWfPos(0);
+        });
+      });
+
+      wfSvg.querySelectorAll(".s-node").forEach(node => {
+        node.addEventListener("click", () => {
+          stopWfPlay();
+          const st = Number(node.dataset.step);
+          if (!st) return;
+          if (wfMode === "fast" && !getWfSeq().includes(st)) {
+            wfMode = "full";
+            wfModeTabs.forEach(t => t.classList.toggle("active", t.dataset.wfMode === "full"));
+            buildWfStrip();
+          }
+          const idx = getWfSeq().indexOf(st);
+          if (idx >= 0) showWfPos(idx);
+        });
+      });
+
+      /* ==================== 3. REFERENCE TABS ==================== */
+      const refTabs = Array.from(document.querySelectorAll(".ref-tab"));
+      refTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          refTabs.forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          const target = tab.dataset.ref;
+          document.querySelectorAll(".ref-panel").forEach(p => {
+            p.classList.toggle("active", p.id === "panel-" + target);
+          });
+        });
+      });
+
+      buildWfStrip();
+    })();
+  </script>
+</body>
+</html>
