@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Default home page: show 图纸识别与提资-架构与业务流程-现代科技版.html (all previous versions preserved and linked in nav)
+  // Default home page: show 图纸识别与提资-架构与业务流程-现代科技版.html
   if (pathname === '/' || pathname === '/index.html') {
     serveFile(res, path.join(DOCS_DIR, '图纸识别与提资-架构与业务流程-现代科技版.html'));
     return;
