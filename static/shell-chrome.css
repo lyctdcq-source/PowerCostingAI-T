@@ -1,0 +1,307 @@
+/* 中间顶栏：左标题 + 右操作始终横向排布 */
+.chat-shell header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-width:0;
+  box-sizing:border-box;
+}
+/* WorkBuddy 同款布局图标按钮（@genie/wb-components） */
+.shell-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;padding:0;margin:0;
+  border:1px solid transparent;border-radius:8px;
+  background:transparent;color:rgba(0,0,0,.55);
+  transition:background .15s,color .15s,border-color .15s;
+  flex-shrink:0;
+}
+.shell-icon:hover{filter:none;background:rgba(0,0,0,.04);color:rgba(0,0,0,.78);border-color:rgba(0,0,0,.06)}
+.shell-icon:active{background:rgba(0,0,0,.07)}
+.shell-icon[aria-pressed="true"]{background:rgba(0,0,0,.06);color:rgba(0,0,0,.85)}
+.shell-icon .wb-shell-icon{width:16px;height:16px;display:block;fill:currentColor;stroke:none}
+.shell-icon .wb-shell-icon.wb-shell-icon-stroke{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.shell-icon .wb-shell-icon.wb-shell-icon-stroke rect{fill:none}
+/* 侧栏顶栏与中间/右侧 58px 顶栏同一水平线 */
+@media(min-width:601px){
+  .chat-shell .sidebar{
+    padding-top:0;
+  }
+  .chat-shell .sidebar-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    height:var(--shell-header-h,58px);
+    min-height:var(--shell-header-h,58px);
+    box-sizing:border-box;
+    padding:0 8px 0 10px;
+    border-bottom:1px solid #ececec;
+    background:#f7f7f8;
+    flex-shrink:0;
+  }
+  .chat-shell .sidebar-head > .brand{
+    flex:1;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    height:auto;
+    margin:0;
+    padding:0;
+  }
+  .chat-shell .sidebar-head .logo{
+    width:32px;
+    height:32px;
+    border-radius:9px;
+    flex-shrink:0;
+  }
+  .chat-shell .sidebar-head .brand-name{
+    font-size:15px;
+    line-height:1.2;
+    min-width:0;
+  }
+  .chat-shell .sidebar-head .brand-name small{
+    display:block;
+    font-size:10px;
+    margin-top:1px;
+    line-height:1.2;
+    color:#6a7785;
+  }
+  .chat-shell .sidebar-head .sidebar-collapse{
+    flex-shrink:0;
+  }
+  /* 侧栏展开时由侧栏顶栏收起；侧栏折叠后顶栏须保留展开入口 */
+  .chat-shell:not(.sidebar-hidden) .header-left .toolbar-icon{
+    display:none;
+  }
+  .chat-shell.sidebar-hidden .header-left .toolbar-icon{
+    display:inline-flex;
+  }
+}
+@media(max-width:600px){
+  .chat-shell .sidebar-head{
+    display:none;
+  }
+}
+.chat-shell .workspace-head{align-items:flex-start;padding-bottom:14px;border-bottom:1px solid #ededed;margin-bottom:16px}
+@media(min-width:951px){
+  .chat-shell.panel-open .workspace{
+    padding-top:0;
+  }
+  .chat-shell.panel-open .workspace > .workspace-head:first-child{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    height:var(--shell-header-h);
+    min-height:var(--shell-header-h);
+    max-height:var(--shell-header-h);
+    box-sizing:border-box;
+    margin:0;
+    padding:0 14px 0 12px;
+    border-bottom:1px solid #ececec;
+    background:#fff;
+    flex-shrink:0;
+  }
+  .chat-shell.panel-open .workspace-head .eyebrow,
+  .chat-shell.panel-open .workspace-head #runStatus{
+    display:none;
+  }
+  .chat-shell.panel-open .workspace-head h2{
+    margin:0;
+    font-size:13px;
+    font-weight:500;
+    line-height:1;
+    letter-spacing:0;
+    color:#242424;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .chat-shell.panel-open .workspace-head > div:first-child{
+    display:flex;
+    align-items:center;
+    min-width:0;
+    flex:1;
+    min-height:0;
+  }
+  .chat-shell.panel-open .panel-actions{
+    flex-shrink:0;
+    align-items:center;
+  }
+}
+.chat-shell:not(.panel-open) .workspace-head h2{margin-top:2px}
+.chat-shell .panel-actions .tag{margin-right:4px;border-color:#e8e8e8;background:#f5f5f5;color:#777}
+.chat-shell .panel-collapse-btn{display:none}
+.chat-shell.panel-open .panel-collapse-btn{display:inline-flex}
+.chat-shell .header-right .header-panel-toggle{display:inline-flex}
+.chat-shell .header-right{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+  min-width:0;
+}
+.header-chat-search-toggle{display:inline-flex}
+.header-chat-search-toggle[hidden]{display:none!important}
+.header-chat-search{
+  flex:1 1 auto;
+  min-width:0;
+  max-width:min(440px,52vw);
+}
+.header-chat-search-field{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  height:34px;
+  padding:0 8px 0 10px;
+  border-radius:999px;
+  background:#f3f3f4;
+  border:1px solid transparent;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+  min-width:0;
+}
+.header-chat-search-field:focus-within{
+  background:#fff;
+  border-color:#d8d8dc;
+  box-shadow:0 0 0 3px rgba(0,0,0,.04);
+}
+.header-chat-search-icon{
+  display:inline-flex;
+  flex-shrink:0;
+  color:#8a8a8f;
+  width:16px;height:16px;
+}
+.header-chat-search-icon svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+#chatSearchInput{
+  flex:1 1 auto;
+  min-width:4em;
+  border:0;
+  background:transparent;
+  padding:6px 0;
+  font-size:13px;
+  line-height:1.2;
+  color:#242424;
+  outline:none;
+  box-shadow:none;
+}
+#chatSearchInput::placeholder{color:#a0a0a5}
+#chatSearchInput::-webkit-search-cancel-button{display:none}
+.header-chat-search-count{
+  flex-shrink:0;
+  font-size:11px;
+  color:#8b8b90;
+  min-width:2.8em;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.header-chat-search-nav{
+  flex-shrink:0;
+  width:26px;height:26px;
+  border:0;border-radius:6px;
+  background:transparent;
+  color:#666;
+  font-size:14px;line-height:1;
+  padding:0;
+  cursor:pointer;
+}
+.header-chat-search-nav:hover:not(:disabled){background:rgba(0,0,0,.06);color:#333}
+.header-chat-search-nav:disabled{opacity:.35;cursor:default}
+.header-chat-search-close{
+  flex-shrink:0;
+  width:26px!important;height:26px!important;
+  border-radius:6px;
+  font-size:16px;
+  color:#666;
+}
+.chat-shell.chat-search-active .header-left .breadcrumb{
+  flex:0 1 auto;
+  max-width:38%;
+}
+.chat-shell.chat-search-active .header-left .breadcrumb #viewTitle{
+  max-width:100%;
+}
+.chat-shell #chat mark.chat-search-mark{
+  background:#c8f542;
+  color:inherit;
+  padding:0 2px;
+  border-radius:2px;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+.chat-shell #chat mark.chat-search-mark.chat-search-current{
+  background:#9ed825;
+  outline:1px solid rgba(0,0,0,.12);
+  outline-offset:1px;
+}
+.chat-shell .header-left .breadcrumb{
+  flex:1;
+  min-width:0;
+}
+.chat-shell .header-left .breadcrumb #viewTitle{
+  flex:0 1 auto;
+  max-width:46%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.chat-shell .header-project{
+  flex:0 1 auto;
+  max-width:min(240px,40%);
+}
+.chat-shell .header-project[hidden]{
+  display:none!important;
+}
+.chat-shell .header-left .breadcrumb #viewTitle{
+  max-width:none;
+}
+.panel-fullscreen.panel-open .panel-collapse-btn{display:none}
+
+/* #chat 叠层滚动条：对齐 WorkBuddy 右侧短胶囊（原生滑块在「略溢出」时会过长） */
+.chat-shell #chat.wb-overlay-scroll{
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+.chat-shell #chat.wb-overlay-scroll::-webkit-scrollbar{
+  display:none;
+  width:0;
+  height:0;
+}
+.chat-shell .conversation .wb-scroll-rail{
+  position:absolute;
+  right:2px;
+  width:10px;
+  pointer-events:none;
+  z-index:16;
+  opacity:0;
+  transition:opacity .18s ease;
+}
+.chat-shell .conversation:hover .wb-scroll-rail,
+.chat-shell .conversation:focus-within .wb-scroll-rail,
+.chat-shell .wb-scroll-rail.wb-scroll-rail-show{
+  opacity:1;
+}
+.chat-shell .conversation:hover .wb-scroll-rail:not([hidden]),
+.chat-shell .conversation:focus-within .wb-scroll-rail:not([hidden]),
+.chat-shell .wb-scroll-rail.wb-scroll-rail-show:not([hidden]){
+  pointer-events:auto;
+}
+.chat-shell .wb-scroll-rail[hidden]{display:none!important}
+.chat-shell .wb-scroll-thumb{
+  position:absolute;
+  left:3px;
+  width:4px;
+  border-radius:999px;
+  background:rgba(0,0,0,.20);
+  pointer-events:auto;
+  cursor:default;
+  touch-action:none;
+  transition:background .15s ease;
+}
+.chat-shell .wb-scroll-rail:not([hidden]) .wb-scroll-thumb{background:rgba(0,0,0,.26)}
+.chat-shell .wb-scroll-rail:not([hidden]):hover .wb-scroll-thumb,
+.chat-shell .wb-scroll-rail:not([hidden]) .wb-scroll-thumb.wb-scroll-thumb-hover,
+.chat-shell .wb-scroll-rail:not([hidden]) .wb-scroll-thumb:hover{
+  background:rgba(0,0,0,.44);
+}
+.chat-shell.tizi-view.panel-open .conversation .wb-scroll-rail{right:0}

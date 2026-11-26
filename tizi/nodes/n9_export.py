@@ -59,8 +59,8 @@ def _promote_confirmed_knowledge(ctx: NodeContext) -> dict[str, int]:
 def make_n9_export(ctx: NodeContext):
     def n9_dual_track_export(state: GraphState) -> dict[str, Any]:
         t0 = time.perf_counter()
-        safe_stream_emit({"kind": "node_start", "node": "n9_export", "title": "生成院标双轨交付包"})
-        ctx.emit("node_start", node="n9_export", title="生成院标双轨交付包")
+        safe_stream_emit({"kind": "node_start", "node": "n9_export", "title": "生成正式提资 Excel（标准版 + 复核版）"})
+        ctx.emit("node_start", node="n9_export", title="生成正式提资 Excel（标准版 + 复核版）")
 
         store = ctx.ensure_store()
         checks = list(ctx.pipeline.workbook_checks or []) if ctx.pipeline is not None else []

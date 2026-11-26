@@ -2948,6 +2948,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond({'app_id': 'power-cost-agent-platform', 'server_revision': SERVER_REVISION}); return
         if route == '/login':
             self.respond((HERE / 'static' / 'login.html').read_bytes(), content_type='text/html; charset=utf-8'); return
+        if route == '/login-hero.jpg':
+            self.respond((HERE / 'static' / 'login-hero.jpg').read_bytes(), content_type='image/jpeg'); return
         user = self.user()
         if not user:
             if route == '/':
@@ -3072,7 +3074,7 @@ class Handler(BaseHTTPRequestHandler):
             if base not in target.parents or target.suffix != '.html' or not target.is_file():
                 self.respond({'error': '不存在'}, 404); return
             self.respond(target.read_bytes(), content_type='text/html; charset=utf-8')
-        elif route in ('/', '/app.js', '/docs-ui.js', '/earthwork-ui.js', '/tizi-ui.js', '/extras.js', '/folder-ui.js', '/excel-ui.js', '/icons.js', '/menus.js', '/skills-ui.js', '/clean-ui.js', '/task-ui.js', '/auth-ui.js', '/style.css'):
+        elif route in ('/', '/app.js', '/docs-ui.js', '/earthwork-ui.js', '/tizi-ui.js', '/extras.js', '/folder-ui.js', '/excel-ui.js', '/icons.js', '/workbuddy-shell-icons.js', '/chat-search.js', '/menus.js', '/skills-ui.js', '/clean-ui.js', '/task-ui.js', '/auth-ui.js', '/style.css', '/shell-chrome.css', '/shell-layout-motion.css'):
             name = 'index.html' if route == '/' else route[1:]
             kind = {'html': 'text/html', 'js': 'text/javascript', 'css': 'text/css'}[name.rsplit('.', 1)[1]]
             self.respond((HERE / 'static' / name).read_bytes(), content_type=kind + '; charset=utf-8')
@@ -3092,8 +3094,10 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw_body or b'{}')
             route = self.path
             if route == '/api/auth/login':
-                token, user = AUTH.login(body.get('username'), body.get('password'))
-                self.respond({'ok': True, 'user': user}, headers={'Set-Cookie': f'{auth.COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict'})
+                remember = bool(body.get('remember'))
+                token, user = AUTH.login(body.get('username'), body.get('password'), remember)
+                stay = f'; Max-Age={auth.SESSION_REMEMBER}' if remember else ''
+                self.respond({'ok': True, 'user': user}, headers={'Set-Cookie': f'{auth.COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict{stay}'})
                 return
             if route == '/api/auth/logout':
                 AUTH.logout(self.token())

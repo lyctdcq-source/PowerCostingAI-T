@@ -87,7 +87,7 @@
     }).join('');
 
     const descText = clearNow
-      ? '所有阻断冲突与待审项均已核对完成。确认后将继续执行最终校核，并在当前对话中输出院标双轨提资单。'
+      ? '所有阻断冲突与待审项均已核对完成。确认后将继续执行最终校核，并在当前对话中输出正式提资单（标准版 + 复核版）。'
       : (hitlGate?.message || '请直接在下方采纳或确认，如需核对原始图纸可点击「去右侧对照原图调整」，调整完毕后点击下方确认继续输出。');
     const primaryLabel = T.hitlSubmitting
       ? '● 正在继续生成双轨交付包…'
@@ -123,7 +123,7 @@
       return `<a class="tizi-sc-file" href="/api/tizi/download?file=${encodeURIComponent(f.name)}" download="${escHtml(f.name)}">
         <span class="tizi-sc-file-ext">${ext}</span>
         <span class="tizi-sc-file-info"><b>${escHtml(f.name)}</b><small>${escHtml(f.desc || '')} · ${(Number(f.size || 0) / 1024).toFixed(1)} KB</small></span>
-        <span style="font-size:11px;color:#1b6049;font-weight:600;flex-shrink:0">↓</span>
+        <span class="tizi-sc-file-dl" aria-hidden="true">↓</span>
       </a>`;
     }).join('');
     return `

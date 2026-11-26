@@ -207,7 +207,7 @@ PowerCostingAI/
 │
 ├── static/                     界面
 ├── docs/                       架构、技能、领域知识、版本说明
-└── test_*.py                   unittest，按模块拆分
+└── tests/                      unittest，按模块拆分
 ```
 
 `static/` 里和界面对应的脚本：
@@ -328,7 +328,7 @@ python -m venv .venv
 ## 9. 测试与打包
 
 ```powershell
-python -m unittest test_workflow test_extensions test_custom_skills test_folder_cleaning test_cleaning_reference test_excel_skills test_llm_client test_domain_knowledge test_knowledge_integration test_pipeline_skills
+python -m unittest discover -s tests -t .
 ```
 
 土石方计算引擎：
@@ -337,7 +337,7 @@ python -m unittest test_workflow test_extensions test_custom_skills test_folder_
 node static/earthwork/engine.test.mjs
 ```
 
-其余 `test_*.py` 按模块覆盖登录、会话、价格库、脱敏、智能体、土石方清洗等，可按文件名单独运行。
+其余 `tests/test_*.py` 按模块覆盖登录、会话、价格库、脱敏、智能体、土石方清洗等，可按模块名单独运行，例如 `python -m unittest tests.test_auth`。
 
 打包：
 

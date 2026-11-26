@@ -16,7 +16,7 @@ from ..schemas.base import ErrorCode, SideEffectLevel, ToolResult
     "tizi_excel_export",
     SideEffectLevel.EXPORT,
     artifact_subdir="11_exports",
-    description="校验 HITL 导出门禁后生成院标 13-Sheet 标准导入版与复核溯源版 Excel",
+    description="校验人工审核导出门禁后生成正式提资 Excel（标准导入版 + 复核溯源版，共 13 个工作表）",
 )
 def tizi_excel_export(
     *,
@@ -55,5 +55,5 @@ def tizi_excel_export(
             "standard": str(wb_res.get("standard") or ""),
             "audit": str(wb_res.get("audit") or ""),
         },
-        summary=f"院标双轨提资单导出成功：{', '.join(wb_res.get('names') or [])}",
+        summary=f"正式提资单导出成功：{', '.join(wb_res.get('names') or [])}",
     )

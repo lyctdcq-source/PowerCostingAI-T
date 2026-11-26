@@ -431,10 +431,10 @@
 
   T.runExport = async function () {
     try {
-      toast('正在导出院标双轨提资单（标准导入版 + 复核溯源版）与修订清单…');
+      toast('正在导出正式提资单（标准导入版 + 复核溯源版）与修订清单…');
       const res = await T.tiziPost('export', { notify_chat: true });
       const warn = (res.warnings || []).length ? `（提示：${res.warnings.join('；')}）` : '';
-      toast(`院标双轨与单表成果已生成（共 ${(res.exports || []).length} 个文件）${warn}`);
+      toast(`正式提资单与单表成果已生成（共 ${(res.exports || []).length} 个文件）${warn}`);
       await T.loadStatus(false);
       if (typeof refresh === 'function') refresh(true);
     } catch (e) {

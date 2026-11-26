@@ -64,6 +64,7 @@
     }
     const kind = ev.kind;
     if (kind === 'run_start') {
+      T.resultsDocked = false;
       T.streamState = T.freshStreamState();
       T.streamState.runId = ev.run_id || `run-${Date.now()}`;
       T.streamState.status = 'running';
@@ -153,7 +154,7 @@
         });
       }
       T.streamState.steps.forEach(st => { if (st.status === 'running') st.status = 'done'; });
-      T.streamState.traceCollapsed = true;
+      T.streamState.traceCollapsed = false;
       T.closeTiziStream();
     } else if (kind === 'run_error') {
       T.streamState.status = 'error';
@@ -198,7 +199,7 @@
         T.streamState.status = trace.status === 'error' ? 'error' : 'ready';
       }
       if (trace.elapsed_ms) T.streamState.elapsedMs = Math.max(T.streamState.elapsedMs, Number(trace.elapsed_ms));
-      if (needReset && T.streamState.status === 'ready') T.streamState.traceCollapsed = true;
+      if (needReset && T.streamState.status === 'ready') T.streamState.traceCollapsed = false;
     }
     T.renderStreamCard(false);
   };
@@ -331,17 +332,6 @@
     const totCnt = Math.max(1, T.streamState.steps.length);
     const activeIdx = T.streamState.steps.findIndex(s => s.status === 'running');
     const stepOrdinal = activeIdx >= 0 ? activeIdx + 1 : Math.min(totCnt, doneCnt + 1);
-    const headTitle = isRun
-      ? `正在解析施工图 · 第 ${stepOrdinal}/${totCnt} 步`
-      : T.hitlSubmitting
-        ? '审核已确认 · 正在继续生成院标双轨交付包…'
-        : isErr
-          ? '提资解析未完成'
-          : isPausedHitl
-            ? (p0Cnt > 0 ? `等待审核确认 · 检测到 ${p0Cnt} 处冲突` : (p1Cnt > 0 ? `等待审核确认 · ${p1Cnt} 项视觉补全` : '审核已就绪 · 等待确认放行'))
-            : isExported
-              ? '提资完成 · 院标双轨交付包已输出'
-              : (T.streamState.isFull ? '已完成全工作簿提资解析' : '已完成单步重跑解析');
     const dotHtml = (isRun || T.hitlSubmitting)
       ? '<span class="tizi-sc-dot live" aria-hidden="true"></span>'
       : isErr
@@ -357,12 +347,12 @@
     const hasSteps = T.streamState.steps.length > 0;
     const foldBarHtml = !isRun && hasSteps ? `
       <button type="button" class="tizi-sc-fold-btn" id="tiziScFoldBtn" aria-expanded="${!T.streamState.traceCollapsed}">
-        <span>${T.streamState.traceCollapsed ? '▸' : '▾'} 查看解析过程（<b>${totCnt} 步</b>${T.streamState.totalPages ? ` · ${T.streamState.totalPages} 页` : ''}${allFindings.length ? ` · ${allFindings.length} 条发现` : ''}）</span>
+        <span>${T.streamState.traceCollapsed ? '▸' : '▾'} ${isRun ? '正在执行' : '工作过程'} · <b>${isRun ? `${doneCnt}/${totCnt} 步` : `${totCnt} 步`}</b>${dispMs ? ` · ${formatElapsed(dispMs)}` : ''}${T.streamState.totalPages ? ` · ${T.streamState.totalPages} 页` : ''}</span>
         <span>${T.streamState.traceCollapsed ? '展开' : '收起'}</span>
       </button>` : '';
 
     const stepsHtml = T.streamState.steps.map(st => {
-      const icon = st.status === 'done' ? '✓' : st.status === 'err' ? '!' : st.status === 'running' ? '•' : '';
+      const stepCls = st.status || 'wait';
       const manual = T.streamState.userToggledStages[st.id];
       const expanded = manual !== undefined ? Boolean(manual) : (st.status === 'running' || st.status === 'err');
       const hasBody = Boolean(st.ticker || st.findings.length || st.checks.length);
@@ -381,8 +371,8 @@
       const bodyHtml = expanded && hasBody
         ? `<div class="tizi-sc-step-body">${st.status === 'running' && st.ticker ? `<div class="tizi-sc-ticker">${escHtml(st.ticker)}</div>` : ''}${findingsHtml}${checksHtml}</div>`
         : '';
-      return `<div class="tizi-sc-step ${st.status}">
-        <span class="tizi-sc-step-icon">${icon}</span>
+      return `<div class="tizi-sc-step ${stepCls}">
+        <span class="tizi-sc-step-icon" aria-hidden="true"></span>
         <button type="button" class="tizi-sc-step-row" data-sc-stage="${escHtml(st.id)}" aria-expanded="${expanded}">
           <span class="tizi-sc-step-name">${escHtml(st.title)}</span>
           ${st.summary ? `<span class="tizi-sc-step-sum">${escHtml(st.summary)}</span>` : ''}
@@ -398,33 +388,32 @@
         if (s?.name && (!sheetMap[s.name] || !isRun)) sheetMap[s.name] = s;
       });
     }
-    const activeStageId = activeIdx >= 0 ? T.streamState.steps[activeIdx].id : '';
     const hasAnySheet = Object.keys(sheetMap).length > 0;
-    const showMatrix = (T.streamState.isFull && hasSteps) || hasAnySheet;
     const readySheetCnt = STREAM_SHEETS_ORDER.filter(s => (sheetMap[s.name]?.rows || 0) > 0).length;
-    const matrixHtml = showMatrix ? `
-      <div class="tizi-sc-matrix-wrap">
-        <div class="tizi-sc-matrix-head">
-          <span>提资工作簿实时就绪矩阵（点击任意表在右侧查看）</span>
-          <span><b>${readySheetCnt}</b> / ${STREAM_SHEETS_ORDER.length} 表已点亮</span>
-        </div>
-        <div class="tizi-sc-matrix">${STREAM_SHEETS_ORDER.map(meta => {
-          const info = sheetMap[meta.name];
-          const isWorking = isRun && !info && activeStageId === meta.stage;
-          let cls = '', dot = 'muted', sub = '等待中';
-          if (info) {
-            if (info.conflict > 0) { cls = 'conflict'; dot = 'bad'; sub = `${info.rows}行 · 冲突${info.conflict}`; }
-            else if (info.rows > 0) { cls = info.pending > 0 ? 'warn' : 'ready'; dot = info.pending > 0 ? 'warn' : 'ok'; sub = `${info.rows}行${info.pending ? ` · 待${info.pending}` : ''}`; }
-            else { cls = 'warn'; dot = 'muted'; sub = '待补源'; }
-          } else if (isWorking) {
-            cls = 'active'; dot = 'ok'; sub = '解析中…';
-          }
-          return `<button type="button" class="tizi-sc-tile ${cls}" ${info ? `data-sc-sheet="${escHtml(meta.name)}"` : 'disabled'} title="${info ? `点击在右侧打开《${meta.name}》` : meta.name}">
-            <span class="tizi-sc-tile-top"><i class="tizi-sheet-dot ${dot}"></i><span>${escHtml(meta.short)}</span></span>
-            <span class="tizi-sc-tile-cnt">${escHtml(sub)}</span>
-          </button>`;
-        }).join('')}</div>
-      </div>` : '';
+    const pendingTotal = STREAM_SHEETS_ORDER.reduce((n, s) => n + Number(sheetMap[s.name]?.pending || 0), 0);
+    const conflictTotal = STREAM_SHEETS_ORDER.reduce((n, s) => n + Number(sheetMap[s.name]?.conflict || 0), 0);
+    const runningStep = activeIdx >= 0 ? T.streamState.steps[activeIdx] : null;
+    const liveText = runningStep?.ticker || (runningStep ? `正在执行：${runningStep.title}` : '正在编排提资步骤…');
+    const lead = isRun
+      ? `我按固定步骤读施工图，当前是第 ${stepOrdinal} 步，共 ${totCnt} 步。读完的表会直接出现在右侧，不堆在这段对话里。`
+      : isErr
+        ? (T.streamState.error || tz.error || '这一轮没有跑完，右侧如果已有表，仍可对照已写入的部分。')
+        : isPausedHitl
+          ? (p0Cnt > 0
+            ? `先停在这里等你确认。有 ${p0Cnt} 处冲突必须先处理，红格在右侧对应表里。`
+            : (p1Cnt > 0
+              ? `解析先停在确认点。右侧有 ${p1Cnt} 项视觉补全待你看过，确认后我再导出。`
+              : '表已在右侧。看过之后，在这里放行，我继续生成交付包。'))
+          : isExported
+            ? `提资完成。${readySheetCnt} 张明细表在右侧，标准表和审计表可以在下面下载。`
+            : (hasAnySheet
+              ? `解析结束。${readySheetCnt} 张明细表已写到右侧，点表名即可切换。`
+              : '这一步已结束。');
+    const briefParts = [];
+    if (!isRun && pendingTotal) briefParts.push(`待核 ${pendingTotal} 处`);
+    if (!isRun && conflictTotal) briefParts.push(`冲突 ${conflictTotal} 处`);
+    if (!isRun && allFindings.length) briefParts.push(`${allFindings.length} 条过程发现`);
+    const brief = briefParts.length ? briefParts.join(' · ') : '';
 
     const hitlInlineHtml = (isPausedHitl && typeof T.buildHitlInlineHtml === 'function')
       ? T.buildHitlInlineHtml()
@@ -443,20 +432,20 @@
 
     host.hidden = false;
     const cardStateCls = (isRun || T.hitlSubmitting) ? 'running' : isErr ? 'error' : isPausedHitl ? 'paused' : 'ready';
+    const showSteps = hasSteps && (isRun || !T.streamState.traceCollapsed);
     host.innerHTML = `
-      <div class="tizi-sc-card ${cardStateCls}">
-        <div class="tizi-sc-head">
-          ${dotHtml}
-          <span class="tizi-sc-title">${escHtml(headTitle)}</span>
-          <span class="tizi-sc-meta">
-            ${dispMs ? `<span class="tizi-sc-timer">${formatElapsed(dispMs)}</span>` : ''}
-            <span class="tizi-sc-pct">${pct}%</span>
-          </span>
+      <div class="tizi-sc-card tizi-agent ${cardStateCls}">
+        ${isRun ? `<div class="tizi-sc-prog"><div class="tizi-sc-prog-fill" style="width:${pct}%"></div></div>` : ''}
+        <div class="tizi-agent-answer">
+          ${isRun ? '<span class="tizi-sc-dot live" aria-hidden="true"></span>' : dotHtml}
+          <div>
+            <p class="tizi-agent-lead">${escHtml(lead)}</p>
+            ${brief ? `<p class="tizi-agent-brief">${escHtml(brief)}</p>` : ''}
+          </div>
         </div>
-        <div class="tizi-sc-prog"><div class="tizi-sc-prog-fill" style="width:${pct}%"></div></div>
+        ${isRun ? `<div class="tizi-agent-live">${escHtml(liveText)}</div>` : ''}
         ${foldBarHtml}
-        ${hasSteps ? `<div class="tizi-sc-steps" ${!isRun && T.streamState.traceCollapsed ? 'hidden' : ''}>${stepsHtml}</div>` : ''}
-        ${matrixHtml}
+        ${showSteps ? `<div class="tizi-sc-steps">${stepsHtml}</div>` : ''}
         ${hitlInlineHtml}
         ${deliveryInlineHtml}
         ${footHtml}
@@ -509,6 +498,14 @@
       if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
       T.streamState.userScrolledAway = false;
     });
+
+    if (hasAnySheet && !T.resultsDocked && view === 'drawing') {
+      T.resultsDocked = true;
+      if (typeof togglePanel === 'function' && !document.body.classList.contains('panel-open')) togglePanel(true);
+      if (!T.tabChosenByUser && T.activeTab !== 'table' && typeof T.switchTiziTab === 'function') {
+        T.switchTiziTab('table', false);
+      }
+    }
 
     if ((autoScroll || T.streamState.status === 'ready') && chat && (wasNearBottom || !T.streamState.userScrolledAway)) {
       chat.scrollTop = chat.scrollHeight;

@@ -67,8 +67,8 @@
       : (cell.value ?? '空');
     const stText = `${METHOD_CN[cell.method] || cell.method || '—'}${cell.conf != null ? ` (${Math.round(cell.conf * 100)}%)` : ''}`;
     const metaRowHtml = `<div class="tizi-split-meta-row">
-      <div><small>${escHtml(tower || `第${row + 1}行`)} · ${escHtml(column)}</small><b>${escHtml(valStr)}</b></div>
-      <div><small>取数方式 / 置信度</small><b>${escHtml(stText)}</b></div>
+      <div class="tizi-split-meta-card accent"><small>${escHtml(tower || `第${row + 1}行`)} · ${escHtml(column)}</small><b>${escHtml(valStr)}</b></div>
+      <div class="tizi-split-meta-card"><small>取数方式 / 置信度</small><b>${escHtml(stText)}</b></div>
     </div>`;
     const traceHtml = cell.formula_trace
       ? `<div class="tizi-formula-bar"><b>推导算式：</b>${escHtml(cell.formula_trace)}</div>`
@@ -78,10 +78,10 @@
       <div class="tizi-split-pdf">
         <div class="tizi-split-pdf-head">
           <strong title="${escHtml(curEv?.file || '')}">${headTitle}</strong>
-          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+          <div class="tizi-split-head-actions">
             ${cropSegHtml}
-            <button type="button" class="button" id="tiziSplitPopoutBtn" title="在全屏弹窗中缩放与框选" style="padding:3px 8px;font-size:11.5px">⤢ 放大</button>
-            <button type="button" class="button" id="tiziCloseSplitBtn" title="收起同屏对照" style="padding:3px 7px;font-size:11.5px">✕</button>
+            <button type="button" class="button tizi-split-icon-btn" id="tiziSplitPopoutBtn" title="在全屏弹窗中缩放与框选">⤢ 放大</button>
+            <button type="button" class="button tizi-split-icon-btn" id="tiziCloseSplitBtn" title="收起同屏对照">✕</button>
           </div>
         </div>
         <div class="tizi-split-pdf-stage">${imgHtml}</div>
@@ -89,13 +89,13 @@
           ${chipsHtml}
           ${metaRowHtml}
           ${traceHtml}
-          <div class="tizi-ev-actions">
+          <div class="tizi-ev-actions tizi-split-ev-actions">
             <button type="button" class="primary" id="tiziConfirmCellBtn" title="快捷键 Space">✓ 确认无误 (Space)</button>
             <button type="button" class="button" id="tiziPickFromDrawBtn">框选重取</button>
             <button type="button" class="button" id="tiziFlagPendingBtn">标待复核</button>
             ${T.activeSheet === '基础明细表' && column.startsWith('基础型号.') && cell.value ? `<button type="button" class="button" id="tiziJumpFdnLibBtn" data-fdn-model="${escHtml(cell.value)}">基础库 →</button>` : ''}
             ${cell.revised ? `<button type="button" class="button" id="tiziRevertOneBtn">撤销修订</button>` : ''}
-            ${T.tiziSummary().status === 'paused_hitl' && Number(T.statusData?.hitl_review?.p0_count || 0) === 0 ? `<button type="button" class="button" id="tiziBackToChatApproveBtn" style="margin-left:auto;border-color:#24745b;color:#1a5e47">← 调好了，回中间确认输出</button>` : ''}
+            ${T.tiziSummary().status === 'paused_hitl' && Number(T.statusData?.hitl_review?.p0_count || 0) === 0 ? `<button type="button" class="button tizi-split-back" id="tiziBackToChatApproveBtn">← 调好了，回中间确认输出</button>` : ''}
           </div>
         </div>
       </div>`;

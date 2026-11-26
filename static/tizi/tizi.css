@@ -1,15 +1,74 @@
 /* 施工图确定性提资工作台（v0.14.0 视觉与空间精雕版）
    严格限定在 .tizi-view / .tizi-* 下，零侵入平台其它模块，遵循 .chat-shell 极简专业克制体系。 */
-.chat-shell.tizi-view.panel-open main{grid-template-columns:minmax(320px,28%) 1px minmax(0,1fr)}
-.chat-shell.tizi-view.panel-open.custom-panel main{grid-template-columns:minmax(280px,1fr) 1px min(var(--panel-w),calc(100% - 281px))}
+.chat-shell.tizi-view main{grid-template-columns:minmax(0,1fr) 0px minmax(0,0fr)}
+/* 必须保持三列（对话 | 分隔 | 结果）；勿用 min(1fr) 等易失效写法，否则会回退为全局两列栅格导致上下堆叠 */
+.chat-shell.tizi-view.panel-open main,
+.chat-shell.tizi-view.panel-open .app{
+  grid-template-columns:minmax(280px,26%) var(--wb-sash-hit-size,4px) minmax(0,1fr);
+}
+.chat-shell.tizi-view.panel-open.custom-panel main,
+.chat-shell.tizi-view.panel-open.custom-panel .app{
+  grid-template-columns:minmax(260px,1fr) var(--wb-sash-hit-size,4px) min(var(--panel-w,50vw),calc(100% - 268px));
+}
+.chat-shell.tizi-view.panel-open main > :is(.conversation,.panel-resizer,.workspace){
+  min-width:0;
+  min-height:0;
+}
+.chat-shell.tizi-view.panel-open .workspace > .tizi-wb{
+  flex:1;
+  min-width:0;
+  min-height:0;
+  width:100%;
+}
 /* 专注双栏模式：同屏对照原图时一键收起左侧对话，让「表 + 图」独享 100% 宽度（兼容任意视窗宽度） */
-.chat-shell.tizi-view.tizi-focus-wide.panel-open main{grid-template-columns:minmax(0,1fr)!important}
-.chat-shell.tizi-view.tizi-focus-wide.panel-open main > .chat-panel,
-.chat-shell.tizi-view.tizi-focus-wide.panel-open main > .split-handle{display:none!important}
-.chat-shell.tizi-view.panel-open .workspace{display:flex;flex-direction:column;overflow:hidden;padding:12px 18px 10px}
+/* 全屏/专注双栏：由 shell-layout-motion.css 做栅格滑入，勿用 display:none 打断动画 */
+.chat-shell .workspace-head{display:flex;justify-content:space-between}
+.chat-shell.tizi-view.panel-open .workspace{display:flex;flex-direction:column;overflow:hidden;padding:0 14px 10px 12px}
 .chat-shell.tizi-view .workspace-head{margin-bottom:8px;flex-shrink:0}
+@media(min-width:951px){
+  .chat-shell.tizi-view.panel-open:not(.panel-fullscreen):not(.tizi-focus-wide) .workspace > .workspace-head:first-child{
+    margin-left:-12px;
+    margin-right:-14px;
+    width:calc(100% + 26px);
+    padding-left:12px;
+    padding-right:14px;
+    margin-bottom:8px;
+  }
+  .chat-shell.tizi-view.panel-fullscreen.panel-open .workspace,
+  .chat-shell.tizi-view.tizi-focus-wide.panel-open .workspace{
+    padding:0 12px 10px 12px;
+  }
+  .chat-shell.tizi-view.panel-fullscreen.panel-open .workspace > .workspace-head:first-child,
+  .chat-shell.tizi-view.tizi-focus-wide.panel-open .workspace > .workspace-head:first-child{
+    margin-left:0;
+    margin-right:0;
+    width:100%;
+    padding-left:12px;
+    padding-right:12px;
+  }
+}
 .chat-shell.tizi-view .chat{padding-bottom:52px}
-@media(max-width:950px){.chat-shell.tizi-view.panel-open main{grid-template-columns:1fr}}
+/* 结果面板收起：与全站一致，810px 阅读宽居中；展开双栏：收窄左右留白 */
+.chat-shell.tizi-view:not(.panel-open) .conversation{
+  padding:20px max(24px,calc((100% - 810px)/2));
+  align-items:stretch;
+}
+.chat-shell.tizi-view.panel-open .conversation{padding:12px 20px 16px;align-items:stretch}
+.chat-shell.tizi-view.panel-open .conversation-title{margin:0 0 10px}
+.chat-shell.tizi-view.panel-open .conversation-title.welcome-title{align-items:flex-start;text-align:left;margin-bottom:14px}
+.chat-shell.tizi-view.panel-open .conversation-title.welcome-title h1{font-size:22px}
+.chat-shell.tizi-view.panel-open .task-types{align-self:flex-start}
+.chat-shell.tizi-view.panel-open .chat{padding-left:2px;padding-right:4px}
+.chat-shell.tizi-view.panel-open .tizi-stream-host{margin-left:0;margin-right:0}
+.chat-shell.tizi-view.panel-open .composer-area{padding-top:10px;width:100%;max-width:none}
+.chat-shell.tizi-view.panel-open .folder-bar{margin-top:0;padding-top:8px}
+@media(max-width:950px){
+  .chat-shell.tizi-view.panel-open main,
+  .chat-shell.tizi-view.panel-open .app{grid-template-columns:minmax(240px,36%) var(--wb-sash-hit-size,4px) minmax(0,1fr)}
+  .chat-shell.tizi-view.panel-open.custom-panel main,
+  .chat-shell.tizi-view.panel-open.custom-panel .app{grid-template-columns:minmax(220px,1fr) var(--wb-sash-hit-size,4px) min(var(--panel-w,55vw),calc(100% - 228px))}
+  .chat-shell.tizi-view.panel-open .conversation{display:flex}
+}
 
 .tizi-wb{display:flex;flex-direction:column;flex:1;min-height:0}
 .tizi-wb[hidden]{display:none}
@@ -19,7 +78,11 @@
 .tizi-tab-pill{font-size:10.5px;padding:1px 6px;border-radius:999px;background:#eef0ef;color:#525b56;font-weight:500;font-variant-numeric:tabular-nums}
 .tizi-tab-pill.warn{background:#fbf1df;color:#9c6514}
 
-.tizi-pane{flex:1;min-height:0;overflow:auto;padding-right:2px;scrollbar-width:thin;display:flex;flex-direction:column}
+/* 默认块级滚动：资料与探查 / 校验页含 .table-card(overflow:hidden)，
+   若整页用 flex 列，子项最小高度会被算成 0，表格行会被压成一条细线并留下大块空白。
+   仅提资明细表（.tizi-wb-shell）需要纵向 flex 填满剩余高度。 */
+.tizi-pane{flex:1;min-height:0;overflow:auto;padding-right:2px;scrollbar-width:thin;display:block}
+.tizi-pane:has(> .tizi-wb-shell){display:flex;flex-direction:column}
 .tizi-pane[hidden]{display:none}
 .tizi-wb #drawingView{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
 .tizi-wb #drawingView[hidden]{display:none}
@@ -28,6 +91,14 @@
 .tizi-folder-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tizi-folder-input{flex:1;min-width:240px;font-size:12.5px;padding:8px 11px}
 .tizi-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 12px}
+/* 探查页表格：按内容撑开，避免沿用全局 max-height 空出一大块白 */
+.tizi-pane > .card.table-card{margin:0 0 12px;flex:none}
+.tizi-pane > .card.table-card .table-scroll{max-height:min(360px,48vh);height:auto}
+.tizi-pane > .card.table-card table{font-size:12.5px;line-height:1.45}
+.tizi-pane > .card.table-card th,
+.tizi-pane > .card.table-card td{padding:8px 10px;vertical-align:middle;line-height:1.45}
+.tizi-pane > .card.table-card td:first-child,
+.tizi-pane > .card.table-card td:last-child{white-space:normal;word-break:break-word}
 @media(max-width:960px){.tizi-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tizi-metric{background:#fff;border:1px solid #e7e9e8;border-radius:10px;padding:11px 14px;display:flex;flex-direction:column;gap:3px;text-align:left}
 .tizi-metric label{font-size:11.5px;color:#78807b}
@@ -61,15 +132,20 @@
 .tizi-seg button{border:0!important;background:transparent!important;color:#5a645e!important;font-size:11.5px!important;padding:4px 9px!important;border-radius:5px!important;box-shadow:none!important;white-space:nowrap;cursor:pointer;transition:all .12s}
 .tizi-seg button:hover{color:#1f2622!important}
 .tizi-seg button[aria-pressed="true"]{background:#fff!important;color:#1e2622!important;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)!important}
-.tizi-toggle-btn{border:1px solid #dcdfdd!important;background:#fff!important;color:#444!important;font-size:11.5px!important;padding:4px 8px!important;border-radius:6px!important;white-space:nowrap;transition:all .12s}
+.tizi-toggle-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid #dcdfdd!important;background:#fff!important;color:#444!important;font-size:11.5px!important;padding:4px 8px!important;border-radius:6px!important;white-space:nowrap;transition:all .12s;line-height:1.2}
 .tizi-toggle-btn:hover{border-color:#a9b8b0!important;background:#f7faf8!important}
 .tizi-toggle-btn[aria-pressed="true"]{background:#eef6f2!important;border-color:#24745b!important;color:#1b5e49!important;font-weight:500}
-.tizi-toolbar .primary{padding:5px 11px!important;font-size:12px!important;border-radius:7px!important;white-space:nowrap}
+.tizi-toolbar .primary{display:inline-flex;align-items:center;gap:5px;padding:5px 11px!important;font-size:12px!important;border-radius:7px!important;white-space:nowrap;line-height:1.2}
+.tizi-btn-icon{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;width:14px;height:14px;color:currentColor;opacity:.78}
+.tizi-btn-icon svg{width:14px;height:14px;display:block}
+.tizi-toolbar .primary .tizi-btn-icon{opacity:.92}
+.tizi-toggle-btn[aria-pressed="true"] .tizi-btn-icon{opacity:.95}
 
 /* 图例悬浮气泡（省去常驻 42px 图例条） */
 .tizi-legend-wrap{position:relative;display:inline-flex}
-.tizi-legend-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:270px;padding:10px 12px;background:#fff;border:1px solid #dfe3e1;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.1);font-size:11.5px;color:#444;flex-direction:column;gap:6px}
+.tizi-legend-pop{display:none;position:fixed;z-index:300;width:min(270px,calc(100vw - 16px));padding:10px 12px;background:#fff;border:1px solid #dfe3e1;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.1);font-size:11.5px;color:#444;flex-direction:column;gap:6px;pointer-events:none}
 .tizi-legend-wrap:hover .tizi-legend-pop,.tizi-legend-wrap:focus-within .tizi-legend-pop{display:flex}
+.tizi-legend-wrap:hover .tizi-legend-pop,.tizi-legend-wrap:focus-within .tizi-legend-pop{pointer-events:auto}
 .tizi-legend-pop div{display:flex;align-items:center;gap:7px}
 .tizi-legend-pop i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid #d5dcd7;flex-shrink:0}
 
@@ -123,23 +199,34 @@
 .tizi-unmapped-bar{margin:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;padding:6px 12px}
 
 /* 同屏右侧 PDF 聚焦对照面板（消灭大块灰洞） */
-.tizi-split-pdf{display:flex;flex-direction:column;flex:1;min-height:0;border:1px solid #dfe3e0;border-radius:10px;background:#fff;overflow:hidden}
-.tizi-split-pdf-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;border-bottom:1px solid #eceeed;background:#f8f9f8;font-size:12px;flex-shrink:0}
-.tizi-split-pdf-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1f2622;font-size:12px}
-.tizi-split-pdf-stage{flex:1;min-height:170px;overflow:auto;background:#edf0ef;display:flex;align-items:center;justify-content:center;padding:10px;scrollbar-width:thin}
-.tizi-split-paper{position:relative;display:inline-block;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1);border-radius:4px;overflow:hidden;width:100%;max-height:100%}
+.tizi-split-pdf{display:flex;flex-direction:column;flex:1;min-height:0;border:1px solid #d4ded9;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 4px 20px rgba(19,35,28,.06)}
+.tizi-split-pdf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-bottom:1px solid #e5ebe8;background:linear-gradient(180deg,#fafcfb,#f3f6f4);font-size:12px;flex-shrink:0}
+.tizi-split-pdf-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#152019;font-size:12px;font-weight:600;flex:1;min-width:0;padding-left:2px}
+.tizi-split-head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.tizi-split-icon-btn{border:1px solid #d3dbd6!important;background:#fff!important;color:#4a5650!important;font-size:11.5px!important;padding:5px 9px!important;border-radius:7px!important;transition:all .12s}
+.tizi-split-icon-btn:hover{border-color:#24745b!important;color:#1a5e47!important;background:#f4faf7!important}
+.tizi-split-pdf-stage{flex:1;min-height:170px;overflow:auto;background:repeating-conic-gradient(#e8ecea 0% 25%,#f2f4f3 0% 50%) 50%/16px 16px;display:flex;align-items:center;justify-content:center;padding:14px;scrollbar-width:thin}
+.tizi-split-paper{position:relative;display:inline-block;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04);border-radius:6px;overflow:hidden;width:100%;max-height:100%}
 .tizi-split-paper img{display:block;width:100%;height:auto}
-.tizi-split-pdf-foot{padding:9px 11px;border-top:1px solid #eceeed;background:#fafafa;font-size:12px;display:flex;flex-direction:column;gap:7px;flex-shrink:0}
-.tizi-split-meta-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:6px 9px;background:#fff;border:1px solid #e6eae7;border-radius:6px;font-size:11.5px}
-.tizi-split-meta-row div small{display:block;color:#87918b;font-size:10.5px}
-.tizi-split-meta-row div b{color:#1f2723;font-weight:600;word-break:break-word}
+.tizi-split-pdf-foot{padding:10px 12px 11px;border-top:1px solid #e5ebe8;background:linear-gradient(180deg,#fafcfb,#fff);font-size:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.tizi-split-meta-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;background:transparent;border:0;font-size:11.5px}
+.tizi-split-meta-card{padding:8px 10px;background:#fff;border:1px solid #e3eae6;border-radius:9px;box-shadow:0 1px 3px rgba(15,30,22,.04)}
+.tizi-split-meta-card small{display:block;color:#7a877f;font-size:10.5px;margin-bottom:3px;letter-spacing:.02em}
+.tizi-split-meta-card b{color:#152019;font-weight:650;font-size:12.5px;word-break:break-word;line-height:1.35}
+.tizi-split-meta-card.accent{border-color:#bdd9cb;background:linear-gradient(180deg,#f6fcf9,#fff)}
+.tizi-split-ev-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:2px}
+.tizi-split-ev-actions .primary{padding:7px 12px!important;font-size:12px!important;border-radius:8px!important;box-shadow:0 2px 8px rgba(36,116,91,.22)}
+.tizi-split-ev-actions .button{padding:6px 11px!important;font-size:11.5px!important;border-radius:8px!important;border-color:#d4ddd7!important;background:#fff!important}
+.tizi-split-ev-actions .button:hover{border-color:#9ebfae!important;background:#f6faf8!important}
+.tizi-split-ev-actions .tizi-split-back{margin-left:auto;border-color:#9fcfb8!important;color:#1a5e47!important;background:#eef8f3!important;font-weight:500}
 
 /* 多源证据胶囊（柔和森绿激活态，不再全黑压眼） */
-.tizi-ev-chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.tizi-ev-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;font-size:11.5px;border-radius:999px;border:1px solid #d4dcd7;background:#fff;color:#39443e;cursor:pointer;transition:all .12s}
+.tizi-ev-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:2px 0}
+.tizi-ev-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;font-size:11.5px;border-radius:999px;border:1px solid #d0dbd5;background:#fff;color:#39443e;cursor:pointer;transition:all .12s;box-shadow:0 1px 2px rgba(0,0,0,.03)}
 .tizi-ev-chip:hover{border-color:#24745b;background:#f4faf7}
-.tizi-ev-chip.active{background:#e7f4ee;border-color:#24745b;color:#175943;font-weight:600}
-.tizi-formula-bar{padding:6px 10px;border-radius:6px;background:#f2f6f4;border-left:3px solid #24745b;color:#273830;font-size:11.5px;line-height:1.45;word-break:break-word}
+.tizi-ev-chip.active{background:linear-gradient(135deg,#e8f5ee,#dff0e8);border-color:#24745b;color:#175943;font-weight:600;box-shadow:0 0 0 1px rgba(36,116,91,.15) inset}
+.tizi-formula-bar{padding:8px 11px;border-radius:8px;background:linear-gradient(90deg,#eef6f1,#f7faf9);border:1px solid #d5e6dc;border-left:3px solid #24745b;color:#273830;font-size:11.5px;line-height:1.5;word-break:break-word}
+.tizi-formula-bar b{color:#1a5e47;font-weight:600}
 
 /* 底部紧凑证据条（非同屏模式） */
 .tizi-evidence{padding:10px 14px!important;margin-top:8px!important;margin-bottom:0!important;flex-shrink:0}
@@ -225,22 +312,33 @@ dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94
    v0.15.0 中间栏流式解析实时卡片（Live Trace Card）
    对标 Claude Thinking / Deep Research / Linear 极简专业质感
    ========================================================================== */
-.tizi-stream-host{margin:10px 0 6px;width:100%}
+.tizi-stream-host{margin:12px 0 10px;width:100%;max-width:100%;animation:tiziStreamIn .32s ease}
 .tizi-stream-host[hidden]{display:none}
-.tizi-sc-card{background:#fff;border:1px solid #e3e7e5;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(17,33,26,.04);transition:border-color .2s,box-shadow .2s}
-.tizi-sc-card.running{border-color:#b8d7ca;box-shadow:0 4px 18px rgba(36,116,91,.08)}
-.tizi-sc-card.error{border-color:#e9b8b4}
+@keyframes tiziStreamIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chat-shell.tizi-view .tizi-stream-host .tizi-sc-card{backdrop-filter:saturate(1.05)}
+.tizi-sc-card{background:transparent;border:0;border-radius:0;overflow:visible;box-shadow:none}
+.tizi-sc-card.running{border:0;box-shadow:none}
+.tizi-sc-card.error{border:0;box-shadow:none}
+.tizi-sc-card.ready{border:0;box-shadow:none}
+.tizi-sc-card.paused{border:0;box-shadow:none}
+.tizi-agent-answer{display:flex;align-items:flex-start;gap:10px;padding:2px 2px 0}
+.tizi-agent-answer .tizi-sc-dot{margin-top:6px}
+.tizi-agent-lead{margin:0;font-size:14.5px;line-height:1.75;color:#1c2823;font-weight:450}
+.tizi-agent-brief{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:#66746c}
+.tizi-agent-live{margin:10px 0 0 26px;padding:8px 12px;border-radius:10px;background:#f4f7f5;border:1px solid #e3ebe6;font-size:13px;line-height:1.55;color:#24302b}
+.tizi-sc-card.running .tizi-sc-prog{margin:10px 0 0 26px;border-radius:99px}
 
 /* 顶栏：呼吸指示灯 + 阶段状态 + 实时等宽计时 */
-.tizi-sc-head{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;background:linear-gradient(180deg,#fafcfb,#fff)}
+.tizi-sc-head{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(248,251,249,.55));border-bottom:1px solid rgba(227,235,230,.75)}
 .tizi-sc-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;position:relative;display:inline-flex;align-items:center;justify-content:center}
 .tizi-sc-dot.live{background:#24745b;box-shadow:0 0 0 3px rgba(36,116,91,.18);animation:tiziPulse 1.6s ease-in-out infinite}
 .tizi-sc-dot.done{width:16px;height:16px;background:#e6f4ee;color:#1d6b52;font-size:10px;font-weight:700}
 .tizi-sc-dot.err{width:16px;height:16px;background:#fdecea;color:#c03d32;font-size:10px;font-weight:700}
 @keyframes tiziPulse{0%,100%{box-shadow:0 0 0 2px rgba(36,116,91,.2)}50%{box-shadow:0 0 0 6px rgba(36,116,91,.04)}}
-.tizi-sc-title{font-size:12.5px;font-weight:600;color:#1d2521;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tizi-sc-meta{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;font-size:11px;color:#66726c;font-variant-numeric:tabular-nums}
-.tizi-sc-pct{background:#eff4f1;color:#1f6850;padding:1px 6px;border-radius:999px;font-weight:600}
+.tizi-sc-title{font-size:13px;font-weight:650;letter-spacing:-.01em;color:#152019;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tizi-sc-meta{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;font-size:11px;color:#5f6d66;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:999px;background:rgba(239,244,241,.9);border:1px solid #dde8e2}
+.tizi-sc-timer{color:#4a5751;font-weight:500}
+.tizi-sc-pct{background:linear-gradient(135deg,#e3f2eb,#d4ebdf);color:#155a44;padding:2px 8px;border-radius:999px;font-weight:650;border:1px solid #bdd9cb}
 
 /* 3px 丝滑细进度条 */
 .tizi-sc-prog{height:3px;background:#eef1ef;position:relative;overflow:hidden}
@@ -249,28 +347,137 @@ dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94
 @keyframes tiziShimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 
 /* 完成后折叠触发条（Claude Thinking 风格） */
-.tizi-sc-fold-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border:0;border-bottom:1px solid #f0f2f1;background:#f8faf9;color:#4a5650;font-size:11.5px;cursor:pointer;text-align:left;transition:background .12s}
-.tizi-sc-fold-btn:hover{background:#eef4f1;color:#1c2520}
+.tizi-agent .tizi-sc-fold-btn{width:auto;margin:8px 0 0 26px;display:inline-flex;padding:2px 0;border:0;background:transparent;color:#6d7a73;font-size:12.5px}
+.tizi-agent .tizi-sc-fold-btn:hover{background:transparent;color:#1a5e47}
+.tizi-agent .tizi-sc-steps{margin:8px 0 0 22px;padding:2px 0 4px;border-left:0}
+.tizi-agent .tizi-sc-delivery,.tizi-agent .tizi-sc-hitl,.tizi-agent .tizi-sc-foot{margin:12px 0 0 26px;border-radius:12px}
 .tizi-sc-fold-btn b{color:#24745b;font-weight:600}
 
 /* 垂直流式时间轴 */
-.tizi-sc-steps{padding:8px 12px 6px;display:flex;flex-direction:column;gap:2px}
+.tizi-sc-steps{padding:6px 0 4px;display:flex;flex-direction:column;gap:0}
 .tizi-sc-steps[hidden]{display:none}
-.tizi-sc-step{position:relative;padding-left:20px;padding-bottom:6px}
-.tizi-sc-step::before{content:'';position:absolute;left:7px;top:17px;bottom:0;width:1.5px;background:#e6eae7}
+.tizi-sc-step{
+  position:relative;
+  display:grid;
+  grid-template-columns:18px minmax(0,1fr);
+  column-gap:10px;
+  align-items:start;
+  padding:0 0 10px;
+}
+.tizi-sc-step::before{
+  content:'';
+  position:absolute;
+  left:8px;
+  top:20px;
+  bottom:0;
+  width:2px;
+  margin-left:-1px;
+  background:#e3ebe6;
+  border-radius:1px;
+  z-index:0;
+}
 .tizi-sc-step:last-child::before{display:none}
-.tizi-sc-step.done::before{background:#cbe3d8}
-.tizi-sc-step-icon{position:absolute;left:0;top:2px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:700;background:#fff;border:1.5px solid #cfd6d2;color:#8a9590}
-.tizi-sc-step.running .tizi-sc-step-icon{border-color:#24745b;color:#24745b;background:#eef8f3;animation:tiziPulse 1.5s ease-in-out infinite}
-.tizi-sc-step.done .tizi-sc-step-icon{border-color:#24745b;background:#24745b;color:#fff}
-.tizi-sc-step.err .tizi-sc-step-icon{border-color:#c93d33;background:#c93d33;color:#fff}
-.tizi-sc-step-row{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;padding:1px 0;text-align:left;cursor:pointer;font-size:12px;color:#5f6b64}
+.tizi-sc-step.done::before,.tizi-sc-step.running::before{background:#cbe3d8}
+.tizi-sc-step-icon{
+  grid-column:1;
+  grid-row:1;
+  position:relative;
+  z-index:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:16px;
+  height:16px;
+  margin-top:1px;
+  border-radius:50%;
+  flex-shrink:0;
+  background:#fff;
+  border:1.5px solid #cfd6d2;
+  box-sizing:border-box;
+  font-size:0;
+  line-height:0;
+}
+.tizi-sc-step-icon::after{content:'';display:block;flex-shrink:0}
+.tizi-sc-step.wait .tizi-sc-step-icon::after{display:none}
+.tizi-sc-step.running .tizi-sc-step-icon{
+  border-color:#24745b;
+  background:#eef8f3;
+  animation:tiziPulse 1.5s ease-in-out infinite;
+}
+.tizi-sc-step.running .tizi-sc-step-icon::after{
+  width:6px;
+  height:6px;
+  margin:0;
+  border-radius:50%;
+  background:#24745b;
+}
+.tizi-sc-step.done .tizi-sc-step-icon{
+  border-color:#24745b;
+  background:#24745b;
+}
+.tizi-sc-step.done .tizi-sc-step-icon::after{
+  width:5px;
+  height:8px;
+  margin:0;
+  border:0;
+  border-right:1.75px solid #fff;
+  border-bottom:1.75px solid #fff;
+  transform:rotate(40deg) translateY(-1px);
+  box-sizing:border-box;
+}
+.tizi-sc-step.err .tizi-sc-step-icon{
+  border-color:#c93d33;
+  background:#c93d33;
+}
+.tizi-sc-step.err .tizi-sc-step-icon::after{
+  content:'!';
+  display:block;
+  font-size:10px;
+  font-weight:700;
+  line-height:1;
+  text-align:center;
+  color:#fff;
+  width:auto;
+  height:auto;
+  margin:0;
+  border:0;
+  transform:translateY(0.5px);
+  border-radius:0;
+  background:transparent;
+}
+.tizi-sc-step-row{
+  grid-column:2;
+  grid-row:1;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  min-width:0;
+  border:0;
+  background:transparent;
+  padding:0;
+  text-align:left;
+  cursor:pointer;
+  font-size:12px;
+  color:#5f6b64;
+}
 .tizi-sc-step.running .tizi-sc-step-row{color:#18241e;font-weight:600}
 .tizi-sc-step.done .tizi-sc-step-row{color:#2d3832}
 .tizi-sc-step-name{white-space:nowrap;flex-shrink:0}
 .tizi-sc-step-sum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#6e7b74;font-weight:400}
 .tizi-sc-step-dur{font-size:10.5px;color:#939e98;font-variant-numeric:tabular-nums;flex-shrink:0}
-.tizi-sc-step-body{margin-top:4px;padding:5px 8px;border-radius:7px;background:#f7f9f8;border:1px solid #ebf0ed;display:flex;flex-direction:column;gap:4px;animation:tiziFadeIn .18s ease}
+.tizi-sc-step-body{
+  grid-column:2;
+  margin-top:4px;
+  padding:5px 8px;
+  border-radius:7px;
+  background:#f7f9f8;
+  border:1px solid #ebf0ed;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  animation:tiziFadeIn .18s ease;
+}
 @keyframes tiziFadeIn{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
 .tizi-sc-ticker{font-size:11px;color:#5d6963;display:flex;align-items:center;gap:5px;line-height:1.4;word-break:break-word}
 .tizi-sc-ticker::before{content:'›';color:#24745b;font-weight:700}
@@ -295,10 +502,11 @@ dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94
 .tizi-sc-chk em{font-style:normal;flex-shrink:0;font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
 
 /* 3×3 九表实时点亮矩阵 */
-.tizi-sc-matrix-wrap{padding:8px 12px 10px;border-top:1px solid #eff2f0;background:#fcfdfd}
-.tizi-sc-matrix-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#738079;margin-bottom:6px}
-.tizi-sc-matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.tizi-sc-tile{display:flex;flex-direction:column;gap:1px;padding:5px 7px;border-radius:7px;border:1px solid #e7ebe9;background:#f6f8f7;color:#808b85;font-size:11px;text-align:left;cursor:default;transition:all .16s}
+.tizi-sc-matrix-wrap{padding:10px 14px 12px;border-top:1px solid #e8eeeb;background:linear-gradient(180deg,#f8faf9,#f4f7f5)}
+.tizi-sc-matrix-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#5c6a62;margin-bottom:8px;font-weight:500}
+.tizi-sc-matrix-head b{color:#1a5e47;font-weight:650}
+.tizi-sc-matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tizi-sc-tile{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:9px;border:1px solid #e0e7e3;background:#fff;color:#6a756f;font-size:11px;text-align:left;cursor:default;transition:border-color .16s,background .16s,box-shadow .16s,transform .16s;box-shadow:0 1px 2px rgba(15,30,22,.04)}
 .tizi-sc-tile-top{display:flex;align-items:center;gap:4px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tizi-sc-tile-cnt{font-size:10px;color:#8c9691;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tizi-sc-tile.ready{background:#fff;border-color:#d2e4db;color:#223029;cursor:pointer}
@@ -310,8 +518,8 @@ dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94
 .tizi-sc-tile.active{background:#f2faf6;border-color:#24745b;color:#1b5c46;animation:tiziPulse 1.5s ease-in-out infinite}
 
 /* 完成后摘要与一键直达操作栏 */
-.tizi-sc-foot{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 10px;border-top:1px solid #edf0ee;background:#f8faf9}
-.tizi-sc-act{border:1px solid #d6deda;background:#fff;color:#2a3530;font-size:11.5px;padding:4px 9px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .12s;white-space:nowrap}
+.tizi-sc-foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 12px;border-top:1px solid #e4ebe7;background:linear-gradient(180deg,#f6faf8,#fff)}
+.tizi-sc-act{border:1px solid #cfd8d3;background:#fff;color:#2a3530;font-size:11.5px;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .14s;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .tizi-sc-act:hover{border-color:#24745b;background:#f0f8f4;color:#175742}
 .tizi-sc-act.primary{background:#24745b;border-color:#24745b;color:#fff;font-weight:500}
 .tizi-sc-act.primary:hover{background:#1d604b}
@@ -322,7 +530,6 @@ dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94
 .tizi-sc-jump-bottom[hidden]{display:none}
 
 /* 中间栏内联审核确认卡片（主流智能体审批流风格） */
-.tizi-sc-card.paused{border-color:#e6c58a;box-shadow:0 4px 18px rgba(180,105,14,.09)}
 .tizi-sc-dot.paused{width:16px;height:16px;background:#fef5e4;color:#b26a0c;font-size:10px;font-weight:700}
 .tizi-sc-hitl{padding:10px 12px 11px;border-top:1px solid #f0e4cd;background:linear-gradient(180deg,#fffdf8,#fff);display:flex;flex-direction:column;gap:8px}
 .tizi-sc-hitl.clear{border-top-color:#d2e7dc;background:linear-gradient(180deg,#f5fbf8,#fff)}
@@ -349,12 +556,15 @@ dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94
 .tizi-sc-hitl-cta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
 
 /* 中间栏内联交付成果输出区（审核通过后继续在中间输出） */
-.tizi-sc-delivery{padding:10px 12px 11px;border-top:1px solid #d5e9df;background:linear-gradient(180deg,#f3faf6,#fff);display:flex;flex-direction:column;gap:8px}
-.tizi-sc-delivery-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:#175943}
-.tizi-sc-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px}
-.tizi-sc-file{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid #d7e6de;background:#fff;text-decoration:none;color:inherit;transition:border-color .14s,background .14s}
-.tizi-sc-file:hover{border-color:#24745b;background:#f4faf7}
-.tizi-sc-file-ext{font-size:10px;font-weight:700;padding:3px 6px;border-radius:5px;background:#e6f4ee;color:#1b6049;flex-shrink:0}
+.tizi-sc-delivery{padding:12px 14px 13px;border-top:1px solid #c9e0d4;background:linear-gradient(165deg,#ecf7f0 0%,#f7fcf9 45%,#fff 100%);display:flex;flex-direction:column;gap:10px;position:relative}
+.tizi-sc-delivery::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#24745b,#4fa882 55%,#24745b);opacity:.85}
+.tizi-sc-delivery-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;font-weight:650;color:#124a38;letter-spacing:-.01em}
+.tizi-sc-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.tizi-sc-file{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;border:1px solid #c8ddd3;background:#fff;text-decoration:none;color:inherit;transition:border-color .14s,background .14s,box-shadow .14s,transform .12s;box-shadow:0 2px 8px rgba(23,90,68,.06)}
+.tizi-sc-file:hover{border-color:#24745b;background:#f6fcf8;box-shadow:0 4px 14px rgba(36,116,91,.12);transform:translateY(-1px)}
+.tizi-sc-file-ext{font-size:10px;font-weight:750;padding:4px 7px;border-radius:6px;background:linear-gradient(135deg,#e3f3ea,#d2ebdc);color:#155a44;flex-shrink:0;letter-spacing:.03em}
 .tizi-sc-file-info{min-width:0;flex:1}
 .tizi-sc-file-info b{display:block;font-size:11.5px;color:#1e2823;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tizi-sc-file-info small{display:block;font-size:10.5px;color:#738079;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tizi-sc-file-dl{font-size:12px;color:#1b6049;font-weight:650;flex-shrink:0;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#e8f4ed;border:1px solid #c5ddd2;transition:background .12s,border-color .12s}
+.tizi-sc-file:hover .tizi-sc-file-dl{background:#24745b;border-color:#24745b;color:#fff}

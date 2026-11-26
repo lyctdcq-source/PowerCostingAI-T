@@ -71,7 +71,7 @@ def handle_tizi_chat(
                     f"请直接在下方审核卡片中裁决确认，或点击「去右侧对照原图调整」查看 PDF 红框原图，确认后即可继续生成双轨交付包。"
                 )
             else:
-                lines.append("无 P0/P1 阻断项，请点击下方审核卡片中的「确认审核并继续提资输出」（或发送「审批放行」）生成院标双轨 Excel 交付包。")
+                lines.append("无 P0/P1 阻断项，请点击下方审核卡片中的「确认审核并继续提资输出」（或发送「审批放行」）生成正式提资 Excel（标准版 + 复核版）。")
             message_cb("\n".join(lines))
             persist_cb()
 
@@ -122,7 +122,7 @@ def handle_tizi_chat(
                 )
             else:
                 names = ", ".join(x.get("name", "") for x in (r.get("exports") or []))
-                msg = f"HITL 审批已放行并生成院标双轨交付包：{names or 'tizi_standard.xlsx, tizi_audit.xlsx'}，可在右侧「校验与导出」下载。"
+                msg = f"人工审核已放行，正式提资 Excel 已生成：{names or 'tizi_standard.xlsx, tizi_audit.xlsx'}，可在右侧「校验与导出」下载。"
             message_cb(msg)
             persist_cb()
             return {"ok": True, "intent": "resume_hitl", **r}
@@ -163,7 +163,7 @@ def handle_tizi_chat(
         "我是图纸识别与提资智能体，你可以直接用对话驱动全流程：\n"
         "• 选择下方「选择工作空间」后发送「开始提资」：自动运行 T2 本地快车道 + 跨院版式识别 + T3 冲突视觉重读\n"
         "• 发送「有哪些待复核」/「校验偏差」：查看 CHK-01~08、P0 冲突与 P1 视觉补全项\n"
-        "• 发送「确认全部P1并审批放行」/「跳过P1导出草稿」：完成 HITL 审批并生成院标双轨 Excel（结果与同屏原图对照请在右侧查看）"
+        "• 发送「确认全部P1并审批放行」/「跳过P1导出草稿」：完成人工审核并生成正式提资 Excel（标准版 + 复核版；对照原图请在右侧查看）"
     )
     persist_cb()
     return {"ok": True, "intent": "help"}

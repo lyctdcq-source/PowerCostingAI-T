@@ -68,7 +68,7 @@
 ## 扩充与维护
 
 1. 新增条目必须填写 `id`、`source`、`evidence`、`status`；“已审核”条目还须填写 `review` 的 `by`、`date`、`basis`；来源须先登记在 `sources.json`。
-2. 修改后运行 `python -m unittest test_domain_knowledge test_knowledge_integration`，再运行 `python knowledge_eval.py` 查看对结论的影响。
+2. 修改后运行 `python -m unittest tests.test_domain_knowledge tests.test_knowledge_integration`，再运行 `python knowledge_eval.py` 查看对结论的影响。
 3. 品类按文件顺序匹配，新增具体品类须排在宽泛品类之前。
 
 ## 未决事项

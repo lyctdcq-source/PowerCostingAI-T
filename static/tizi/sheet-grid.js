@@ -4,6 +4,43 @@
   if (!T) return;
   const { escHtml, STEP_META, KIND_CN, MAP_STATE_CN } = T;
 
+  /** 工具栏按钮：统一 14px 线型图标 + 文案 */
+  function tiziBtnContent(icon, text) {
+    return `<span class="tizi-btn-icon" data-icon="${icon}" aria-hidden="true"></span><span class="tizi-btn-label">${escHtml(text)}</span>`;
+  }
+  function paintTiziToolbarIcons(root) {
+    if (!root || typeof window.appIcon !== 'function') return;
+    root.querySelectorAll('.tizi-btn-icon[data-icon]').forEach(el => {
+      el.replaceChildren(window.appIcon(el.dataset.icon));
+    });
+  }
+
+  /** 图例浮层改用 fixed，避免表格外层 overflow:hidden 裁切左侧 */
+  function bindLegendPopover(paneEl) {
+    const wrap = paneEl?.querySelector('.tizi-legend-wrap');
+    const pop = wrap?.querySelector('.tizi-legend-pop');
+    if (!wrap || !pop || wrap.dataset.legendBound) return;
+    wrap.dataset.legendBound = '1';
+    const place = () => {
+      const shown = wrap.matches(':hover') || wrap.contains(document.activeElement);
+      if (!shown) return;
+      const r = wrap.getBoundingClientRect();
+      const w = Math.min(270, window.innerWidth - 16);
+      const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+      pop.style.width = `${w}px`;
+      pop.style.left = `${left}px`;
+      let top = r.bottom + 6;
+      const h = pop.offsetHeight || 220;
+      if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+      pop.style.top = `${top}px`;
+    };
+    wrap.addEventListener('mouseenter', () => requestAnimationFrame(place));
+    wrap.addEventListener('focusin', () => requestAnimationFrame(place));
+    paneEl.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+  }
+
   function discoverHTML() {
     const tz = T.tiziSummary(), disc = T.statusData?.discover || {}, srcInfo = T.statusData?.src_info || [];
     const doneSet = new Set(tz.steps_done || []);
@@ -243,14 +280,14 @@
               </div>
               <input id="tiziTableSearch" class="tizi-search" value="${escHtml(T.tableSearch)}" placeholder="搜塔号 / 型号 / 材料…">
               <div class="tizi-toolbar-actions">
-                ${td.has_defaults ? `<button type="button" class="tizi-toggle-btn" id="tiziToggleDefaultsBtn" aria-pressed="${T.showDefaults}" title="展开或隐藏模板默认值列">${T.showDefaults ? '隐默认值' : '默认值列'}</button>` : ''}
-                <button type="button" class="tizi-toggle-btn" id="tiziSplitBtn" aria-pressed="${T.splitPdfMode}" title="同屏左右对照 PDF 原图">◫ 同屏原图</button>
-                <button type="button" class="tizi-toggle-btn" id="tiziFocusWideBtn" aria-pressed="${T.focusWideMode}" title="收起左侧对话栏，让宽表与原图独享全屏宽">◰ 专注双栏</button>
-                <button type="button" class="tizi-toggle-btn" id="tiziNextPendingBtn" title="快捷键 Alt+↓">⚡ 待复核</button>
-                ${T.activeSheet === '杆塔明细表' ? `<button type="button" class="tizi-toggle-btn" id="tiziOpenMappingBtn">字段配对${sm.unmapped ? ` (${sm.unmapped})` : ''}</button>` : ''}
-                ${['结构设备材料表', '电气设备材料表', '光缆设备材料表'].includes(T.activeSheet) ? `<button type="button" class="tizi-toggle-btn" id="tiziPriceMatchBtn" title="只读查询平台物资价格库并填入参考单价（标黄待确认）">🏷️ 匹配价格库</button>` : ''}
+                ${td.has_defaults ? `<button type="button" class="tizi-toggle-btn" id="tiziToggleDefaultsBtn" aria-pressed="${T.showDefaults}" title="展开或隐藏模板默认值列">${tiziBtnContent('columns', T.showDefaults ? '隐默认值' : '默认值列')}</button>` : ''}
+                <button type="button" class="tizi-toggle-btn" id="tiziSplitBtn" aria-pressed="${T.splitPdfMode}" title="同屏左右对照 PDF 原图">${tiziBtnContent('layout-dual', '同屏原图')}</button>
+                <button type="button" class="tizi-toggle-btn" id="tiziFocusWideBtn" aria-pressed="${T.focusWideMode}" title="收起左侧对话栏，让宽表与原图独享全屏宽">${tiziBtnContent('fullscreen', '专注双栏')}</button>
+                <button type="button" class="tizi-toggle-btn" id="tiziNextPendingBtn" title="快捷键 Alt+↓">${tiziBtnContent('zap', '待复核')}</button>
+                ${T.activeSheet === '杆塔明细表' ? `<button type="button" class="tizi-toggle-btn" id="tiziOpenMappingBtn">${tiziBtnContent('link-pair', `字段配对${sm.unmapped ? ` (${sm.unmapped})` : ''}`)}</button>` : ''}
+                ${['结构设备材料表', '电气设备材料表', '光缆设备材料表'].includes(T.activeSheet) ? `<button type="button" class="tizi-toggle-btn" id="tiziPriceMatchBtn" title="只读查询平台物资价格库并填入参考单价（标黄待确认）">${tiziBtnContent('price-tag', '匹配价格库')}</button>` : ''}
                 <div class="tizi-legend-wrap">
-                  <button type="button" class="tizi-toggle-btn" tabindex="0" title="单元格颜色图例与快捷键">? 图例</button>
+                  <button type="button" class="tizi-toggle-btn" tabindex="0" title="单元格颜色图例与快捷键">${tiziBtnContent('help', '图例')}</button>
                   <div class="tizi-legend-pop" role="tooltip">
                     <div><i style="background:#f1f9f4"></i><span>原文直取（PDF 坐标流直提）</span></div>
                     <div><i style="background:#eff5fc"></i><span>多源推导 / 查表 / 标准基础库</span></div>
@@ -260,8 +297,7 @@
                     <div><i style="background:#e7f7f4;border-color:#148a7a"></i><span>图纸框选（已绑定 PDF 坐标）</span></div>
                   </div>
                 </div>
-                <button type="button" class="tizi-toggle-btn" id="tiziExpandBtn">${T.tableExpanded ? '退全屏' : '全屏'}</button>
-                <button type="button" class="primary" id="tiziQuickExportBtn">导出院标提资单</button>
+                <button type="button" class="primary" id="tiziQuickExportBtn">${tiziBtnContent('download', '导出提资单')}</button>
               </div>
             </div>
             ${missingHtml}
@@ -365,7 +401,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h3>院标双轨提资单成果</h3>
+          <h3>正式提资单（标准版 + 复核版）</h3>
           <div class="match-switch">
             <a class="button" href="/api/tizi/export?mode=standard" download="tizi_standard.xlsx" style="text-decoration:none">↓ 标准导入版</a>
             <a class="button" href="/api/tizi/export?mode=audit" download="tizi_audit.xlsx" style="text-decoration:none">↓ 复核溯源版</a>
@@ -589,6 +625,8 @@
   function bindPaneEvents() {
     const paneEl = T.paneEl;
     if (!paneEl) return;
+    paintTiziToolbarIcons(paneEl);
+    bindLegendPopover(paneEl);
     paneEl.querySelector('#tiziBackToChatFromDeliveryBtn')?.addEventListener('click', () => {
       if (typeof togglePanel === 'function') togglePanel(false);
       T.streamHostEl?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -602,7 +640,9 @@
     paneEl.querySelector('#tiziGoDeliveryMetric')?.addEventListener('click', () => T.switchTiziTab('delivery', true));
     paneEl.querySelector('#tiziToggleDefaultsBtn')?.addEventListener('click', () => { T.showDefaults = !T.showDefaults; T.loadTable(); });
     paneEl.querySelector('#tiziSplitBtn')?.addEventListener('click', () => { T.splitPdfMode = !T.splitPdfMode; T.renderPane(); });
-    paneEl.querySelector('#tiziFocusWideBtn')?.addEventListener('click', () => { T.focusWideMode = !T.focusWideMode; T.applyVisibility(); T.renderPane(); });
+    paneEl.querySelector('#tiziFocusWideBtn')?.addEventListener('click', () => {
+      if (typeof togglePanelFullscreen === 'function') togglePanelFullscreen();
+    });
     paneEl.querySelector('#tiziNextPendingBtn')?.addEventListener('click', T.jumpNextPending);
     paneEl.querySelector('#tiziOpenMappingBtn')?.addEventListener('click', openMappingDialog);
     paneEl.querySelector('#tiziPriceMatchBtn')?.addEventListener('click', async () => {
@@ -614,7 +654,6 @@
     });
     paneEl.querySelector('#tiziQuickExportBtn')?.addEventListener('click', async () => { await T.runExport(); T.switchTiziTab('delivery', true); });
     paneEl.querySelector('#tiziExportBtn')?.addEventListener('click', T.runExport);
-    paneEl.querySelector('#tiziExpandBtn')?.addEventListener('click', () => { T.tableExpanded = !T.tableExpanded; T.renderPane(); });
 
     paneEl.querySelectorAll('[data-tizi-sheet]').forEach(b => {
       b.onclick = () => T.switchSheet(b.dataset.tiziSheet);

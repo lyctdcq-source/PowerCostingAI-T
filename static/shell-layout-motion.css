@@ -1,0 +1,174 @@
+/* WorkBuddy 式布局收起/展开：宽度与栅格缓动，避免 display 硬切 */
+:root{
+  --shell-motion-duration:0.26s;
+  --shell-motion-ease:cubic-bezier(0.2,0,0,1);
+  --shell-header-h:58px;
+}
+body.pane-resizing :is(.chat-shell main,.chat-shell .app,.chat-shell .sidebar,.sidebar-resizer,.chat-shell .workspace,.chat-shell .panel-resizer){
+  transition:none!important;
+}
+@media(min-width:601px){
+  .chat-shell .sidebar{
+    width:var(--sidebar-w,246px);
+    overflow:hidden;
+    transition:width var(--shell-motion-duration) var(--shell-motion-ease),opacity calc(var(--shell-motion-duration) - 0.04s) ease,border-color var(--shell-motion-duration) var(--shell-motion-ease);
+  }
+  .chat-shell.sidebar-hidden .sidebar{
+    width:0;
+    border-right-color:transparent;
+    opacity:0;
+    pointer-events:none;
+  }
+  .chat-shell.sidebar-hidden .sidebar{display:flex}
+  .chat-shell .app{
+    transition:margin-left var(--shell-motion-duration) var(--shell-motion-ease);
+  }
+  .sidebar-resizer{
+    transition:left var(--shell-motion-duration) var(--shell-motion-ease),opacity 0.18s ease;
+  }
+}
+@media(min-width:951px){
+  .chat-shell main{
+    grid-template-columns:minmax(340px,1fr) 0px minmax(0,0fr);
+    transition:grid-template-columns var(--shell-motion-duration) var(--shell-motion-ease);
+  }
+  .chat-shell.panel-open main{
+    grid-template-columns:minmax(340px,1fr) 1px minmax(470px,46%);
+  }
+  /* WorkBuddy 双栏：顶栏仅占对话列；结果面板与分隔线从窗体顶贯穿到底 */
+  .chat-shell.panel-open .app{
+    display:grid;
+    height:100dvh;
+    grid-template-rows:var(--shell-header-h,58px) minmax(0,1fr);
+    grid-template-columns:minmax(340px,1fr) var(--wb-sash-hit-size,4px) minmax(470px,46%);
+    align-items:stretch;
+    transition:grid-template-columns var(--shell-motion-duration) var(--shell-motion-ease);
+  }
+  .chat-shell.panel-open.custom-panel .app{
+    grid-template-columns:minmax(300px,1fr) var(--wb-sash-hit-size,4px) min(var(--panel-w),calc(100% - 301px));
+  }
+  .chat-shell.panel-open header{
+    grid-column:1;
+    grid-row:1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    height:var(--shell-header-h);
+    max-height:var(--shell-header-h);
+    box-sizing:border-box;
+    min-width:0;
+    z-index:2;
+  }
+  .chat-shell.panel-open .header-right{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .chat-shell.panel-open main{
+    display:contents;
+  }
+  .chat-shell.panel-open main > .conversation{
+    grid-column:1;
+    grid-row:2;
+    min-width:0;
+    min-height:0;
+    height:auto;
+    max-height:none;
+  }
+  .chat-shell.panel-open main > .panel-resizer{
+    grid-column:2;
+    grid-row:1 / -1;
+    align-self:stretch;
+    min-height:0;
+    z-index:20;
+  }
+  .chat-shell.panel-open main > .workspace{
+    grid-column:3;
+    grid-row:1 / -1;
+    min-width:0;
+    min-height:0;
+    align-self:stretch;
+  }
+  .chat-shell .panel-resizer{
+    display:block;
+    width:0;
+    opacity:0;
+    overflow:visible;
+    pointer-events:none;
+    transition:width var(--shell-motion-duration) var(--shell-motion-ease),opacity 0.18s ease;
+  }
+  .chat-shell.panel-open .panel-resizer{
+    width:var(--wb-sash-hit-size,4px);
+    opacity:1;
+    pointer-events:auto;
+  }
+  .chat-shell .workspace{
+    display:block;
+    min-width:0;
+    overflow:hidden;
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity calc(var(--shell-motion-duration) - 0.06s) ease,visibility calc(var(--shell-motion-duration) - 0.06s) ease;
+  }
+  .chat-shell.panel-open .workspace{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    overflow:auto;
+  }
+  .chat-shell .conversation{
+    transition:padding var(--shell-motion-duration) var(--shell-motion-ease),opacity calc(var(--shell-motion-duration) - 0.08s) ease;
+  }
+  /* 结果区全屏：对话列与中间顶栏不参与布局，工作区独占 .app 内容区（左侧导航栏仍在 .app 外，不受影响） */
+  .chat-shell.panel-fullscreen.panel-open .app,
+  .chat-shell.tizi-view.tizi-focus-wide.panel-open .app{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:minmax(0,1fr)!important;
+  }
+  .chat-shell.panel-fullscreen.panel-open header,
+  .chat-shell.tizi-view.tizi-focus-wide.panel-open header{
+    display:none!important;
+  }
+  .chat-shell.panel-fullscreen.panel-open main>.conversation,
+  .chat-shell.tizi-view.tizi-focus-wide.panel-open main>.conversation,
+  .chat-shell.panel-fullscreen.panel-open main>.panel-resizer,
+  .chat-shell.tizi-view.tizi-focus-wide.panel-open main>.panel-resizer{
+    display:none!important;
+  }
+  .chat-shell.panel-fullscreen.panel-open .workspace,
+  .chat-shell.tizi-view.tizi-focus-wide.panel-open .workspace{
+    grid-column:1;
+    grid-row:1 / -1;
+    display:flex!important;
+    flex-direction:column;
+    opacity:1!important;
+    visibility:visible!important;
+    pointer-events:auto!important;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    max-height:none;
+    overflow:hidden;
+  }
+}
+@media(min-width:951px) and (max-width:1150px){
+  .chat-shell main{grid-template-columns:minmax(300px,1fr) 0px minmax(0,0fr)}
+  .chat-shell.panel-open main{grid-template-columns:minmax(300px,1fr) 1px minmax(420px,50%)}
+  .chat-shell.panel-open .app{grid-template-columns:minmax(300px,1fr) var(--wb-sash-hit-size,4px) minmax(420px,50%)}
+  .chat-shell.panel-open.custom-panel .app{grid-template-columns:minmax(280px,1fr) var(--wb-sash-hit-size,4px) min(var(--panel-w),calc(100% - 281px))}
+}
+@media(max-width:600px){
+  .chat-shell .sidebar{
+    transition:transform var(--shell-motion-duration) var(--shell-motion-ease),box-shadow var(--shell-motion-duration) var(--shell-motion-ease);
+  }
+  .chat-shell.sidebar-hidden .sidebar{
+    display:flex;
+    transform:translateX(-105%);
+    pointer-events:none;
+    box-shadow:none;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  :root{--shell-motion-duration:0.01ms}
+}

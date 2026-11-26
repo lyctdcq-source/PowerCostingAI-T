@@ -809,7 +809,7 @@ class Pipeline:
             else:
                 bundle["files"] = list(cur_files or []) + [wb_res["standard"], wb_res["audit"]]
         except Exception as exc:  # noqa: BLE001
-            bundle.setdefault("warnings", []).append(f"院标双轨模板导出警告：{exc}")
+            bundle.setdefault("warnings", []).append(f"正式提资单模板导出警告：{exc}")
         return bundle
 
     # ------------------------------------------------------------------

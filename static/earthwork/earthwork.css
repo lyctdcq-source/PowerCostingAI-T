@@ -1,9 +1,12 @@
 /* 土石方数智化算量：样式都限定在 .ew 下，不影响平台其他视图 */
-.chat-shell.ew-view.panel-open main{grid-template-columns:minmax(360px,32%) 1px minmax(0,1fr)}
+.chat-shell.ew-view main{grid-template-columns:minmax(0,1fr) 0px minmax(0,0fr)}
+.chat-shell.ew-view.panel-open main,
+.chat-shell.ew-view.panel-open .app{grid-template-columns:minmax(360px,32%) var(--wb-sash-hit-size,4px) minmax(0,1fr)}
 /* 任务类型增至四个：窄对话栏里不折字，放不下时整项换行 */
 .task-types{flex-wrap:wrap;justify-content:center}
 .task-types button{white-space:nowrap}
-.chat-shell.ew-view.panel-open.custom-panel main{grid-template-columns:minmax(300px,1fr) 1px min(var(--panel-w),calc(100% - 301px))}
+.chat-shell.ew-view.panel-open.custom-panel main,
+.chat-shell.ew-view.panel-open.custom-panel .app{grid-template-columns:minmax(300px,1fr) var(--wb-sash-hit-size,4px) min(var(--panel-w),calc(100% - 301px))}
 .chat-shell.ew-view.panel-open .workspace{display:flex;flex-direction:column;overflow:hidden;padding:14px 16px 12px}
 .chat-shell.ew-view .workspace-head{margin-bottom:8px;flex-shrink:0}
 .chat-shell.ew-view #runStatus{display:none}

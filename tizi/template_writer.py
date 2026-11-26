@@ -348,7 +348,7 @@ def export_single_workbook(store, checks, out_dir, *, audit_mode: bool = False, 
     """按需导出单份院标提资单（标准导入版或复核溯源版），将标准版单次导出控制在 ~1s 内。"""
     tpl = Path(template_path) if template_path else DEFAULT_TEMPLATE_PATH
     if not tpl.is_file():
-        raise FileNotFoundError(f"找不到院标提资单模板：{tpl}")
+        raise FileNotFoundError(f"找不到正式提资单 Excel 模板：{tpl}")
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

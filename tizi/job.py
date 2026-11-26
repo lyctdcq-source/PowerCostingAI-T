@@ -31,8 +31,8 @@ EXTRACT_STEPS = ("discover", "carrier", "parse", "mapping", "rules", "validate")
 DEFAULTS_DIR = Path(__file__).resolve().parent / "defaults"
 
 EXPORT_DESCRIPTIONS = {
-    "tizi_standard.xlsx": "院标提资单 · 标准导入版（原位保留 13 个 Sheet、公式与下拉校验，直接供下游导入）",
-    "tizi_audit.xlsx": "院标提资单 · 复核溯源版（含状态底色、逐格出处批注与溯源/校验/修订 3 张审计页）",
+    "tizi_standard.xlsx": "正式提资单 · 标准导入版（设计院统一 Excel 模板，保留公式与下拉校验，可直接给下游导入）",
+    "tizi_audit.xlsx": "正式提资单 · 复核溯源版（含状态底色、逐格出处批注与溯源/校验/修订 3 张审计页）",
     "result.xlsx": "杆塔单表人工复核版（含底色、溯源清单与修订清单）",
     "result.csv": "杆塔单表人工复核版纯数据 CSV",
     "result_machine.xlsx": "杆塔单表机器原值版（人工改动全部回放为机器原值）",
@@ -159,7 +159,7 @@ class TiziJob:
             elif st == "validate":
                 add("validate", "全工程双源交叉校验")
             elif st == "export":
-                add("export", "生成院标双轨提资单")
+                add("export", "生成正式提资单（标准版 + 复核版）")
         return plan
 
     def _push_stream_event(self, kind, data=None):
@@ -225,7 +225,7 @@ class TiziJob:
             if step:
                 self.step = step
                 if step == "export":
-                    self._push_stream_event("stage_start", {"stage": "export", "title": "生成院标双轨提资单"})
+                    self._push_stream_event("stage_start", {"stage": "export", "title": "生成正式提资单（标准版 + 复核版）"})
                 self._notify()
         elif kind == "step_done":
             step = payload.get("step") or ""

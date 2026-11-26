@@ -555,8 +555,7 @@ def parse_materials_pdf(path, rel_path="", cache_dir=None, segment_registry=None
             raw_m = round(sum(float(x["qty"]) for x in hits), 3)
             qty_status = "pending"
             qty_note = f"量纲拦截：清册为长度 {raw_m:g} m，母版 R{tr:02d} 要求实体方量 {unit_lbl}，请按设计断面换算后录入"
-            hit_parts = " + ".join(f"{x['name']}({x['qty']:g}{x['unit']})" for x in hits)
-            trace = f"清册原文：{hit_parts} → 缺断面系数，禁止按 m³ 直填"
+            trace = f"清册原文：{' + '.join(f'{x['name']}({x['qty']:g}{x['unit']})' for x in hits)} → 缺断面系数，禁止按 m³ 直填"
         else:
             valid_hits = [x for x in hits if x not in unit_mismatch]
             total_qty = round(sum(float(x["qty"]) for x in valid_hits), 3) if valid_hits else None

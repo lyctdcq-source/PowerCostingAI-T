@@ -65,6 +65,9 @@ function renderConversation(){
   button.setAttribute('aria-expanded',String(open));const panel=button.nextElementSibling;panel.classList.toggle('expanded',open);panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));
  });
  if(bottom)chat.scrollTop=chat.scrollHeight;else chat.scrollTop=oldTop;
+ bindChatScrollThumb(chat);
+ bindWbOverlayScrollbar(chat);
+ chat.__wbOverlayScroll?.layout();
  if(!$('jumpToLatest')){
   const jump=document.createElement('button');jump.id='jumpToLatest';jump.type='button';jump.setAttribute('aria-label','回到最新消息');jump.title='回到最新消息';
   jump.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>';
@@ -72,6 +75,7 @@ function renderConversation(){
   chat.addEventListener('scroll',updateJumpButton,{passive:true});new ResizeObserver(updateJumpButton).observe(chat);
  }
  updateJumpButton();
+ window.chatSearch?.syncAfterRender?.();
 }
 // Result answers cite rows as [R行号]; the server keeps only cited rows that were in the evidence package.
 // 回答中的网址（联网检索来源等）显示为链接，点击用系统浏览器打开
@@ -80,6 +84,95 @@ function linkify(html){return html.replace(URL_RE,url=>{const tail=(url.match(/[
 document.addEventListener('click',e=>{const a=e.target.closest?.('a.web-link');if(!a||!window.pywebview?.api?.open_url)return;e.preventDefault();window.pywebview.api.open_url(a.href);});
 function answerHTML(m){const cites=new Map((m.citations||[]).map(c=>[c.key,c]));return linkify(esc(m.text)).replace(/\[(R\d+)\]/g,(all,key)=>{const c=cites.get(key);return c?`<button type="button" class="cite" data-source="${esc(c.source_id)}" data-target="${esc(c.target_id)}" title="${esc(c.title)}">${esc(c.label)}</button>`:all})}
 document.addEventListener('click',e=>{const b=e.target.closest?.('.cite');if(!b)return;const r=(state?.rows||[]).find(x=>String(x.source_id||'')===b.dataset.source&&String(x.target_id||'')===b.dataset.target);if(r)openDetail(r.id);else toast('该条目已不在当前匹配结果中，可能已重新匹配')});
+let wbScrollThumbTimer=0;
+function bindChatScrollThumb(chat){
+ if(!chat||chat.dataset.wbScrollThumb)return;
+ chat.dataset.wbScrollThumb='1';
+ chat.addEventListener('scroll',()=>{
+  chat.classList.add('wb-scrollbar-show');
+  chat.__wbOverlayScroll?.show();
+  clearTimeout(wbScrollThumbTimer);
+  wbScrollThumbTimer=setTimeout(()=>{
+   chat.classList.remove('wb-scrollbar-show');
+   chat.__wbOverlayScroll?.hide();
+  },900);
+ },{passive:true});
+}
+/** WorkBuddy 式叠层滚动条：隐藏原生轨道，滑块高度上限约为轨道的 26%，最短 52px。 */
+function bindWbOverlayScrollbar(chat){
+ if(!chat||chat.dataset.wbOverlayScroll)return;
+ chat.dataset.wbOverlayScroll='1';
+ chat.classList.add('wb-overlay-scroll');
+ const conversation=chat.closest('.conversation');
+ if(!conversation)return;
+ const rail=document.createElement('div');
+ rail.className='wb-scroll-rail';
+ rail.hidden=true;
+ const thumb=document.createElement('div');
+ thumb.className='wb-scroll-thumb';
+ rail.append(thumb);
+ conversation.append(rail);
+ const MIN_THUMB=52, MAX_TRACK_FRAC=0.26;
+ let dragY=0, dragScroll=0, dragging=false;
+ const layout=()=>{
+  const needs=chat.scrollHeight>chat.clientHeight+2;
+  rail.hidden=!needs;
+  if(!needs)return;
+  rail.style.top=`${chat.offsetTop}px`;
+  rail.style.height=`${chat.clientHeight}px`;
+  const track=chat.clientHeight;
+  const ratio=Math.min(1,chat.clientHeight/Math.max(1,chat.scrollHeight));
+  const thumbH=Math.max(MIN_THUMB,Math.min(ratio*track,track*MAX_TRACK_FRAC));
+  const maxScroll=chat.scrollHeight-chat.clientHeight;
+  const maxThumbTop=Math.max(0,track-thumbH);
+  const thumbTop=maxScroll>0?(chat.scrollTop/maxScroll)*maxThumbTop:0;
+  thumb.style.height=`${thumbH}px`;
+  thumb.style.transform=`translateY(${thumbTop}px)`;
+ };
+ const show=()=>{rail.classList.add('wb-scroll-rail-show');layout();};
+ const hide=()=>{if(!dragging)rail.classList.remove('wb-scroll-rail-show');};
+ const setThumbHover=(on)=>thumb.classList.toggle('wb-scroll-thumb-hover',on);
+ rail.addEventListener('pointerenter',()=>setThumbHover(true));
+ rail.addEventListener('pointerleave',()=>{if(!dragging)setThumbHover(false);});
+ chat.__wbOverlayScroll={layout,show,hide};
+ thumb.addEventListener('pointerdown',e=>{
+  if(rail.hidden)return;
+  dragging=true;
+  dragY=e.clientY;
+  dragScroll=chat.scrollTop;
+  thumb.setPointerCapture(e.pointerId);
+  rail.classList.add('wb-scroll-rail-show');
+  setThumbHover(true);
+  e.preventDefault();
+ });
+ thumb.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const track=chat.clientHeight;
+  const thumbH=thumb.offsetHeight;
+  const maxScroll=chat.scrollHeight-chat.clientHeight;
+  const maxThumbTop=Math.max(0,track-thumbH);
+  const delta=e.clientY-dragY;
+  const scrollDelta=maxThumbTop>0?(delta/maxThumbTop)*maxScroll:0;
+  chat.scrollTop=Math.max(0,Math.min(maxScroll,dragScroll+scrollDelta));
+ });
+ thumb.addEventListener('pointerup',e=>{dragging=false;try{thumb.releasePointerCapture(e.pointerId);}catch(_){}hide();if(!rail.matches(':hover'))setThumbHover(false);});
+ thumb.addEventListener('pointercancel',()=>{dragging=false;hide();setThumbHover(false);});
+ rail.addEventListener('pointerdown',e=>{
+  if(rail.hidden||e.target!==rail)return;
+  const rect=rail.getBoundingClientRect();
+  const y=e.clientY-rect.top;
+  const track=chat.clientHeight;
+  const thumbH=thumb.offsetHeight||MIN_THUMB;
+  const maxScroll=chat.scrollHeight-chat.clientHeight;
+  const maxThumbTop=Math.max(0,track-thumbH);
+  chat.scrollTop=maxThumbTop>0?((y-thumbH/2)/maxThumbTop)*maxScroll:0;
+ });
+ new ResizeObserver(layout).observe(chat);
+ new ResizeObserver(layout).observe(conversation);
+ window.addEventListener('resize',layout,{passive:true});
+ chat.addEventListener('scroll',layout,{passive:true});
+ layout();
+}
 function updateJumpButton(){const chat=$('chat'),button=$('jumpToLatest');if(button){button.hidden=chat.scrollHeight-chat.scrollTop-chat.clientHeight<100;const composer=document.querySelector('.composer-area');button.style.bottom=((composer?.offsetHeight||180)+26)+'px';}}
 
 // Document, knowledge and independent vision panels.
@@ -143,13 +236,33 @@ const originalOpenDetail=openDetail;
 openDetail=function(id){originalOpenDetail(id);const r=state.rows.find(x=>x.id===id);if(r.domain?.length||r.category?.length){const d=document.createElement('div');d.className='card';d.innerHTML='<h3>领域知识依据</h3>'+(r.category?.length?`<p class="hint">物资品类：${esc(r.category.join(' · '))}${r.kind?' · 计量性质：'+esc(r.kind):''}</p>`:'')+(r.domain||[]).map(k=>`<p><span class="tag">${esc(k.type)}</span> ${esc(k.id)} · 出处 ${esc(k.source)} · ${esc(k.evidence)} · ${esc(k.status)}${k.reviewer?'（'+esc(k.reviewer)+'）':''}</p>`).join('')+'<p class="hint">已审核知识可改变结论；“AI核验”条目建议由专业人员复核后改为本人审核。</p>';$('detailContent').append(d)}const box=document.createElement('div');box.className='card';box.innerHTML='<h3>本次匹配检索参考</h3><p class="hint">以下知识被送入候选匹配上下文，并非逐条自动验证的裁决依据。</p>'+(r.knowledge||[]).map(k=>`<details><summary>${esc(k.title)} · v${k.version} · ${k.approved?'已审核':'待审核'}</summary><p>${esc(k.content)}</p><p>${esc(k.source)}${k.location?' / '+esc(k.location):''}</p></details>`).join('');$('detailContent').append(box)};
 
 // Conversation-first shell. Panel visibility is UI-only; workflow data stays intact.
-function togglePanel(force){const open=typeof force==='boolean'?force:!document.body.classList.contains('panel-open');document.body.classList.toggle('panel-open',open);document.querySelectorAll('.panel-toggle').forEach(b=>{b.setAttribute('aria-expanded',String(open));b.textContent=open?'◫ 收起结果面板':'◫ 打开结果面板'});if(open)renderCanvas();}
-function toggleSidebar(){document.body.classList.toggle('sidebar-hidden')}
+function togglePanelFullscreen(force, skipRender){
+  const on=typeof force==='boolean'?force:!document.body.classList.contains('panel-fullscreen');
+  document.body.classList.toggle('panel-fullscreen',on);
+  window.syncPanelChrome?.();
+  const tizi=window.__TIZI__;
+  if(tizi)tizi.focusWideMode=on&&document.body.classList.contains('tizi-view');
+  const after=()=>{
+    window.dispatchEvent(new Event('resize'));
+    if(tizi&&document.body.classList.contains('tizi-view')){
+      tizi.applyVisibility?.();
+      if(!skipRender)tizi.renderPane?.();
+    }else if(!skipRender&&typeof renderCanvas==='function')renderCanvas();
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(after));
+}
+function togglePanel(force){const open=typeof force==='boolean'?force:!document.body.classList.contains('panel-open');if(!open)togglePanelFullscreen(false,true);document.body.classList.toggle('panel-open',open);window.syncPanelChrome?.();if(open){const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:280;setTimeout(renderCanvas,delay);}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('panel-fullscreen')&&!document.querySelector('dialog[open]'))togglePanelFullscreen(false);});
+function toggleSidebar(){
+  document.body.classList.toggle('sidebar-hidden');
+  window.syncSidebarChrome?.();
+  requestAnimationFrame(()=>window.syncSidebarChrome?.());
+}
 function showConversation(){togglePanel(false);$('viewTitle').textContent='当前对话';document.querySelectorAll('.nav[data-view]').forEach(e=>e.classList.remove('active'));document.querySelector('.chat-home').classList.add('active');$('chatInput').focus()}
 const workspaceSwitchView=switchView;
 switchView=function(v){document.querySelector('.chat-home').classList.remove('active');workspaceSwitchView(v);togglePanel(true);if(innerWidth<=600)document.body.classList.add('sidebar-hidden')};
 const shellRender=render;
-render=function(){shellRender();$('headerProject').textContent=state?.dataset||state?.workspace?state.project:'本地工作空间';document.querySelector('.conversation-title').hidden=Boolean(state?.messages?.length);};
+render=function(){shellRender();const hp=$('headerProject');if(hp){const name=state?.dataset||state?.workspace?String(state.project||'').trim():'';hp.textContent=name;hp.hidden=!name;}document.querySelector('.conversation-title').hidden=Boolean(state?.messages?.length);};
 if(innerWidth<=600)document.body.classList.add('sidebar-hidden');
 $('chatInput').addEventListener('input',()=>{$('chatInput').style.height='auto';$('chatInput').style.height=Math.min(180,$('chatInput').scrollHeight)+'px'});
 showConversation();
@@ -160,8 +273,12 @@ function setPaneWidth(kind,width,save=true){
  const body=document.body,name=kind==='sidebar'?'--sidebar-w':'--panel-w';
  if(width==null){body.style.removeProperty(name);body.classList.toggle('custom-'+kind,false);}
  else{
-  const main=document.querySelector('main'),[low,high]=PANE_LIMITS[kind];
-  const max=kind==='panel'&&main?Math.max(low,main.clientWidth-300):high;  // 对话区至少保留 300px
+  // 结果面板打开后 main 是 display:contents，没有盒宽；用仍占位的 .app 量可用宽度。
+  const host=document.querySelector('.app')||document.querySelector('main');
+  const [low,high]=PANE_LIMITS[kind];
+  const convReserve=document.body.classList.contains('tizi-view')?320:300;
+  const avail=host?host.clientWidth:0;
+  const max=kind==='panel'&&avail?Math.max(low,avail-convReserve):high;
   width=Math.round(Math.min(max,Math.max(low,width)));
   body.style.setProperty(name,width+'px');body.classList.toggle('custom-'+kind,true);
  }

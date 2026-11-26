@@ -23,6 +23,35 @@ import protected
 PORT = int(os.environ.get('POWER_COST_PORT') or 8766)
 
 
+def centered_window_geometry(width=1440, height=960):
+    """按主屏工作区（不含任务栏）计算居中坐标；窗口大于工作区时先缩小再居中。
+
+    Returns:
+        tuple[int, int, int, int]: (width, height, x, y)，坐标系为 Windows 屏幕像素（主屏原点）。
+    """
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class RECT(ctypes.Structure):
+            _fields_ = (('left', wintypes.LONG), ('top', wintypes.LONG),
+                        ('right', wintypes.LONG), ('bottom', wintypes.LONG))
+
+        work = RECT()
+        # SPI_GETWORKAREA = 0x0030：主显示器可用工作区
+        if not ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(work), 0):
+            raise OSError('SystemParametersInfoW failed')
+        area_w = max(1, work.right - work.left)
+        area_h = max(1, work.bottom - work.top)
+        width = min(width, area_w)
+        height = min(height, area_h)
+        x = work.left + (area_w - width) // 2
+        y = work.top + (area_h - height) // 2
+        return width, height, x, y
+    except Exception:
+        return width, height, None, None
+
+
 def main():
     import server
     from desktop_features import DesktopBridge, style_menus
@@ -46,9 +75,13 @@ def main():
         threading.Thread(target=httpd.serve_forever,daemon=True).start()
     webview.settings['ALLOW_DOWNLOADS'] = True
     bridge=DesktopBridge()
-    window = webview.create_window('电力造价智能体平台', f'http://127.0.0.1:{PORT}',
-        width=1440,height=960,min_size=(900,640),background_color='#FFFFFF',
-        text_select=True,hidden=smoke,js_api=bridge,confirm_close=not smoke)
+    win_w, win_h, win_x, win_y = centered_window_geometry(1440, 960)
+    window_kwargs = dict(
+        width=win_w, height=win_h, min_size=(900, 640), background_color='#FFFFFF',
+        text_select=True, hidden=smoke, js_api=bridge, confirm_close=not smoke)
+    if win_x is not None and win_y is not None:
+        window_kwargs.update(x=win_x, y=win_y)
+    window = webview.create_window('电力造价智能体平台', f'http://127.0.0.1:{PORT}', **window_kwargs)
     bridge._window=window
     window.events.loaded += lambda: style_menus(window)
     def action(name):
@@ -131,7 +164,7 @@ def main():
                 window.destroy()
         window.events.loaded += verify
     try:
-        webview.start(gui='edgechromium',menu=menus,localization={'global.quitConfirmation':'确定要退出电力造价智能体平台吗？','global.quit':'退出','global.ok':'确定','global.cancel':'取消'},icon=str(server.HERE/'assets'/'app.ico'),debug=False,private_mode=True,storage_path=str(server.DATA/('client-cache-smoke' if smoke else 'client-cache')))
+        webview.start(gui='edgechromium',menu=menus,localization={'global.quitConfirmation':'确定要退出电力造价智能体平台吗？','global.quit':'退出','global.ok':'确定','global.cancel':'取消'},icon=str(server.HERE/'assets'/'app.ico'),debug=False,private_mode=False,storage_path=str(server.DATA/('client-cache-smoke' if smoke else 'client-cache')))
     finally:
         if httpd:
             httpd.shutdown()

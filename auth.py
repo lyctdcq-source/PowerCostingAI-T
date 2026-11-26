@@ -13,6 +13,7 @@ ADMIN = 'admin'
 ROLES = {ADMIN: '管理员', 'user': '普通用户'}
 ITERATIONS = 240000
 SESSION_IDLE = 12 * 3600
+SESSION_REMEMBER = 30 * 24 * 3600
 MAX_FAILURES, LOCK_SECONDS = 5, 300
 COOKIE = 'pca_session'
 # 预置管理员账号，只保存口令摘要
@@ -28,11 +29,14 @@ def password_hash(password, salt):
 class UserStore:
     def __init__(self, data_dir):
         self.path = Path(data_dir) / 'users.json'
+        self.session_path = Path(data_dir) / 'auth_sessions.json'
         self.lock = threading.RLock()
         self.sessions = {}
         self.failures = {}
+        self._session_saved_at = {}
         if not self.path.exists():
             protected.write_text(self.path, json.dumps({'users': DEFAULT_USERS}, ensure_ascii=False, indent=1))
+        self._load_sessions()
 
     def users(self):
         try:
@@ -45,7 +49,35 @@ class UserStore:
         return {'username': user['username'], 'display': user.get('display') or user['username'],
                 'role': user['role'], 'role_name': ROLES.get(user['role'], user['role']), 'admin': user['role'] == ADMIN}
 
-    def login(self, username, password):
+    def _load_sessions(self):
+        if not self.session_path.exists():
+            return
+        try:
+            raw = json.loads(protected.read_text(self.session_path, strict=True))
+        except (ValueError, OSError):
+            return
+        now = time.time()
+        try:
+            listed = self.users()
+        except ValueError:
+            return
+        users = {u['username']: u for u in listed if not u.get('disabled')}
+        for item in raw.get('sessions') or []:
+            token = item.get('token') or ''
+            user = users.get(item.get('username') or '')
+            seen = float(item.get('seen') or 0)
+            remember = bool(item.get('remember'))
+            limit = SESSION_REMEMBER if remember else SESSION_IDLE
+            if token and user and now - seen <= limit:
+                self.sessions[token] = {'user': self.public(user), 'seen': seen, 'remember': remember}
+
+    def _save_sessions(self):
+        rows = [{'token': token, 'username': item['user']['username'], 'seen': item['seen'], 'remember': bool(item.get('remember'))}
+                for token, item in self.sessions.items()]
+        protected.write_text(self.session_path, json.dumps({'sessions': rows}, ensure_ascii=False))
+        self._session_saved_at = {token: item['seen'] for token, item in self.sessions.items()}
+
+    def login(self, username, password, remember=False):
         username = str(username or '').strip()
         password = str(password or '')
         if not username or not password:
@@ -63,7 +95,8 @@ class UserStore:
                 raise ValueError('用户名或密码错误')
             self.failures.pop(username, None)
             token = secrets.token_urlsafe(32)
-            self.sessions[token] = {'user': self.public(user), 'seen': time.time()}
+            self.sessions[token] = {'user': self.public(user), 'seen': time.time(), 'remember': bool(remember)}
+            self._save_sessions()
             return token, self.public(user)
 
     def current(self, token):
@@ -71,15 +104,20 @@ class UserStore:
             session = self.sessions.get(token or '')
             if not session:
                 return None
-            if time.time() - session['seen'] > SESSION_IDLE:
+            limit = SESSION_REMEMBER if session.get('remember') else SESSION_IDLE
+            if time.time() - session['seen'] > limit:
                 self.sessions.pop(token, None)
+                self._save_sessions()
                 return None
             session['seen'] = time.time()
+            if time.time() - self._session_saved_at.get(token, 0) > 60:
+                self._save_sessions()
             return session['user']
 
     def logout(self, token):
         with self.lock:
             self.sessions.pop(token or '', None)
+            self._save_sessions()
 
 
 def cookie_token(header):

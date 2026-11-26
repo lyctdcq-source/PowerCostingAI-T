@@ -1,53 +1,275 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登录 · 电力造价智能体平台</title>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · 电力造价智能体平台</title>
 <style>
-:root{--ink:#202e2b;--muted:#83908b;--green:#24745b;--line:#e5e9e5;--back:#f7f8f5;--red:#bc625c}
+:root{
+  --ink:#17241f;
+  --muted:#5e6f68;
+  --line:#cfd9d3;
+  --line-focus:#8fb9a4;
+  --paper:#eef2ee;
+  --forest:#14352c;
+  --leaf:#1f6b4a;
+  --leaf-deep:#18583c;
+  --brass:#c4a36a;
+  --red:#a33d36;
+  --field:#f6f9f7;
+}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;display:grid;place-items:center;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--back);padding:16px}
-.card{width:min(380px,100%);background:#fff;border:1px solid var(--line);border-radius:14px;padding:34px 32px 28px;box-shadow:0 12px 40px #1d2b2608}
-.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
-.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--green)}
-.logo svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
-.brand b{display:block;font-size:20px;font-weight:650;line-height:1.2}
-.brand small{display:block;font-size:11px;letter-spacing:1px;color:var(--muted);margin-top:4px}
-h1{font-size:15px;font-weight:600;margin:0 0 16px}
-label{display:block;font-size:12px;color:#5f6d68;margin:14px 0 6px}
-input{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);background:#fff}
-input:focus-visible,button:focus-visible{outline:2px solid #57a187;outline-offset:2px}
-button{width:100%;margin-top:22px;border:0;border-radius:8px;padding:11px;background:var(--green);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}
-.error{min-height:20px;margin:12px 0 0;font-size:12px;color:var(--red)}
-.note{margin:18px 0 0;font-size:11px;color:var(--muted);text-align:center}
-</style></head>
+body{margin:0;min-height:100dvh;display:grid;grid-template-columns:minmax(300px,1.12fr) minmax(320px,0.88fr);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+.plate{
+  position:relative;overflow:hidden;min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;
+  background:var(--forest) center/cover no-repeat;
+  background-image:
+    linear-gradient(180deg,rgba(12,32,26,.78) 0%,rgba(12,32,26,.12) 38%,rgba(12,32,26,.55) 72%,rgba(10,28,22,.92) 100%),
+    url('/login-hero.jpg');
+  color:#e7f2ec;padding:44px 52px 48px;
+}
+.plate::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 90% 60% at 72% 28%,rgba(196,163,106,.12),transparent 55%);
+}
+.plate > *{position:relative;z-index:1}
+.brand{margin-bottom:auto;padding-top:8px}
+.brand-mark{display:inline-flex;align-items:center;gap:10px;margin:0 0 20px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#b8d4c6}
+.brand-mark::before{content:'';width:28px;height:2px;background:var(--brass);border-radius:1px}
+.plate h1{margin:0;font-size:clamp(32px,3.2vw,42px);font-weight:650;letter-spacing:-.03em;line-height:1.12;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.plate .sub{margin:16px 0 0;max-width:26em;color:rgba(230,242,236,.92);font-size:15px;line-height:1.65;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.works{
+  list-style:none;margin:32px 0 0;padding:16px 18px;display:grid;gap:10px;
+  backdrop-filter:blur(10px);
+  background:rgba(12,32,26,.42);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:14px;
+}
+.works li{display:flex;align-items:baseline;gap:12px;font-size:13px;color:#d5e6de}
+.works b{font-weight:600;color:#fff;min-width:7.2em}
+.works span{color:#9fb5ab;font-size:12px}
+.panel{
+  display:flex;align-items:center;justify-content:center;padding:40px 32px;
+  background:
+    radial-gradient(ellipse 80% 50% at 100% 0%,rgba(31,107,74,.08),transparent 50%),
+    linear-gradient(165deg,#f8faf8 0%,#eef2ee 55%,#e8ece9 100%);
+}
+.panel::before{
+  content:'';position:fixed;inset:0;left:50%;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(20,53,44,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(20,53,44,.04) 1px,transparent 1px);
+  background-size:32px 32px;
+  mask-image:linear-gradient(90deg,transparent,black 20%);
+}
+form{
+  position:relative;width:min(420px,100%);
+  background:#fff;border:1px solid rgba(20,53,44,.1);
+  border-radius:20px;padding:32px 34px 28px;
+  box-shadow:0 24px 56px rgba(20,53,44,.1),0 1px 0 rgba(255,255,255,.85) inset;
+}
+form::before{
+  content:'';position:absolute;left:20px;right:20px;top:0;height:3px;border-radius:0 0 4px 4px;
+  background:linear-gradient(90deg,var(--leaf) 0%,#2d8a62 45%,var(--brass) 100%);
+}
+.card-head{display:flex;align-items:center;gap:14px;margin:4px 0 28px;padding-bottom:22px;border-bottom:1px solid #e8eeea}
+.card-badge{
+  flex-shrink:0;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#edf5f0,#dce9e3);border:1px solid #c5d9ce;color:var(--leaf);
+  box-shadow:0 4px 12px rgba(31,107,74,.12);
+}
+.card-badge svg{width:26px;height:26px;display:block}
+.card-head .titles{min-width:0}
+.kicker{
+  display:inline-flex;align-items:center;gap:6px;margin:0 0 4px;padding:3px 10px 3px 8px;
+  font-size:11px;color:var(--leaf);font-weight:650;letter-spacing:.04em;
+  background:rgba(31,107,74,.08);border:1px solid rgba(31,107,74,.14);border-radius:999px;
+}
+.kicker::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 3px rgba(31,107,74,.18)}
+form h2{margin:0;font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.2}
+.field-block{margin-top:18px}
+.field-block:first-of-type{margin-top:0}
+.field-block label{display:block;margin:0 0 7px;font-size:12px;font-weight:600;color:#3d4e47;letter-spacing:.02em}
+.field{position:relative}
+.field input{
+  width:100%;font:inherit;border:1px solid var(--line);border-radius:12px;
+  padding:13px 14px 13px 44px;background:var(--field);color:var(--ink);
+  transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.field input::placeholder{color:#98a8a1}
+.field input:hover:not(:focus){border-color:#b8c8c0;background:#f3f7f5}
+.field input:focus{border-color:var(--line-focus);background:#fff;box-shadow:0 0 0 4px rgba(31,107,74,.11)}
+.field input.invalid{border-color:#d4847e;background:#fff9f8;box-shadow:0 0 0 4px rgba(163,61,54,.1)}
+.field-pw input{padding-right:52px}
+.field-ico{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#7a8f85;pointer-events:none;
+}
+.field input:focus ~ .field-ico{color:var(--leaf)}
+.eye{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  border:0;background:transparent;color:#5e6f68;height:32px;min-width:40px;padding:0 8px;
+  border-radius:8px;cursor:pointer;font-size:12px;line-height:32px;
+}
+.eye:hover{background:#eef3f0;color:#3d4e47}
+.remember-box{
+  margin-top:20px;padding:12px 14px;border-radius:12px;
+  background:linear-gradient(180deg,#f7faf8,#f1f5f3);border:1px solid #dfe8e3;
+}
+.check{display:flex;align-items:flex-start;gap:10px;margin:0;font-size:13px;color:#2d3d36;cursor:pointer}
+.check input{margin-top:3px;width:16px;height:16px;accent-color:var(--leaf);flex-shrink:0}
+.check b{font-weight:600}
+.check small{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.45}
+.error{
+  min-height:0;margin:14px 0 0;padding:0;font-size:13px;color:var(--red);line-height:1.45;
+  border-radius:10px;overflow:hidden;transition:padding .15s;
+}
+.error:not(:empty){
+  padding:10px 12px 10px 36px;background:#fdf4f3;border:1px solid #f0d4d1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a33d36' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:12px 11px;background-size:16px;
+}
+button.enter{
+  width:100%;margin-top:18px;border:0;border-radius:12px;padding:14px 18px;
+  background:linear-gradient(180deg,#22704f 0%,var(--leaf) 48%,var(--leaf-deep) 100%);
+  color:#fff;font:inherit;font-weight:650;cursor:pointer;
+  box-shadow:0 6px 18px rgba(31,107,74,.3);
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .12s,box-shadow .12s;
+}
+button.enter svg{width:18px;height:18px;flex-shrink:0;opacity:.95}
+button.enter:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(31,107,74,.34)}
+button.enter:active{transform:translateY(0)}
+button.enter:disabled{opacity:.68;cursor:wait;transform:none;box-shadow:none}
+.foot{margin:20px 0 0;padding-top:16px;border-top:1px dashed #e0e8e4;font-size:12px;color:var(--muted);line-height:1.55}
+input:focus-visible,button:focus-visible,.check input:focus-visible{outline:2px solid #57a187;outline-offset:2px}
+@media(max-width:900px){
+  body{grid-template-columns:1fr}
+  .plate{min-height:42vh;padding:32px 28px 28px}
+  .works{margin-top:20px}
+  .panel{padding:28px 20px 36px}
+  form{padding:26px 22px 22px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
 <body>
-<main class="card">
- <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z M13 3 8 13h5l-2 8 6-11h-5z"/></svg></span><div><b>电力造价</b><small>智能体平台</small></div></div>
- <h1>用户登录</h1>
- <form id="loginForm" novalidate>
-  <label for="username">用户名</label><input id="username" autocomplete="username" required autofocus>
-  <label for="password">密码</label><input id="password" type="password" autocomplete="current-password" required>
-  <p class="error" id="error" role="alert"></p>
-  <button id="submit">登录</button>
- </form>
- <p class="note">本地工作站 · 账号由平台管理员分配</p>
+<section class="plate" aria-label="电力造价智能体平台">
+  <div class="brand">
+    <p class="brand-mark">Power · Costing · Agent</p>
+    <h1>电力造价<br>智能体平台</h1>
+    <p class="sub">在本机完成施工图提资、物资评审、价格比对和土石方算量。图纸不离开这台工作站。</p>
+  </div>
+  <ul class="works">
+    <li><b>图纸识别与提资</b><span>九表对照原图</span></li>
+    <li><b>物资智能评审</b><span>清洗、配对、定档</span></li>
+    <li><b>价格库与土石方</b><span>信息价、场地算量</span></li>
+  </ul>
+</section>
+<main class="panel">
+  <form id="loginForm" novalidate>
+    <header class="card-head">
+      <div class="card-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8"/><path d="M12 17v3"/></svg>
+      </div>
+      <div class="titles">
+        <p class="kicker">本地工作站</p>
+        <h2>进入工作台</h2>
+      </div>
+    </header>
+    <div class="field-block">
+      <label for="username">用户名</label>
+      <div class="field">
+        <input id="username" type="text" autocomplete="username" placeholder="请输入分配的用户名" required autofocus>
+        <svg class="field-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg>
+      </div>
+    </div>
+    <div class="field-block">
+      <label for="password">密码</label>
+      <div class="field field-pw">
+        <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" required>
+        <svg class="field-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <button type="button" class="eye" id="togglePw" aria-label="显示密码">显示</button>
+      </div>
+    </div>
+    <div class="remember-box">
+      <label class="check">
+        <input id="remember" type="checkbox" checked>
+        <span><b>记住账号和密码</b><small>保存在本机。下次打开工作台可直接进入，不必再输一遍。</small></span>
+      </label>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+    <button class="enter" id="submit" type="submit">
+      <span>进入工作台</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+    </button>
+    <p class="foot">账号由平台管理员分配。取消勾选后，本机不再保存密码。</p>
+  </form>
 </main>
 <script>
-fetch('/api/auth/me').then(r=>{if(r.ok)location.replace('/')}).catch(()=>{});
-document.getElementById('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();
- const button=document.getElementById('submit'),error=document.getElementById('error');
- const username=document.getElementById('username').value.trim(),password=document.getElementById('password').value;
- if(!username||!password){error.textContent='请输入用户名和密码';return;}
- button.disabled=true;button.textContent='正在登录…';error.textContent='';
- try{
-  const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Demo':'1'},body:JSON.stringify({username,password})});
-  const body=await r.json();
-  if(!r.ok)throw Error(body.error||'登录失败');
-  location.replace('/');
- }catch(err){
-  error.textContent=err.message==='Failed to fetch'?'本地服务未连接，请重新启动工作台':err.message;
-  document.getElementById('password').select();
- }finally{button.disabled=false;button.textContent='登录';}
+const KEY='pca.rememberedLogin';
+const userEl=document.getElementById('username');
+const passEl=document.getElementById('password');
+const rememberEl=document.getElementById('remember');
+const errorEl=document.getElementById('error');
+const button=document.getElementById('submit');
+
+function readSaved(){
+  try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch{return null;}
+}
+function writeSaved(username,password){
+  if(rememberEl.checked)localStorage.setItem(KEY,JSON.stringify({username,password}));
+  else localStorage.removeItem(KEY);
+}
+function clearFieldError(){userEl.classList.remove('invalid');passEl.classList.remove('invalid');}
+function markFieldError(){
+  if(!userEl.value.trim())userEl.classList.add('invalid');
+  if(!passEl.value)passEl.classList.add('invalid');
+}
+[userEl,passEl].forEach(el=>el.addEventListener('input',()=>{el.classList.remove('invalid');if(errorEl.textContent)errorEl.textContent='';}));
+
+const saved=readSaved();
+if(saved&&saved.username){userEl.value=saved.username;passEl.value=saved.password||'';rememberEl.checked=true;}
+
+document.getElementById('togglePw').addEventListener('click',()=>{
+  const show=passEl.type==='password';
+  passEl.type=show?'text':'password';
+  document.getElementById('togglePw').textContent=show?'隐藏':'显示';
 });
+
+async function signIn(username,password){
+  clearFieldError();
+  button.disabled=true;
+  button.querySelector('span').textContent='正在进入…';
+  errorEl.textContent='';
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Demo':'1'},body:JSON.stringify({username,password,remember:rememberEl.checked})});
+    const body=await r.json();
+    if(!r.ok)throw Error(body.error||'登录失败');
+    writeSaved(username,password);
+    sessionStorage.removeItem('pca_skip_autologin');
+    location.replace('/');
+  }catch(err){
+    errorEl.textContent=err.message==='Failed to fetch'?'本地服务未连接，请重新启动工作台':err.message;
+    markFieldError();
+    passEl.focus();passEl.select();
+    button.disabled=false;
+    button.querySelector('span').textContent='进入工作台';
+  }
+}
+
+document.getElementById('loginForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const username=userEl.value.trim(),password=passEl.value;
+  if(!username||!password){errorEl.textContent='请输入用户名和密码';markFieldError();return;}
+  signIn(username,password);
+});
+
+(async()=>{
+  try{
+    const me=await fetch('/api/auth/me');
+    if(me.ok){location.replace('/');return;}
+  }catch{return;}
+  if(sessionStorage.getItem('pca_skip_autologin'))return;
+  if(rememberEl.checked&&userEl.value.trim()&&passEl.value)signIn(userEl.value.trim(),passEl.value);
+})();
 </script>
-</body></html>
+</body>
+</html>
