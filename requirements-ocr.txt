@@ -1,4 +1,0 @@
-# Optional CPU OCR profile. Install in an isolated environment together with requirements.txt.
-rapidocr-onnxruntime==1.2.3
-rapid-table==0.0.8
-onnxruntime==1.32.0

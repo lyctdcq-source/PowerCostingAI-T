@@ -1,0 +1,8 @@
+{
+  "name": "电力造价智能体平台",
+  "description": "输变电工程物资智能评审、施工图识别提资、物资价格数据库、电力知识库与土石方数智化算量工作台",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

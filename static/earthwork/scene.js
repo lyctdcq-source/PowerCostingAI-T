@@ -9,8 +9,13 @@ const UC = Object.fromEntries(UNITS.map(u => [u.key, u.color]));
 
 export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, background = '#eef1f5' } = {}) {
   const { D, nx, ny, dx, NC, ox, oy, dem, inside, soilB, rock, l3t, l3b, w2t, BASE, Z0, demMin, demMax, designZ } = engine;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
+  const probeCanvas = document.createElement('canvas');
+  const probeGl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+  const dbg = probeGl && probeGl.getExtension('WEBGL_debug_renderer_info');
+  const glRendererStr = (dbg && probeGl) ? String(probeGl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+  const isSoftwareGl = /SwiftShader|llvmpipe|Software|Microsoft Basic Render/i.test(glRendererStr);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isSoftwareGl, logarithmicDepthBuffer: !isSoftwareGl });
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 6000);
@@ -159,6 +164,7 @@ export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, b
     platLineGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
     buildWalls();
     if (state.excav) buildGeology();
+    requestRender();
   }
 
   // ---------- 显示控制
@@ -167,10 +173,11 @@ export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, b
   function applyVis() {
     for (const k in vis) { const o = objOf(k); if (o) o.visible = vis[k] && (k !== 'fillU' || state.excav); }
     secGroup.children.forEach(m => m.visible = vis[m.userData.unit] !== false && (m.userData.unit !== 'fillU' || state.excav));
+    requestRender();
   }
   function setVisible(key, on) { vis[key] = on; applyVis(); }
-  function setGroundOpacity(v) { ground.material.opacity = v; ground.material.depthWrite = v > 0.95; }
-  function setGeologyOpacity(v) { for (const u of UNITS) if (geo[u.key]) { geo[u.key].material.opacity = v; geo[u.key].material.depthWrite = v > 0.95; } }
+  function setGroundOpacity(v) { ground.material.opacity = v; ground.material.depthWrite = v > 0.95; requestRender(); }
+  function setGeologyOpacity(v) { for (const u of UNITS) if (geo[u.key]) { geo[u.key].material.opacity = v; geo[u.key].material.depthWrite = v > 0.95; } requestRender(); }
   function setExaggeration(v) { VEX = v; world.scale.y = VEX; updateClip(); }
   function setExcavated(on) { state.excav = on; buildGeology(); }
 
@@ -205,10 +212,13 @@ export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, b
   function setSection(dir, pos, flip) { state.secDir = dir; if (pos != null) state.secPos = pos; if (flip != null) state.secFlip = flip; updateClip(); }
 
   // ---------- 相机、轨道控制、漫游
-  const orbit = new OrbitControls(camera, canvas); orbit.enableDamping = true;
+  const orbit = new OrbitControls(camera, canvas); orbit.enableDamping = !isSoftwareGl;
   const views = { iso: () => [[260, 230, 260], [0, 40, 0]], top: () => [[0, 520, 1], [0, 0, 0]], under: () => [[-170, (Y(BASE) - 45) * VEX, 170], [0, (Y(BASE) + 10) * VEX, 0]] };
   // 二三维联动：视点移动时报告注视点和相机的平面位置；focus 把注视点移到指定平面位置（落在地面上）
-  orbit.addEventListener('change', () => { if (onMove) onMove({ E: orbit.target.x + ox, N: oy - orbit.target.z, camE: camera.position.x + ox, camN: oy - camera.position.z }); });
+  orbit.addEventListener('change', () => {
+    if (onMove) onMove({ E: orbit.target.x + ox, N: oy - orbit.target.z, camE: camera.position.x + ox, camN: oy - camera.position.z });
+    requestRender();
+  });
   function focus(E, N, range) {
     const [x, z] = toLocal(E, N), offset = camera.position.clone().sub(orbit.target);
     if (range) offset.setLength(Math.max(30, Math.min(range, 1500)));
@@ -218,11 +228,12 @@ export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, b
   function platformOnGround() {
     const p = []; for (const [E, N] of D.platform) { const [x, z] = toLocal(E, N); p.push(x, Y(engine.demAt(E, N)) + 0.3, z); }
     platLineGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    requestRender();
   }
   const walker = new PointerLockControls(camera, document.body); const keys = {};
-  function setView(v) { if (!views[v]) return; if (walker.isLocked) walker.unlock(); const [p, t] = views[v](); camera.position.set(...p); orbit.target.set(...t); orbit.update(); }
-  walker.addEventListener('lock', () => { orbit.enabled = false; });
-  walker.addEventListener('unlock', () => { orbit.enabled = true; const d = new THREE.Vector3(); camera.getWorldDirection(d); orbit.target.copy(camera.position).addScaledVector(d, 40); orbit.update(); for (const k in keys) keys[k] = false; });
+  function setView(v) { if (!views[v]) return; if (walker.isLocked) walker.unlock(); const [p, t] = views[v](); camera.position.set(...p); orbit.target.set(...t); orbit.update(); requestRender(); }
+  walker.addEventListener('lock', () => { orbit.enabled = false; requestRender(); });
+  walker.addEventListener('unlock', () => { orbit.enabled = true; const d = new THREE.Vector3(); camera.getWorldDirection(d); orbit.target.copy(camera.position).addScaledVector(d, 40); orbit.update(); for (const k in keys) keys[k] = false; requestRender(); });
   // 漫游按键只在指针锁定时生效，不影响平台其他输入框
   addEventListener('keydown', e => { if (walker.isLocked) { keys[e.code] = true; e.preventDefault(); } });
   addEventListener('keyup', e => { keys[e.code] = false; });
@@ -246,11 +257,17 @@ export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, b
     if (onPickExtra && !hit) onPickExtra(null);
   });
 
-  // ---------- 渲染循环：视图隐藏时暂停
-  function resize() { const box = canvas.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  const clock = new THREE.Clock(); let active = false, frame = 0;
+  // ---------- 渲染循环：视图隐藏时暂停；软件 WebGL 静态状态按需渲染避免 CPU 阻塞
+  const clock = new THREE.Clock(); let active = false, frame = 0, queued = false;
+  function requestRender() {
+    if (!active || !isSoftwareGl || walker.isLocked || queued) return;
+    queued = true;
+    frame = requestAnimationFrame(() => { queued = false; if (active) renderer.render(scene, camera); });
+  }
+  function resize() { const box = canvas.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); requestRender(); }
   function loop() {
     if (!active) return;
+    if (isSoftwareGl && !walker.isLocked) { renderer.render(scene, camera); return; }
     const dt = Math.min(clock.getDelta(), 0.1);
     if (walker.isLocked) {
       const sp = 40 * dt;
@@ -259,7 +276,7 @@ export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, b
     } else orbit.update();
     renderer.render(scene, camera); frame = requestAnimationFrame(loop);
   }
-  function setActive(on) { if (on === active) return; active = on; cancelAnimationFrame(frame); if (on) { clock.getDelta(); resize(); loop(); } else if (walker.isLocked) walker.unlock(); }
+  function setActive(on) { if (on === active) return; active = on; queued = false; cancelAnimationFrame(frame); if (on) { clock.getDelta(); resize(); loop(); } else if (walker.isLocked) walker.unlock(); }
   new ResizeObserver(resize).observe(canvas.parentElement);
 
   buildGeology(); setView('iso'); updateClip();
