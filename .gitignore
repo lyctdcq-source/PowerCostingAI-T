@@ -20,3 +20,7 @@ payload.zip
 *.sqlite*
 
 build-worker/
+local_llm/
+output/
+.workbuddy/
+.claude/launch.json

@@ -82,7 +82,12 @@ class Iter3UnitTests(unittest.TestCase):
             self.assertEqual(len(rows), 4)
             self.assertEqual(rows[0]["out"]["杆塔号"], "NA1")
             self.assertEqual(rows[0]["out"]["基础土质.土质类型"], "坚土")
-            self.assertEqual(rows[0]["out"]["基础土质.比例（%）"], 40.0)
+            # 同一张勘测表按设计阶段互斥写入，分别核验比例和分层深。
+            self.assertIsNone(rows[0]["out"]["基础土质.比例（%）"])
+            self.assertEqual(rows[0]["out"]["基础土质.分层深(m)"], 2.0)
+            prelim = parse_survey_pdf(str(pdf_path), design_stage="初步设计")
+            self.assertEqual(prelim[0]["out"]["基础土质.比例（%）"], 40.0)
+            self.assertIsNone(prelim[0]["out"]["基础土质.分层深(m)"])
             self.assertEqual(rows[1]["out"]["杆塔号"], "NA1")
             self.assertEqual(rows[1]["out"]["基础土质.土质类型"], "松砂石")
             self.assertEqual(rows[1]["out"]["基础土质.分层深(m)"], 3.5)
@@ -169,7 +174,8 @@ class Iter3RealWorkspaceTests(unittest.TestCase):
         self.assertEqual(soils_filled[0]["status"], "pending")
 
         # 3) 导出标准版包含串型与勘测两表数据
-        code, std_bytes, _ = self.client.request("GET", "/api/tizi/export?mode=standard")
+        self.assertEqual(self.client.post_json("/api/tizi/export", {"mode": "draft"})[0], 200)
+        code, std_bytes, _ = self.client.request("GET", "/api/tizi/download?file=tizi_draft.xlsx")
         self.assertEqual(code, 200)
         wb = openpyxl.load_workbook(io.BytesIO(std_bytes), data_only=False)
         self.assertIsNotNone(wb["串型汇总表"].cell(4, 2).value)

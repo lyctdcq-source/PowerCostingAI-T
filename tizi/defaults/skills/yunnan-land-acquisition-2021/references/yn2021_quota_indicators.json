@@ -1,0 +1,32 @@
+{
+  "standard": "云南省输变电工程建设场地征用及清理费建设预算编制与计算规定（2021年版）（试行）",
+  "version": "yn_2021_trial",
+  "sq_m_per_mu": 666.67,
+  "permanent_margin_per_side_m": 1.0,
+  "permanent_margin_per_axis_m": 2.0,
+  "permanent_area_valid_range_mu": [0.02, 1.5],
+  "permanent_area_blocking_max_mu": 5.0,
+  "table_1_1_permanent_ref_mu": {
+    "35kV": {"单回路直线": 0.07, "单回路耐张": 0.10, "双回路直线": 0.08, "双回路耐张": 0.11},
+    "110kV": {"单回路直线": 0.15, "单回路耐张": 0.18, "双回路直线": 0.17, "双回路耐张": 0.22},
+    "220kV": {"单回路直线": 0.22, "单回路耐张": 0.29, "双回路直线": 0.27, "双回路耐张": 0.34},
+    "500kV": {"单回路直线": 0.34, "单回路耐张": 0.38, "双回路直线": 0.54, "双回路耐张": 0.60}
+  },
+  "table_2_1_temp_mu": {
+    "35kV": 0.92,
+    "110kV": 1.40,
+    "220kV": 2.56,
+    "500kV": 3.13
+  },
+  "table_2_2_pulling_field_mu": {
+    "conductor_interval_km": 6.0,
+    "conductor_mu_per_site": {"35kV": 1.62, "110kV": 2.25, "220kV": 2.83, "500kV": 4.12},
+    "optical_interval_km": 4.0,
+    "optical_mu_per_site": 0.96
+  },
+  "new_car_road_width_m": 3.5,
+  "soil_10_classes": [
+    "普通土", "坚土", "松砂石", "岩石(爆破)", "岩石(人凿)",
+    "泥水坑", "流砂坑", "干砂坑", "水坑", "冻土(≥300mm)"
+  ]
+}

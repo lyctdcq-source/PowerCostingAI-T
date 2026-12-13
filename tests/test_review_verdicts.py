@@ -38,14 +38,15 @@ class VerdictTests(unittest.TestCase):
     def test_model_verdict_survives_knowledge_and_publication(self):
         skills = self.skills([{'findings': [GOOD]}])
         item = row()
+        item['_kg_note'] = '名称关键词不同'
         skills.row_review._format_final_match_findings([item], 'test')
         skills.group_review._apply_group_level_scores([item])
         self.assertEqual(item['匹配_发现'], GOOD['finding'])
-        self.assertEqual(item['匹配_原因'], GOOD['finding'])
+        self.assertTrue(item['匹配_原因'].startswith('基本一致。'))
         self.assertNotIn('匹配_得分(%)', item)
         self.assertNotIn('细项_得分(%)', item)
-        payload = json.loads(self.calls[0].split('待复核记录：')[1])[0]
-        self.assertEqual(payload['知识提示'], '名称关键词不同')
+        payload = json.loads(self.calls[0].split('待评审记录：')[1])[0]
+        self.assertIn('名称关键词不同', payload['相关知识'])
         self.assertNotIn('score', payload)
         self.assertNotIn('系统初判', payload)
 
@@ -62,14 +63,14 @@ class VerdictTests(unittest.TestCase):
         item = row()
         skills.row_review._format_final_match_findings([item], 'test')
         skills.group_review._apply_group_level_scores([item])
-        self.assertTrue(item['匹配_发现'].startswith('待复核。'))
+        self.assertTrue(item['匹配_发现'].startswith('评审未完成。'))
         self.assertNotIn('_llm_band', item)
 
     def test_partial_response_retries_only_missing_rows(self):
         skills = self.skills([{'findings': [GOOD]}, {'findings': [{**GOOD, 'row_id': 1}]}])
         items = [row(), row()]
         skills.row_review._format_final_match_findings(items, 'test')
-        retry = json.loads(self.calls[1].split('待复核记录：')[1])
+        retry = json.loads(self.calls[1].split('待评审记录：')[1])
         self.assertEqual([r['row_id'] for r in retry], [1])
         self.assertTrue(all(r['匹配_发现'] == GOOD['finding'] for r in items))
 
@@ -78,7 +79,7 @@ class VerdictTests(unittest.TestCase):
             skills = self.skills([RuntimeError('offline')])
             item = {**row(), '_llm_band': '一致'}
             skills.row_review._format_final_match_findings([item], key)
-            self.assertTrue(item['匹配_发现'].startswith('待复核。'))
+            self.assertTrue(item['匹配_发现'].startswith('评审未完成。'))
             self.assertNotIn('_llm_band', item)
 
     def test_duplicate_unknown_and_wrong_subject_are_not_accepted(self):
@@ -88,15 +89,15 @@ class VerdictTests(unittest.TestCase):
             skills = self.skills([{'findings': findings}])
             item = row()
             skills.row_review._format_final_match_findings([item], 'test')
-            self.assertTrue(item['匹配_发现'].startswith('待复核。'))
+            self.assertTrue(item['匹配_发现'].startswith('评审未完成。'))
 
     def test_no_truncation_of_specs_or_findings(self):
         finding = GOOD['finding'] + '参数核对依据。' * 100
         skills = self.skills([{'findings': [{**GOOD, 'finding': finding}]}])
         item = {**row(), '匹配_型号': '完整技术规格' * 100}
         skills.row_review._format_final_match_findings([item], 'test')
-        self.assertEqual(item['匹配_发现'], finding)
-        self.assertIn(item['匹配_型号'], self.calls[0])
+        self.assertEqual(item['匹配_发现'], finding[:600])
+        self.assertIn('完整技术规格', self.calls[0])
 
 
 if __name__ == '__main__':

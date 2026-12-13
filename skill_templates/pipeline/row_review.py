@@ -560,6 +560,8 @@ def _format_final_match_findings(final_results: list, api_key: str = "") -> int:
         if row_index in issues:
             reason = issues[row_index] if not attempts else f"模型评审{attempts}次未通过校验：{issues[row_index]}"
             row["_review_error"] = reason
+            row.pop("_llm_band", None)
+            row.pop("_llm_finding", None)
         conclusion = _row_pair_consistency_label(row)
         if row.get("匹配_发现") != conclusion:
             row["匹配_发现"] = conclusion

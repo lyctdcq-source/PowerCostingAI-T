@@ -20,8 +20,12 @@ import hashlib
 import os
 import re
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
-import pymupdf
+try:
+    import pymupdf
+except ImportError:  # pragma: no cover - PyMuPDF 1.23.x 兼容
+    import fitz as pymupdf
 
 from . import cache as feat_cache
 
@@ -46,6 +50,28 @@ DIR_HINTS = [
 
 def _norm_name(s):
     return re.sub(r"[\s_\-（）()【】\[\]]+", "", s or "")
+
+
+def _detect_design_stage(rel_or_name: str) -> tuple[str, int]:
+    """识别分册设计阶段（竣工 > 变更 > 施工图/施设 > 初设 > 可研），防止初设/变更混放错选（ERR-1.1）。"""
+    s = str(rel_or_name or "")
+    if "竣工" in s:
+        return "竣工图", 50
+    if any(k in s for k in ("设计变更", "变更通知", "变更单", "洽商", "修改版")):
+        return "设计变更", 40
+    if any(k in s for k in ("施工图", "施设")):
+        return "施工图", 30
+    if any(k in s for k in ("初步设计", "初设")):
+        return "初步设计", 20
+    if any(k in s for k in ("可行性研究", "可研")):
+        return "可研", 10
+    return "", 25
+
+
+def _volume_stem_for_conflict(name: str) -> str:
+    stem = os.path.splitext(os.path.basename(name or ""))[0]
+    stem = re.sub(r"(可行性研究|可研|初步设计|初设|施工图|竣工图|竣工|设计变更|变更版|修改版|V\d+(?:\.\d+)?)", "", stem, flags=re.IGNORECASE)
+    return _norm_name(stem)
 
 
 def name_score(name, kind):
@@ -153,12 +179,27 @@ def probe_pdf(path, max_pages=6):
     rec = {"path": path, "name": os.path.basename(path),
            "size": os.path.getsize(path) if os.path.exists(path) else 0,
            "pages": 0, "chars_pg": 0, "words_pg": 0, "draws_pg": 0,
-           "table_score": 0.0, "cols": 0, "page_size": None, "error": None}
+           "scan_pages": 0, "scan_page_indices": [], "garbled_ratio": 0.0,
+           "content_fp": "", "table_score": 0.0, "cols": 0, "page_size": None, "error": None}
     try:
         doc = feat_cache.get_doc_features(path)
+        rec["content_fp"] = doc.get("fingerprint") or feat_cache.file_fingerprint(path)
         pages = doc["pages"]
         rec["pages"] = len(pages)
+        scan_idxs = [
+            p["page"] for p in pages
+            if p.get("is_scanned") or (p.get("eff_n_words", p["n_words"]) <= 5 and p["big_img_px"] >= 1_000_000)
+        ]
+        rec["scan_pages"] = len(scan_idxs)
+        rec["scan_page_indices"] = scan_idxs
+        rec["garbled_ratio"] = round(max((float(p.get("garbled_ratio") or 0.0) for p in pages), default=0.0), 4)
+
         idx = _sample_pages(len(pages), max_pages)
+        # 若为前部文字页 + 后部扫描续页混排册（如电气杆塔明细表），确保抽样覆盖有字表格页
+        text_idxs = [i for i, p in enumerate(pages) if p.get("eff_n_words", p["n_words"]) >= 25]
+        if text_idxs and scan_idxs and not any(i in text_idxs for i in idx):
+            idx = sorted(set(idx[:max(1, max_pages - 2)] + text_idxs[:2]))
+
         n = max(len(idx), 1)
         chars = words = 0
         big_img = 0
@@ -167,15 +208,18 @@ def probe_pdf(path, max_pages=6):
         page_scores = []
         for i in idx:
             pg = pages[i]
-            ws = pg["words"]
+            ws = [
+                w for w in pg["words"]
+                if not feat_cache._BARCODE_WORD_RE.fullmatch(str(w[4]).strip())
+            ]
             chars += pg["chars"]
-            words += pg["n_words"]
+            words += len(ws)
             big_img = max(big_img, pg["big_img_px"])
             ink_max = max(ink_max, pg["ink_bytes"])
             if rec["page_size"] is None:
                 rec["page_size"] = [round(pg["width"]), round(pg["height"])]
             sc, cols = _x_profile(ws)
-            page_scores.append((sc, cols))
+            page_scores.append((sc, cols, len(ws)))
             if sc > best_score:
                 best_score, best_cols = sc, cols
         rec["chars_pg"] = round(chars / max(n, 1))
@@ -185,8 +229,10 @@ def probe_pdf(path, max_pages=6):
         rec["table_score"] = best_score
         rec["cols"] = best_cols
         rec["sampled"] = [i + 1 for i in idx]
+        # 图文扫描混排册按有效文字抽样页统计成表比例，避免后半本扫描页把整册从 table 挤出
+        eff_scores = [(sc, c) for sc, c, nw in page_scores if nw >= 10] or [(sc, c) for sc, c, _ in page_scores]
         rec["table_ratio"] = round(
-            sum(1 for sc, c in page_scores if sc >= 0.35 and c >= 4) / max(len(page_scores), 1), 2)
+            sum(1 for sc, c in eff_scores if sc >= 0.35 and c >= 4) / max(len(eff_scores), 1), 2)
     except Exception as e:  # noqa: BLE001
         rec["error"] = f"{type(e).__name__}"
     return rec
@@ -208,6 +254,10 @@ def classify(rec):
 
     if rec.get("error"):
         return "error", 0.0, [f"打不开：{rec['error']}"]
+
+    if (rec.get("garbled_ratio") or 0.0) >= 0.25:
+        ev.append(f"文字层含高比例私用区乱码（{round(rec['garbled_ratio'] * 100, 1)}%），降级走 OCR/视觉")
+        return "scan", 0.85, ev
 
     # ① 无文字层：扫描件（整页位图）或矢量图（内容流大、图小）
     if wpg < 3:
@@ -525,12 +575,13 @@ def scan(root, limit=400):
 
 
 def fingerprint(root, recs):
-    """目录指纹：文件数 + 总字节。内容一变就重算，没变就复用上次结果。"""
+    """目录指纹：文件数 + 路径 + 字节 + 全文内容指纹。"""
     h = hashlib.md5()
     h.update(str(len(recs)).encode())
     for r in sorted(recs, key=lambda x: x["rel"]):
         h.update(r["rel"].encode("utf-8", "ignore"))
         h.update(str(r.get("size", 0)).encode())
+        h.update(str(r.get("content_fp", "")).encode("ascii", "ignore"))
     return h.hexdigest()[:12]
 
 
@@ -555,6 +606,17 @@ def load_template(path=None):
                {"target": "杆塔型号", "synonyms": ["塔型", "杆塔型式"], "type": "text"},
                {"target": "呼称高", "synonyms": ["呼高"], "type": "number"}]
     return out
+
+
+def _extract_unit_hint(label: str) -> str:
+    """在剥离括号前提取列头内显式标注的物理量单位（如 m / kg / t / mm / km / m³，ERR-3.2）。"""
+    s = (label or "").replace("（", "(").replace("）", ")")
+    m = re.search(r"\(([^()]{1,12})\)", s)
+    if m:
+        u = m.group(1).strip()
+        if re.fullmatch(r"(?:t|kg|g|m|mm|cm|km|m3|m³|Ω·m|Ω\.m|°|%|基|套|串|根|处|次)", u, re.IGNORECASE):
+            return u
+    return ""
 
 
 def _norm(s):
@@ -612,8 +674,10 @@ def match_fields(columns, template):
             continue
         used_col.add(ci)
         used_tgt.add(tgt)
+        hdr_lbl = columns[ci].get("label", "")
         out.append({"target": tgt, "column": columns[ci]["key"],
-                    "header": columns[ci].get("label", ""),
+                    "header": hdr_lbl,
+                    "unit_hint": _extract_unit_hint(hdr_lbl),
                     "score": round(sc, 2), "method": method})
 
     out.sort(key=lambda x: x["score"], reverse=True)
@@ -635,6 +699,137 @@ DERIVED = {
 }
 
 
+CAD_EXTS = (".dxf", ".dwg")
+SCAN_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".tif", ".tiff")
+
+
+def _get_cad_integration_flags() -> tuple[bool, bool]:
+    """读取 `rules.aux_20261208.yaml` `integrations` 开关，返回 `(cad_dxf_enabled, dwg_oda_enabled)`。"""
+    try:
+        from .aux_rules import load_aux_rules
+        integ = (load_aux_rules() or {}).get("integrations") or {}
+        if not isinstance(integ, dict):
+            return True, True
+        cad_cfg = integ.get("cad") if isinstance(integ.get("cad"), dict) else {}
+        cad_enabled = bool(integ.get("enable_cad_dxf", True)) and bool(cad_cfg.get("enabled", True))
+        dwg_enabled = cad_enabled and bool(cad_cfg.get("allow_dwg_via_local_oda", True))
+        return cad_enabled, dwg_enabled
+    except Exception:  # noqa: BLE001
+        return True, True
+
+
+def _file_sha256_short(path: str) -> str:
+    h = hashlib.sha256()
+    try:
+        st = os.stat(path)
+        h.update(f"{st.st_size}:{st.st_mtime_ns}:".encode("ascii"))
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()[:24]
+    except OSError:
+        return ""
+
+
+def _infer_cad_role(name: str, rel: str = "", titleblock: dict | None = None) -> str:
+    tb = titleblock or {}
+    comb = f"{rel}/{name} {tb.get('drawing_title', '')} {tb.get('volume_no', '')} {tb.get('foundation_model', '')}"
+    if "杆塔明细表" in comb and ("电气" in comb or "塔位" in comb):
+        return "elec_tower"
+    if any(k in comb for k in ("设备材料清册", "材料清册", "材料汇总", "材料表")):
+        return "materials"
+    if any(k in comb for k in ("基础施工图", "基础结构图", "基础详图")) or tb.get("foundation_model"):
+        return "fdn_details"
+    if any(k in comb for k in ("杆塔明细", "配置明细")):
+        return "struct_tower"
+    if any(k in comb for k in ("接地", "防雷")):
+        return "grounding"
+    if any(k in comb for k in ("交叉跨越", "敏感因素")):
+        return "crossing"
+    if any(k in comb for k in ("杆塔型式一览图", "杆塔一览图")):
+        return "tower_overview"
+    return "cad_drawing"
+
+
+def probe_cad_file(path: str) -> dict:
+    """安全探查单个 `.dxf`/`.dwg` CAD 载体（绝不误送 PyMuPDF）。"""
+    ext = os.path.splitext(str(path or ""))[1].lower()
+    is_dxf = ext == ".dxf"
+    rec = {
+        "path": path,
+        "name": os.path.basename(path),
+        "format": ext.lstrip("."),
+        "size": os.path.getsize(path) if os.path.exists(path) else 0,
+        "carrier": "N1_CAD_DXF" if is_dxf else "N1_CAD_DWG",
+        "priority": 90 if is_dxf else 85,
+        "kind": "drawing",
+        "confidence": 0.96 if is_dxf else 0.88,
+        "pages": 1,
+        "tables": 0,
+        "dimensions": 0,
+        "titleblock": {},
+        "cad_role": "cad_drawing",
+        "content_fp": _file_sha256_short(path),
+        "evidence": [],
+        "error": None,
+    }
+    if is_dxf:
+        from .extractors.cad_dxf import probe_dxf
+        info = probe_dxf(path)
+        rec["tables"] = int(info.get("tables") or 0)
+        rec["dimensions"] = int(info.get("dimensions") or 0)
+        rec["titleblock"] = info.get("titleblock") or {}
+        rec["kind"] = info.get("kind") or "drawing"
+        rec["error"] = info.get("error")
+        ev = ["原生 CAD DXF 矢量载体（N1_CAD_DXF）"]
+        if rec["tables"]:
+            ev.append(f"检出 {rec['tables']} 张矢量表格")
+        if rec["titleblock"]:
+            ev.append("已读取图签 ATTRIB 属性")
+        rec["evidence"] = ev
+    else:
+        from .extractors.cad_oda import detect_local_oda_converter
+        oda = detect_local_oda_converter()
+        rec["oda_available"] = bool(oda.get("available"))
+        rec["kind"] = "table" if name_score(rec["name"], "table") >= 0.5 else "drawing"
+        rec["evidence"] = [
+            "原生 CAD DWG 矢量载体（N1_CAD_DWG，本机 ODA 已就绪）"
+            if rec["oda_available"]
+            else "原生 CAD DWG 矢量载体（N1_CAD_DWG，本机未装 ODA，建议安装免费 ODA 或另存 DXF/PDF）"
+        ]
+    rec["cad_role"] = _infer_cad_role(rec["name"], titleblock=rec.get("titleblock"))
+    return rec
+
+
+def probe_scan_image(path: str) -> dict:
+    """安全探查独立扫描图像文件（.png/.jpg/.tif），归类为 T0 扫描载体。"""
+    ext = os.path.splitext(str(path or ""))[1].lower()
+    img_size = None
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            img_size = [int(im.width), int(im.height)]
+    except Exception:  # noqa: BLE001
+        pass
+    return {
+        "path": path,
+        "name": os.path.basename(path),
+        "format": ext.lstrip("."),
+        "size": os.path.getsize(path) if os.path.exists(path) else 0,
+        "carrier": "T0",
+        "priority": 40,
+        "kind": "scan",
+        "confidence": 0.9,
+        "pages": 1,
+        "scan_pages": 1,
+        "scan_page_indices": [0],
+        "page_size": img_size,
+        "content_fp": _file_sha256_short(path),
+        "evidence": ["独立扫描图像文件（T0 整页/表格 OCR）"],
+        "error": None,
+    }
+
+
 def build(root, template_path=None, progress=None, exclude_dirs=None):
     """完整探查：扫描 → 分类 → 探表格 → 匹配字段 → 给出配置草稿。
 
@@ -645,38 +840,131 @@ def build(root, template_path=None, progress=None, exclude_dirs=None):
     ex_abs = {os.path.abspath(d) for d in exclude_dirs}
 
     recs = []
+    native_files = []
+    cad_files = []
+    image_files = []
     seen_copy = {}
+    seen_native_fp = set()
+    seen_cad_fp = set()
+    seen_img_fp = set()
     dup = 0
+    pdf_paths = []
+    native_paths = []
+    cad_paths = []
+    image_paths = []
+    cad_enabled, dwg_enabled = _get_cad_integration_flags()
+    allowed_cad_exts: tuple[str, ...] = (
+        (".dxf", ".dwg") if dwg_enabled else ((".dxf",) if cad_enabled else ())
+    )
     for dp, dns, fns in os.walk(root):
         # 自己生成的输出目录不参与探查，否则会把脱敏副本当成新图纸
         dns[:] = [d for d in dns
                   if not d.startswith(".")
                   and os.path.abspath(os.path.join(dp, d)) not in ex_abs]
         for fn in sorted(fns):
-            if not fn.lower().endswith(".pdf"):
+            low_fn = fn.lower()
+            if fn.startswith("~$") or fn.startswith("."):
                 continue
             p = os.path.join(dp, fn)
-            rec = probe_pdf(p)
-            rec["rel"] = os.path.relpath(p, root)
-            rec["dir"] = os.path.relpath(dp, root) if dp != root else ""
+            if low_fn.endswith(".pdf"):
+                pdf_paths.append((dp, fn, p))
+            elif low_fn.endswith((".xlsx", ".xlsm", ".xls", ".docx")) and "提资单" not in fn:
+                native_paths.append((dp, fn, p))
+            elif allowed_cad_exts and low_fn.endswith(allowed_cad_exts) and "提资单" not in fn:
+                cad_paths.append((dp, fn, p))
+            elif low_fn.endswith(SCAN_IMAGE_EXTS) and "提资单" not in fn:
+                image_paths.append((dp, fn, p))
 
-            # 同一份图纸常被复制到「脱敏输出」之类的目录里。
-            # 以（文件名, 字节数, 页数）为指纹，只保留路径最短的那份——
-            # 副本和原件内容一致，重复计入会让分类统计和主数据源判断都偏。
-            key = (fn.lower(), rec.get("size"), rec.get("pages"))
-            prev = seen_copy.get(key)
-            if prev is not None:
+    # PyMuPDF C 层共享 GIL，单线程顺序预探查避免线程争用并保持确定性排序
+    probed_list = [probe_pdf(it[2]) for it in pdf_paths]
+
+    for (dp, fn, p), rec in zip(pdf_paths, probed_list):
+        rec["rel"] = os.path.relpath(p, root)
+        rec["dir"] = os.path.relpath(dp, root) if dp != root else ""
+        st_name, st_rank = _detect_design_stage(rec["rel"])
+        rec["design_stage"] = st_name
+        rec["stage_rank"] = st_rank
+
+        # ERR-1.6：仅当全文 SHA256 内容指纹一致时才判定为副本去重，绝不误删同名同页不同内容的子工程图纸
+        cfp = rec.get("content_fp") or feat_cache.file_fingerprint(p)
+        prev = seen_copy.get(cfp)
+        if prev is not None:
+            dup += 1
+            if len(rec["rel"]) >= len(prev["rel"]):
+                continue
+            recs.remove(next(r for r in recs if r is prev))
+        seen_copy[cfp] = rec
+
+        kind, conf, ev = classify(rec)
+        rec["kind"], rec["confidence"], rec["evidence"] = kind, conf, ev
+        recs.append(rec)
+        if progress:
+            progress(len(recs), rec)
+
+    # 提升 5：识别目录下原生电子载体（.xlsx / .xls / .docx），赋予 N0_NATIVE 最高优先级元数据
+    if native_paths:
+        from .extractors.native_office import probe_native_office
+        for dp, fn, p in native_paths:
+            nrec = probe_native_office(p)
+            nrec["rel"] = os.path.relpath(p, root).replace("\\", "/")
+            nrec["dir"] = os.path.relpath(dp, root) if dp != root else ""
+            nfp = nrec.get("content_fp") or ""
+            if nfp and nfp in seen_native_fp:
+                continue
+            if nfp:
+                seen_native_fp.add(nfp)
+            native_files.append(nrec)
+
+    # Tier 0 CAD 矢量图纸发现（.dxf / .dwg）
+    if cad_paths:
+        for dp, fn, p in cad_paths:
+            crec = probe_cad_file(p)
+            crec["rel"] = os.path.relpath(p, root).replace("\\", "/")
+            crec["dir"] = os.path.relpath(dp, root) if dp != root else ""
+            st_name, st_rank = _detect_design_stage(crec["rel"])
+            crec["design_stage"] = st_name or str((crec.get("titleblock") or {}).get("stage") or "")
+            crec["stage_rank"] = st_rank
+            crec["cad_role"] = _infer_cad_role(fn, crec["rel"], crec.get("titleblock"))
+            cfp = crec.get("content_fp") or ""
+            if cfp and cfp in seen_cad_fp:
                 dup += 1
-                if len(rec["rel"]) >= len(prev["rel"]):
-                    continue
-                recs.remove(next(r for r in recs if r is prev))
-            seen_copy[key] = rec
+                continue
+            if cfp:
+                seen_cad_fp.add(cfp)
+            cad_files.append(crec)
 
-            kind, conf, ev = classify(rec)
-            rec["kind"], rec["confidence"], rec["evidence"] = kind, conf, ev
-            recs.append(rec)
-            if progress:
-                progress(len(recs), rec)
+    # 独立扫描图像文件发现（.png / .jpg / .tif）
+    if image_paths:
+        for dp, fn, p in image_paths:
+            irec = probe_scan_image(p)
+            irec["rel"] = os.path.relpath(p, root).replace("\\", "/")
+            irec["dir"] = os.path.relpath(dp, root) if dp != root else ""
+            st_name, st_rank = _detect_design_stage(irec["rel"])
+            irec["design_stage"] = st_name
+            irec["stage_rank"] = st_rank
+            ifp = irec.get("content_fp") or ""
+            if ifp and ifp in seen_img_fp:
+                dup += 1
+                continue
+            if ifp:
+                seen_img_fp.add(ifp)
+            image_files.append(irec)
+
+    # 多阶段版本混放检测（初设/施工图/变更/竣工同名卷册并存告警，ERR-1.1）
+    by_vol_stem = {}
+    for rec in recs:
+        vstem = _volume_stem_for_conflict(rec.get("name") or "")
+        if len(vstem) >= 3:
+            by_vol_stem.setdefault(vstem, []).append(rec)
+    version_conflicts = []
+    for vstem, group in by_vol_stem.items():
+        stages = {r.get("design_stage") for r in group if r.get("design_stage")}
+        if len(stages) >= 2:
+            version_conflicts.append({
+                "volume_stem": vstem,
+                "stages": sorted(stages),
+                "files": [r["rel"] for r in group],
+            })
 
     # 表格类才探查结构
     cands = []
@@ -694,20 +982,67 @@ def build(root, template_path=None, progress=None, exclude_dirs=None):
         if pr["ok"]:
             cands.append(rec)
 
-    # 主数据源：匹配到字段最多的那份
-    primary = max(cands, key=lambda r: r["match_score"], default=None)
+    # 保留已有 PDF 主表优先级。仅在缺少有效主表时尝试本地新载体。
+    if not any(any(m["target"] == "杆塔号" for m in r["matches"]) for r in cands):
+        from .structured_source import read_table
+        for record in cad_files + image_files:
+            try:
+                candidate = read_table(record["path"], template=tpl)
+            except Exception as exc:
+                record.setdefault("evidence", []).append(f"主表候选不可用：{str(exc)[:140]}")
+                continue
+            cands.append({**record, **candidate})
+
+    # 主数据源：必须优先命中「杆塔号/杆塔型号」主键列、优先更高设计阶段（施工图>初设）与结构册明细表（ERR-1.1, 1.3）
+    def _primary_rank(r):
+        mt = {m["target"] for m in (r.get("matches") or [])}
+        has_tid = 1 if "杆塔号" in mt else 0
+        has_ttype = 1 if "杆塔型号" in mt else 0
+        clean_font = 1 if (r.get("garbled_ratio") or 0.0) < 0.1 else 0
+        is_struct_tower = 1 if ("结构" in (r.get("rel") or "") and "杆塔明细表" in (r.get("name") or "")) else 0
+        return (has_tid, has_ttype, clean_font, r.get("stage_rank", 25), is_struct_tower, r.get("match_score", 0))
+
+    primary = max(cands, key=_primary_rank, default=None)
 
     counts = Counter(r["kind"] for r in recs)
+    native_entries = [{k: nr.get(k) for k in
+                       ("rel", "path", "name", "format", "carrier", "priority", "kind",
+                        "confidence", "evidence", "tables", "pages", "native_role", "headers")}
+                      for nr in native_files]
+    cad_entries = [{k: cr.get(k) for k in
+                    ("rel", "path", "name", "format", "carrier", "priority", "kind",
+                     "confidence", "evidence", "tables", "dimensions", "pages", "cad_role",
+                     "titleblock", "design_stage", "stage_rank", "oda_available", "error")
+                    if k in cr}
+                   for cr in cad_files]
+    image_entries = [{k: ir.get(k) for k in
+                      ("rel", "path", "name", "format", "carrier", "priority", "kind",
+                       "confidence", "evidence", "pages", "scan_pages", "scan_page_indices",
+                       "page_size", "design_stage", "stage_rank")}
+                     for ir in image_files]
+    pdf_entries = [{k: r.get(k) for k in
+                    ("rel", "path", "name", "kind", "confidence", "evidence", "pages",
+                     "scan_pages", "scan_page_indices", "garbled_ratio", "design_stage", "stage_rank",
+                     "words_pg", "table_score", "table_ratio", "cols", "match_score")}
+                   for r in recs]
+    for ne in native_entries:
+        counts[ne.get("kind") or "table"] += 1
+    for ce in cad_entries:
+        counts[ce.get("kind") or "drawing"] += 1
+    for ie in image_entries:
+        counts[ie.get("kind") or "scan"] += 1
+    all_files = native_entries + cad_entries + pdf_entries + image_entries
     return {
         "root": os.path.abspath(root),
         "fingerprint": fingerprint(root, recs),
-        "scanned": len(recs),
+        "scanned": len(all_files),
         "duplicates": dup,
+        "version_conflicts": version_conflicts,
         "counts": dict(counts),
-        "files": [{k: r.get(k) for k in
-                   ("rel", "name", "kind", "confidence", "evidence", "pages",
-                    "words_pg", "table_score", "table_ratio", "cols", "match_score")}
-                  for r in recs],
+        "files": all_files,
+        "native_files": native_entries,
+        "cad_files": cad_entries,
+        "image_files": image_entries,
         "candidates": [{"rel": r["rel"], "name": r["name"],
                         "probe": r["probe"], "matches": r["matches"],
                         "missing": r["missing"], "match_score": r["match_score"]}
@@ -745,7 +1080,7 @@ def to_configs(profile):
         "source": src_id,
         "body_top": prim["probe"].get("body_top") or 0,
         "row_pattern": prim["probe"].get("row_pattern") or "^\\S+$",
-        "row_key": cols[0]["key"] if cols else "c1",
+        "row_key": prim["probe"].get("row_key") or (cols[0]["key"] if cols else "c1"),
         "row_tolerance": 3.5,
         "columns": [{"key": c["key"], "label": c.get("label", ""),
                      "x0": c["x0"], "x1": c["x1"]} for c in cols],
@@ -804,10 +1139,25 @@ def write_configs(profile, out_dir):
 def detect_aux_sources(files, root=""):
     """从目录探查文件列表中自动识别多源辅助施工图分册角色。
 
-    返回 dict：rho / grounding / crossing / materials / manual / survey / foundation
+    返回 dict：rho / grounding / crossing / materials / manual / survey / foundation / fdn_details
+    优先选择施工图/施设阶段《岩土工程勘测/勘察报告》(.docx/.pdf)，并识别含「基础施工图/基础结构图」子目录批量归入 fdn_details。
     """
     aux = {}
     foundation_list = []
+    fdn_detail_list = []
+    root_table_list = []
+    steel_pole_list = []
+    survey_candidates = []
+    cad_source_list = []
+    scan_image_list = []
+    seen_fdn_paths = set()
+    seen_fdn_detail_paths = set()
+    seen_survey_paths = set()
+    seen_cad_paths = set()
+    seen_scan_img_paths = set()
+
+    _FDN_DIR_HINTS = ("基础施工图", "基础结构图", "基础详图")
+    _FDN_DETAIL_EXCLUDE = ("明细表", "编制说明", "护壁", "保护帽", "爬梯", "排水沟", "挡土墙", "跟开表", "根开表", "拉线盘", "螺栓", "目录", "封面")
 
     def _first_text(path, max_p=3):
         try:
@@ -816,16 +1166,134 @@ def detect_aux_sources(files, root=""):
         except Exception:  # noqa: BLE001
             return ""
 
-    for f in files or []:
+    def _stage_rank_of(f_or_rel, name=""):
+        if isinstance(f_or_rel, dict) and f_or_rel.get("stage_rank") is not None:
+            return int(f_or_rel["stage_rank"])
+        rel_s = f_or_rel.get("rel") or f_or_rel.get("name") or "" if isinstance(f_or_rel, dict) else str(f_or_rel or "")
+        return _detect_design_stage(f"{rel_s}/{name}")[1]
+
+    def _is_survey_name(name: str, rel: str = "") -> bool:
+        comb = f"{rel}/{name}"
+        if "电阻率" in comb or "提资单" in name:
+            return False
+        return any(k in name for k in ("勘测", "勘察", "岩土")) or ("地质" in name and "报告" in name)
+
+    def _add_survey_cand(item: dict, stage_rank: int):
+        ap = os.path.abspath(item["path"])
+        if ap in seen_survey_paths:
+            return
+        seen_survey_paths.add(ap)
+        nm = str(item.get("name") or "")
+        low_nm = nm.lower()
+        is_exact_report = 1 if ("岩土" in nm or "勘测报告" in nm or "勘察报告" in nm) else 0
+        is_docx = 1 if low_nm.endswith(".docx") else 0
+        survey_candidates.append(((stage_rank, is_exact_report, is_docx), item))
+
+    def _is_cover_or_toc_pdf(path: str, pages_hint: int = 0) -> bool:
+        """P2-2：轻量预检过滤 1 页封面/图纸文件目录 PDF（如《第二卷 基础施工图.pdf》），防误入 fdn_details。"""
+        if not str(path or "").lower().endswith(".pdf"):
+            return False
+        if pages_hint and int(pages_hint) > 2:
+            return False
+        if not path or not os.path.isfile(path):
+            return False
+        try:
+            with pymupdf.open(path) as doc:
+                if len(doc) != 1:
+                    return False
+                txt = str(doc[0].get_text("text") or "")
+            compact = re.sub(r"\s+", "", txt)
+            if not compact:
+                return False
+            has_mat_signal = any(k in compact for k in ("混凝土", "钢筋", "HRB400", "HPB300", "材料汇总", "单腿", "工程量"))
+            if has_mat_signal:
+                return False
+            if any(k in compact for k in ("图纸文件目录", "图纸目录", "卷册目录", "文件目录", "目录表", "封面")):
+                return True
+            bn = os.path.basename(path)
+            if re.match(r"^第[一二三四五六七八九十\d]+[卷册]", bn) and not re.search(
+                r"(?:WK|WZ|GZZ?|TW|LH?|DB|BF|TJ)\d{3,4}", compact, re.IGNORECASE
+            ):
+                return True
+        except Exception:  # noqa: BLE001
+            return False
+        return False
+
+    def _add_fdn(item: dict, *, is_detail: bool = False):
+        if is_detail and _is_cover_or_toc_pdf(item.get("path") or "", int(item.get("pages") or 0)):
+            return
+        ap = os.path.abspath(item["path"])
+        if ap not in seen_fdn_paths:
+            seen_fdn_paths.add(ap)
+            foundation_list.append(item)
+        if is_detail and ap not in seen_fdn_detail_paths:
+            seen_fdn_detail_paths.add(ap)
+            fdn_detail_list.append(item)
+
+    def _in_fdn_detail_dir(rel: str) -> bool:
+        parent = os.path.dirname(str(rel or "").replace("\\", "/"))
+        return any(h in parent for h in _FDN_DIR_HINTS)
+
+    cad_enabled, dwg_enabled = _get_cad_integration_flags()
+    allowed_cad_exts: tuple[str, ...] = (
+        (".dxf", ".dwg") if dwg_enabled else ((".dxf",) if cad_enabled else ())
+    )
+
+    # 按设计阶段优先级排序（竣工 > 变更 > 施工图/施设 > 初设 > 可研），防止初设旧卷抢占同名辅助源槽位（ERR-1.1）
+    sorted_files = sorted(
+        files or [],
+        key=lambda x: -_stage_rank_of(x),
+    )
+    for f in sorted_files:
         name = str(f.get("name") or "")
         rel = str(f.get("rel") or "").replace("\\", "/")
         path = f.get("path") or (os.path.join(root, rel) if root and rel else "")
         if not path or not os.path.isfile(path):
             continue
         item = {"name": name, "rel": rel, "path": path, "pages": f.get("pages") or 0}
+        if f.get("format"):
+            item["format"] = f.get("format")
+        if f.get("carrier"):
+            item["carrier"] = f.get("carrier")
+        if f.get("titleblock"):
+            item["titleblock"] = f.get("titleblock")
         low = name.lower()
+        st_rank = _stage_rank_of(f)
 
-        if "电阻率" in name and "rho" not in aux:
+        # 独立记录 CAD (.dxf/.dwg) 与独立扫描图 (.png/.jpg/.tif)，受 integrations.cad 开关控制，绝不干扰 PDF/Office 主槽位
+        if low.endswith(CAD_EXTS):
+            if not (allowed_cad_exts and low.endswith(allowed_cad_exts)):
+                continue
+            ap_c = os.path.abspath(path)
+            if ap_c not in seen_cad_paths:
+                seen_cad_paths.add(ap_c)
+                c_item = dict(item)
+                c_item["cad_role"] = f.get("cad_role") or _infer_cad_role(name, rel, f.get("titleblock"))
+                cad_source_list.append(c_item)
+            if _in_fdn_detail_dir(rel) and not any(ex in name for ex in _FDN_DETAIL_EXCLUDE):
+                _add_fdn(item, is_detail=True)
+            continue
+        if low.endswith(SCAN_IMAGE_EXTS):
+            ap_i = os.path.abspath(path)
+            if ap_i not in seen_scan_img_paths:
+                seen_scan_img_paths.add(ap_i)
+                scan_image_list.append(item)
+            continue
+
+        if "杆塔明细表" in name and ("电气" in name or "塔位" in name) and "elec_tower" not in aux:
+            aux["elec_tower"] = item
+        elif ("杆塔型式一览图" in name or "杆塔一览图" in name) and "tower_overview" not in aux:
+            aux["tower_overview"] = item
+        elif (
+            ("组装图" in name and any(k in name for k in ("绝缘子", "金具", "串")))
+            or ("绝缘子串" in name and "图" in name)
+        ) and "string_assembly" not in aux:
+            aux["string_assembly"] = item
+        elif ("停电" in name and "转供" in name) and "outage" not in aux:
+            aux["outage"] = item
+        elif "钢管杆结构图" in name:
+            steel_pole_list.append(item)
+        elif "电阻率" in name and "rho" not in aux:
             aux["rho"] = item
         elif ("接地" in name or "防雷" in name) and "grounding" not in aux:
             aux["grounding"] = item
@@ -833,25 +1301,39 @@ def detect_aux_sources(files, root=""):
             aux["crossing"] = item
         elif ("设备材料清册" in name or "材料清册" in name or "材料汇总" in name) and "materials" not in aux:
             aux["materials"] = item
-        elif ("勘察" in name or "岩土" in name) and "电阻率" not in name and "survey" not in aux:
-            aux["survey"] = item
-        elif ("基础" in name and ("图" in name or "详图" in name)) and "明细表" not in name:
-            foundation_list.append(item)
+        elif _is_survey_name(name, rel):
+            _add_survey_cand(item, st_rank)
+        elif ("配置明细表" in name and "说明" in name) and "struct_note" not in aux:
+            aux["struct_note"] = item
+        elif ("跟开表" in name or "根开表" in name) and "明细表" not in name:
+            _add_fdn(item, is_detail=False)
+            root_table_list.append(item)
+        elif low.endswith(".pdf") and _in_fdn_detail_dir(rel) and not any(ex in name for ex in _FDN_DETAIL_EXCLUDE):
+            _add_fdn(item, is_detail=True)
+        elif (("基础" in name or "础结构图" in name) and ("图" in name or "详图" in name)) and "明细表" not in name:
+            is_det = ("结构图" in name or "详图" in name or "施工图" in name) and not any(ex in name for ex in _FDN_DETAIL_EXCLUDE)
+            _add_fdn(item, is_detail=is_det)
         elif ("说明书" in name or "总说明" in name or "pilot_text" in low) and "manual" not in aux:
             aux["manual"] = item
 
-    # 二次文本特征兜底（不依赖文件名）
-    for f in files or []:
+    # 二次文本特征兜底（不依赖文件名，仅对 PDF 执行，避免误送原生 Office/CAD/图像至 PyMuPDF）
+    for f in sorted_files:
+        if f.get("carrier") in ("N0_NATIVE", "N1_CAD_DXF", "N1_CAD_DWG"):
+            continue
+        if not str(f.get("name") or f.get("path") or "").lower().endswith(".pdf"):
+            continue
         rel = str(f.get("rel") or "").replace("\\", "/")
         path = f.get("path") or (os.path.join(root, rel) if root and rel else "")
         if not path or not os.path.isfile(path):
             continue
         item = {"name": f.get("name") or "", "rel": rel, "path": path, "pages": f.get("pages") or 0}
-        if all(k in aux for k in ("rho", "grounding", "crossing", "materials", "manual")):
+        if all(k in aux for k in ("rho", "grounding", "crossing", "materials", "manual", "string_assembly")) and survey_candidates:
             break
         head = _first_text(path, max_p=3)
         if not head:
             continue
+        if "string_assembly" not in aux and ("绝缘子串" in head and "组装图" in head):
+            aux["string_assembly"] = item
         if "rho" not in aux and ("土壤电阻率" in head and ("推荐" in head or "Ω" in head)):
             aux["rho"] = item
         if "grounding" not in aux and ("防雷接地" in head or "接地装置" in head) and re.search(r"[12][DS]-[ZN]\d{2}", head):
@@ -862,23 +1344,85 @@ def detect_aux_sources(files, root=""):
             aux["materials"] = item
         if "manual" not in aux and ("施工图设计说明书" in head or "设计总说明" in head):
             aux["manual"] = item
-        if "survey" not in aux and ("岩土工程勘察报告" in head or "土质分层" in head):
-            aux["survey"] = item
+        if any(k in head for k in ("岩土工程勘察报告", "岩土工程勘测报告", "土质分层")):
+            _add_survey_cand(item, _stage_rank_of(f))
 
-    if "survey" not in aux and root and os.path.isdir(root):
+    if root and os.path.isdir(root):
+        native_sources = {}
+        from .extractors.native_office import probe_native_office
         for dp, dns, fns in os.walk(root):
             dns[:] = [d for d in dns if not d.startswith(".")]
+            rel_dp = os.path.relpath(dp, root).replace("\\", "/") if dp != root else ""
+            in_fdn_dir = any(h in rel_dp for h in _FDN_DIR_HINTS)
             for fn in sorted(fns):
-                if fn.startswith("~$") or not fn.lower().endswith(".docx"):
+                if fn.startswith("~$") or "提资单" in fn:
                     continue
-                if any(k in fn for k in ("勘察", "岩土", "地质")) and "电阻率" not in fn:
-                    p = os.path.join(dp, fn)
-                    rel = os.path.relpath(p, root).replace("\\", "/")
-                    aux["survey"] = {"name": fn, "rel": rel, "path": p, "pages": 0, "format": "docx"}
-                    break
-            if "survey" in aux:
-                break
+                low_fn = fn.lower()
+                p = os.path.join(dp, fn)
+                rel = os.path.relpath(p, root).replace("\\", "/")
+                if low_fn.endswith(".pdf") and in_fdn_dir and not any(ex in fn for ex in _FDN_DETAIL_EXCLUDE):
+                    _add_fdn({"name": fn, "rel": rel, "path": p, "pages": 0}, is_detail=True)
+                elif low_fn.endswith(".pdf") and "string_assembly" not in aux and (
+                    ("组装图" in fn and any(k in fn for k in ("绝缘子", "金具", "串")))
+                    or ("绝缘子串" in fn and "图" in fn)
+                ):
+                    aux["string_assembly"] = {"name": fn, "rel": rel, "path": p, "pages": 0}
+                elif low_fn.endswith((".xlsx", ".xlsm", ".xls", ".docx")):
+                    nrec = probe_native_office(p)
+                    nrole = nrec.get("native_role") or "native_other"
+                    item_n = {
+                        "name": fn, "rel": rel, "path": p,
+                        "pages": nrec.get("pages") or 0,
+                        "format": nrec.get("format"),
+                        "carrier": "N0_NATIVE",
+                        "priority": 100,
+                    }
+                    if nrole != "native_other" and nrole not in native_sources:
+                        native_sources[nrole] = item_n
+                    if low_fn.endswith(".docx") and _is_survey_name(fn, rel):
+                        _add_survey_cand(item_n, _stage_rank_of(rel, fn))
+                elif allowed_cad_exts and low_fn.endswith(allowed_cad_exts):
+                    ap_c = os.path.abspath(p)
+                    if ap_c not in seen_cad_paths:
+                        seen_cad_paths.add(ap_c)
+                        crec = probe_cad_file(p)
+                        item_c = {
+                            "name": fn, "rel": rel, "path": p, "pages": 1,
+                            "format": crec["format"], "carrier": crec["carrier"],
+                            "cad_role": _infer_cad_role(fn, rel, crec.get("titleblock")),
+                            "titleblock": crec.get("titleblock") or {},
+                        }
+                        cad_source_list.append(item_c)
+                        if in_fdn_dir and not any(ex in fn for ex in _FDN_DETAIL_EXCLUDE):
+                            _add_fdn(item_c, is_detail=True)
+                elif low_fn.endswith(SCAN_IMAGE_EXTS):
+                    ap_i = os.path.abspath(p)
+                    if ap_i not in seen_scan_img_paths:
+                        seen_scan_img_paths.add(ap_i)
+                        scan_image_list.append({
+                            "name": fn, "rel": rel, "path": p, "pages": 1,
+                            "format": os.path.splitext(low_fn)[1].lstrip("."),
+                            "carrier": "T0",
+                        })
+        if native_sources:
+            aux["native_sources"] = native_sources
+
+    if survey_candidates:
+        survey_candidates.sort(key=lambda pair: pair[0], reverse=True)
+        aux["survey"] = survey_candidates[0][1]
+        if len(survey_candidates) > 1:
+            aux["survey_candidates"] = [it for _, it in survey_candidates]
 
     if foundation_list:
         aux["foundation"] = foundation_list
+    if fdn_detail_list:
+        aux["fdn_details"] = fdn_detail_list
+    if root_table_list:
+        aux["root_tables"] = root_table_list
+    if steel_pole_list:
+        aux["steel_poles"] = steel_pole_list
+    if cad_source_list:
+        aux["cad_sources"] = cad_source_list
+    if scan_image_list:
+        aux["scan_images"] = scan_image_list
     return aux

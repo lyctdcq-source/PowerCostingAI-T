@@ -178,8 +178,12 @@ class LangGraphHitlAndRecoveryTests(unittest.TestCase):
                 self.assertEqual(snap_done["status"], "ready")
                 self.assertIn("tizi_standard.xlsx", snap_done["export_files"])
                 self.assertIn("tizi_audit.xlsx", snap_done["export_files"])
-                self.assertTrue((ws_dir / "11_exports" / "tizi_standard.xlsx").is_file())
+                self.assertEqual(len(list((ws_dir / "11_exports").glob("formal-*/tizi_standard.xlsx"))), 1)
                 self.assertTrue((ws_dir / "07_hitl" / "human_decisions.jsonl").is_file())
+                export_checkpoint = next(item for item in runner2.list_checkpoints() if "n9_export" in item["next"])
+                with self.assertRaisesRegex(ValueError, "审核和导出节点"):
+                    runner2.replay_from_checkpoint(export_checkpoint["checkpoint_id"])
+
 
                 # 4) 验证经 HITL 确认的基础库已沉淀至企业长期记忆
                 promoted_lib = EnterpriseMemory(mem_dir).load_foundation_lib()

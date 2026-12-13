@@ -28,14 +28,21 @@ _OBSTACLE_PRIORITY = {
 
 
 def _classify_obstacle(heading: str, ctx: str):
-    """严格对齐院标母版《隐藏表（勿删）》B13:B31 / C13:C19 / 杆塔表 R 列合法枚举。"""
+    """严格对齐院标母版《隐藏表（勿删）》B13:B31 / C13:C19 / 杆塔表 R 列全部 6 项跨越方式合法枚举（Q14）。"""
     h = heading or ""
     s = ctx or ""
-    if "下穿" in h or "下穿" in s or "穿越" in h:
+    combo = f"{h} {s}"
+    if any(k in combo for k in ("下穿", "穿越", "钻越")):
         method = "穿越电力线"
-    elif "封网" in s or "索道" in s:
+    elif "羊角" in combo:
+        method = "带羊角横担柱式跨越"
+    elif "多柱" in combo or "组合式" in combo:
+        method = "多柱组合式跨越"
+    elif "封网" in combo or "索道" in combo:
         method = "无跨越架索道封网式跨越"
-    elif "带电" in s or "高速" in h or "国道" in h or re.search(r"(500|330|220|110)\s*kV", h, re.IGNORECASE):
+    elif "带电" in combo:
+        method = "脚手架带电跨越"
+    elif "高速" in h or re.search(r"(500|330|220)\s*kV", h, re.IGNORECASE):
         method = "无跨越架索道封网式跨越"
     else:
         method = "脚手架普通跨越"
@@ -56,14 +63,17 @@ def _classify_obstacle(heading: str, ctx: str):
             m_kv = re.search(r"(500|330|220|110|35|10)\s*kV", scope, re.IGNORECASE)
         if m_kv:
             kv = f"{m_kv.group(1)}kV"
-            if "双回" in s:
+            if "四回" in s:
+                circ = "四回路"
+            elif "三回" in s:
+                circ = "三回路"
+            elif "双回" in s:
                 circ = "双回路"
             elif "单回" in s:
                 circ = "单回路"
-            elif kv == "500kV":
-                circ = "双回路"
             else:
-                circ = "单回路"
+                # 严守不猜数红线：原文未注明被跨电力线回路数时留空标 pending，绝不硬猜单/双回
+                circ = ""
             obs = "高压电力线" if int(m_kv.group(1)) >= 10 else "低压线"
             return obs, kv, circ, method
         if "河" in scope or "江" in scope:
@@ -130,10 +140,11 @@ def _obstacle_rank(rec: dict) -> tuple[int, int]:
     return (base, kv_num)
 
 
-def parse_crossing_pdf(path, rel_path="", cache_dir=None, valid_prefixes=None):
+def parse_crossing_pdf(path, rel_path="", cache_dir=None, valid_prefixes=None, llm_crossing_fn=None):
     """解析《敏感因素专章》重要交叉跨越，返回 {tower_id: aggregated_crossing_record}。
 
     修复 D-08：同一塔位跨越多条不同障碍物时不再静默丢弃后续跨越，而是聚合至 `items[]` 并累加 `count`。
+    支持 Tier 1 `llm_crossing_fn` 语义理解交叉跨越（结合原文引用锚定），与确定性正则结果融合去重。
     """
     doc = cache.get_doc_features(path, cache_dir=cache_dir)
     results = {}
@@ -141,6 +152,32 @@ def parse_crossing_pdf(path, rel_path="", cache_dir=None, valid_prefixes=None):
     cur_heading = ""
     allowed_set = {str(p).upper() for p in valid_prefixes} if valid_prefixes else None
 
+    def _merge_item(tower_id: str, item: dict):
+        if tower_id not in results:
+            results[tower_id] = {**item, "count": 1, "items": [item]}
+            return
+        existing = results[tower_id]
+        sig = (item["span"], item["obstacle"], item["voltage"], item["method"])
+        seen_sigs = {
+            (x["span"], x["obstacle"], x["voltage"], x["method"])
+            for x in existing.get("items") or []
+        }
+        if sig in seen_sigs:
+            return
+        existing.setdefault("items", []).append(item)
+        existing["count"] = len(existing["items"])
+        if _obstacle_rank(item) > _obstacle_rank(existing):
+            existing["obstacle"] = item["obstacle"]
+            existing["voltage"] = item["voltage"]
+            existing["circuit"] = item["circuit"]
+            existing["method"] = item["method"]
+            existing["page"] = item["page"]
+            existing["bbox"] = item["bbox"]
+        existing["raw_text"] = " ; ".join(
+            f"{x['span']}({x['obstacle']}{x['voltage']})" for x in existing["items"]
+        )[:180]
+
+    # 1) 先运行确定性正则提取（P10），绝不允许 LLM 短路跳过确定性提取（ERR-5.1）
     for pg in doc["pages"]:
         txt = pg.get("text") or ""
         if not txt:
@@ -161,6 +198,7 @@ def parse_crossing_pdf(path, rel_path="", cache_dir=None, valid_prefixes=None):
             if not any(k in window for k in ("跨", "下穿", "高速", "国道", "省道", "铁路", "kV", "KV")):
                 continue
             obs, volt, circ, meth = _classify_obstacle(cur_heading, window)
+            method_explicit = any(k in window for k in ("脚手架", "封网", "索道", "下穿", "穿越", "钻越", "羊角", "多柱"))
             for m in spans:
                 prefix, n1_s, n2_s = m.group(1).upper(), m.group(2), m.group(3)
                 if prefix in ("KV", "GJ", "AN"):
@@ -181,39 +219,49 @@ def parse_crossing_pdf(path, rel_path="", cache_dir=None, valid_prefixes=None):
                     "voltage": volt,
                     "circuit": circ,
                     "method": meth,
+                    "method_ambiguous": not method_explicit,
                     "count": 1,
                     "page": pg["page"] + 1,
                     "bbox": bbox,
                     "raw_text": f"{cur_heading} | {ln}"[:150],
                     "rel": rel_path.replace("\\", "/"),
+                    "llm_extracted": False,
                 }
+                _merge_item(tower_id, item)
 
-                if tower_id not in results:
-                    rec = dict(item)
-                    rec["items"] = [item]
-                    results[tower_id] = rec
-                else:
-                    existing = results[tower_id]
-                    sig = (item["span"], item["obstacle"], item["voltage"], item["method"])
-                    seen_sigs = {
-                        (x["span"], x["obstacle"], x["voltage"], x["method"])
-                        for x in existing.get("items") or []
-                    }
-                    if sig in seen_sigs:
+    # 2) Tier 1 LLM 语义抽取仅作为补充（强制标记 llm_extracted=True -> llm_pending，严禁标 confirmed）
+    if callable(llm_crossing_fn):
+        try:
+            lres = llm_crossing_fn(doc.get("pages") or [], (rel_path or "").replace("\\", "/")) or {}
+            for lc in (lres.get("crossings") or []):
+                if not lc.get("grounded", True):
+                    continue
+                tid = str(lc.get("tower_id") or "").strip().upper()
+                if not tid:
+                    continue
+                if allowed_set:
+                    m_pfx = re.match(r"^([A-Z]+)\d+$", tid)
+                    if m_pfx and m_pfx.group(1) not in allowed_set:
                         continue
-                    existing.setdefault("items", []).append(item)
-                    existing["count"] = len(existing["items"])
-                    # 保留风险等级更高的主障碍物到主列，所有障碍物详情均保留在 items[] 与 trace 中
-                    if _obstacle_rank(item) > _obstacle_rank(existing):
-                        existing["obstacle"] = item["obstacle"]
-                        existing["voltage"] = item["voltage"]
-                        existing["circuit"] = item["circuit"]
-                        existing["method"] = item["method"]
-                        existing["page"] = item["page"]
-                        existing["bbox"] = item["bbox"]
-                    existing["raw_text"] = " ; ".join(
-                        f"{x['span']}({x['obstacle']}{x['voltage']})" for x in existing["items"]
-                    )[:180]
+                item = {
+                    "tower": tid,
+                    "span": str(lc.get("span") or tid),
+                    "obstacle": lc["obstacle"],
+                    "voltage": lc.get("voltage") or "",
+                    "circuit": lc.get("circuit") or "",
+                    "method": lc.get("method") or "脚手架普通跨越",
+                    "method_ambiguous": True,
+                    "count": 1,
+                    "page": lc.get("page") or 1,
+                    "bbox": lc.get("bbox"),
+                    "raw_text": str(lc.get("raw_quote") or "")[:180],
+                    "rel": (rel_path or "").replace("\\", "/"),
+                    "llm_extracted": True,
+                }
+                _merge_item(tid, item)
+        except Exception:  # noqa: BLE001
+            pass
+
     return results
 
 
@@ -246,13 +294,36 @@ def crossing_to_cells(rec: dict):
         ("交叉跨越.跨越方式", rec["method"]),
         ("交叉跨越.跨越数量", rec["count"]),
     ]
+    has_llm = bool(rec.get("llm_extracted")) or any(bool(it.get("llm_extracted")) for it in items)
+    has_ambig_meth = bool(rec.get("method_ambiguous")) or any(bool(it.get("method_ambiguous")) for it in items)
+    multi = len(items) > 1
     out = {}
     for col, val in pairs:
+        is_missing_circ = (col == "交叉跨越.回路类型" and rec["obstacle"] == "高压电力线" and not val)
+        is_ambig_col = (col == "交叉跨越.跨越方式" and has_ambig_meth)
+        col_note = note
+        if is_missing_circ:
+            col_note += "；原文未注明被跨电力线回路数，请核实补充"
+        if is_ambig_col:
+            col_note += "；原文未明确脚手架/索道具体架体形式，请人工核认"
+        if has_llm:
+            st_c = "llm_pending"
+            meth_c = "llm_semantic"
+            conf_c = 0.75
+            col_note += "（LLM 语义提取候选，待人工确认）"
+        elif is_missing_circ or is_ambig_col or multi:
+            st_c = "pending"
+            meth_c = "cross_doc_extract"
+            conf_c = 0.78
+        else:
+            st_c = "pending"
+            meth_c = "cross_doc_extract"
+            conf_c = 0.88
         out[col] = (
             val,
             make_prov(
-                "cross_doc_extract", conf=0.95 if val is not None else 1.0,
-                status="confirmed", note=note,
+                meth_c, conf=conf_c if val is not None else (0.0 if is_missing_circ else 0.9),
+                status=st_c if (val is not None or is_missing_circ) else "empty", note=col_note,
                 machine_value=val, formula_trace=trace, evidences=evidences,
             ),
         )

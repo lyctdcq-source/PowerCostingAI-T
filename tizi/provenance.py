@@ -34,6 +34,7 @@ class UnitConverter:
     def norm_unit(u: str) -> str:
         s = (u or "").strip().lower()
         aliases = {
+            "m3": "m³", "立方米": "m³", "方": "m³", "m2": "m²", "平方米": "m²",
             "吨": "t", "千克": "kg", "公斤": "kg",
             "米": "m", "千米": "km", "公里": "km", "毫米": "mm",
         }
@@ -66,18 +67,44 @@ class UnitConverter:
         return val, f"{d}°{mi}′{s:g}″ → {val}°"
 
 
-def make_evidence(role: str, file_rel: str, page=None, bbox=None, raw_text: str = ""):
-    """构造单条标准证据节点（page 为 1-based，bbox 为 [x0, y0, x1, y1]）。"""
+def make_evidence(
+    role: str,
+    file_rel: str,
+    page=None,
+    bbox=None,
+    raw_text: str = "",
+    *,
+    cell_ref=None,
+    relation_tag: str = "",
+    logic_bubble: str = "",
+    engine: str = "",
+    confidence_tier: str = "",
+):
+    """构造单条标准证据节点（page 为 1-based，bbox 为 [x0, y0, x1, y1]）。
+
+    100% 向后兼容旧版 5 字段；仅当传入时附加扩展字段 `cell_ref`/`relation_tag`/`logic_bubble`/`engine`/`confidence_tier`。
+    """
     clean_bbox = None
     if isinstance(bbox, (list, tuple)) and len(bbox) == 4:
         clean_bbox = [round(float(x), 1) for x in bbox]
-    return {
+    ev = {
         "role": str(role or "原始出处"),
         "file": str(file_rel or "").replace("\\", "/"),
         "page": int(page) if page not in (None, "") else None,
         "bbox": clean_bbox,
         "raw_text": str(raw_text or "")[:160],
     }
+    if cell_ref is not None:
+        ev["cell_ref"] = copy.deepcopy(cell_ref)
+    if relation_tag:
+        ev["relation_tag"] = str(relation_tag)
+    if logic_bubble:
+        ev["logic_bubble"] = str(logic_bubble)[:240]
+    if engine:
+        ev["engine"] = str(engine)
+    if confidence_tier:
+        ev["confidence_tier"] = str(confidence_tier)
+    return ev
 
 
 def make_prov(
@@ -96,11 +123,28 @@ def make_prov(
     evidences=None,
     revisions=None,
     conflict_candidates=None,
+    engine: str = "",
+    confidence_tier: str = "",
+    cell_ref=None,
+    relation_tag: str = "",
+    logic_bubble: str = "",
 ):
-    """构造兼顾旧版与 ProvenanceDAG 的完整溯源字典。"""
+    """构造兼顾旧版与 ProvenanceDAG 的完整溯源字典（兼容扩展 engine / confidence_tier / 多源气泡字段）。"""
     evs = list(evidences) if evidences else []
     if not evs and source and page is not None:
-        evs = [make_evidence("原始提取", source, page=page, bbox=bbox)]
+        evs = [
+            make_evidence(
+                "原始提取",
+                source,
+                page=page,
+                bbox=bbox,
+                cell_ref=cell_ref,
+                relation_tag=relation_tag,
+                logic_bubble=logic_bubble,
+                engine=engine,
+                confidence_tier=confidence_tier,
+            )
+        ]
     primary_ev = evs[0] if evs else None
     src_val = source or (primary_ev["file"] if primary_ev else "")
     page_val = page if page is not None else (primary_ev["page"] if primary_ev else None)
@@ -125,6 +169,18 @@ def make_prov(
     }
     if conflict_candidates:
         prov["conflict_candidates"] = list(conflict_candidates)
+    eff_engine = engine or (primary_ev.get("engine") if isinstance(primary_ev, dict) else "")
+    eff_tier = confidence_tier or (primary_ev.get("confidence_tier") if isinstance(primary_ev, dict) else "")
+    if eff_engine:
+        prov["engine"] = str(eff_engine)
+    if eff_tier:
+        prov["confidence_tier"] = str(eff_tier)
+    if cell_ref is not None:
+        prov["cell_ref"] = copy.deepcopy(cell_ref)
+    if relation_tag:
+        prov["relation_tag"] = str(relation_tag)
+    if logic_bubble:
+        prov["logic_bubble"] = str(logic_bubble)[:240]
     return prov
 
 
@@ -152,34 +208,57 @@ def append_revision(prov: dict, *, action: str, old_val, new_val, note: str = ""
     return out
 
 
+_DIRECT_VISUAL_EXTS = (".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".dxf", ".dwg")
+
+
+_EVIDENCE_DETAILS = (
+    "cell_ref", "relation_tag", "logic_bubble", "engine", "confidence_tier", "bbox_kind",
+    "raw_value", "normalized_value", "raw_unit", "unit", "formula_trace", "crop_uri",
+    "evidence_uri", "source_sheet", "source_field", "entity_id", "cell_height_px",
+)
+
+
 def normalize_evidences(prov: dict, resolve_rel=None):
-    """返回标准化后的多源证据列表，确保每条都有可定位的 PDF 相对路径。"""
+    """返回标准化后的多源证据列表，确保每条都有可定位的 PDF/图像/CAD 相对路径，并透传扩展溯源字段。"""
     if not prov:
         return []
     out = []
     evs = prov.get("evidences") or []
     if evs:
         for ev in evs:
-            f_raw = ev.get("file") or ""
-            rel = resolve_rel(f_raw) if (resolve_rel and f_raw and not f_raw.lower().endswith(".pdf")) else f_raw.replace("\\", "/")
-            out.append({
+            f_raw = str(ev.get("file") or "")
+            f_low = f_raw.lower()
+            rel = (
+                resolve_rel(f_raw)
+                if (resolve_rel and f_raw and not f_low.endswith(_DIRECT_VISUAL_EXTS))
+                else f_raw.replace("\\", "/")
+            )
+            item = {
                 "role": ev.get("role") or "原始出处",
                 "file": rel,
                 "page": ev.get("page"),
                 "bbox": ev.get("bbox"),
                 "raw_text": ev.get("raw_text") or "",
-            })
+            }
+            for ext_key in _EVIDENCE_DETAILS:
+                if ev.get(ext_key) not in (None, ""):
+                    item[ext_key] = copy.deepcopy(ev[ext_key])
+            out.append(item)
         return out
     src = prov.get("source") or ""
     page = prov.get("page")
     bbox = prov.get("bbox")
-    rel = resolve_rel(src) if resolve_rel else src.replace("\\", "/")
-    if rel and page:
-        out.append({
+    rel = resolve_rel(src) if resolve_rel else str(src).replace("\\", "/")
+    if rel and (page or rel.lower().endswith((".png", ".jpg", ".jpeg", ".tif", ".tiff", ".dxf", ".dwg"))):
+        item = {
             "role": "原始出处",
             "file": rel,
             "page": page,
             "bbox": bbox,
             "raw_text": prov.get("note") or "",
-        })
+        }
+        for ext_key in _EVIDENCE_DETAILS:
+            if prov.get(ext_key) not in (None, ""):
+                item[ext_key] = copy.deepcopy(prov[ext_key])
+        out.append(item)
     return out

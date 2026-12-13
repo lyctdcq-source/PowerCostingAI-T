@@ -3,7 +3,6 @@ let taskType='review',pendingStep='';
 const TASK_TYPES={
  review:{placeholder:'向造价助手发送消息，输入任务或修改要求…'},
  drawing:{placeholder:'描述图纸识别或提资要求，例如：识别主变基础图中的设备材料…',view:'drawing',action:'打开图纸识别与提资'},
- price:{placeholder:'询问物资价格，或描述价格库导入、核对要求…',view:'database',action:'打开物资价格数据库'},
 };
 // 每一步：点选后填入输入框的任务描述。资料清洗在本机按规则完成；数量评审（候选配对 + 逐项核对）
 // 要把脱敏后的清洗结果发给在线模型，发送前须经确认框同意；价格评审在本机按规则完成，清洗后即可执行，
@@ -17,6 +16,7 @@ const SEND_ICON='<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><p
 const STOP_ICON='<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
 
 async function newTask(){
+ if(view==='redact')return $('rdNewTask')?.click();
  if(state?.running)return toast('当前任务正在执行，请完成或停止后再新建任务。');
  if(state?.messages?.length||state?.dataset||state?.workspace||state?.tizi?.folder){try{await api('session/new',{workspace:''});}catch(e){return toast(e.message);}}
  taskType='review';pendingStep='';$('chatInput').value='';
@@ -80,7 +80,7 @@ $('chatForm').onsubmit=async e=>{
  }
  const text=$('chatInput').value,step=TASK_STEPS.find(s=>s.key===pendingStep);
  if(step&&text.trim()===step.text()){
-  // 数量评审会把清洗结果发给在线模型：确认框中点“是”才开始
+  if(cleanPending('sources')+cleanPending('targets')){toast('清洗结果有未保存的修改，请先保存或撤销。');setTab('clean');togglePanel(true);return;}
   if(step.key==='quantity'&&!await confirmSendToModel())return;
   $('chatInput').value='';pendingStep='';renderTaskSteps();
   const ok=await action('chat',{text:text.trim(),step:step.key,consent:step.key==='quantity'});
@@ -125,7 +125,7 @@ function toggleModelMenu(){
 }
 async function chooseModel(m){
  closeModelMenu();if(m.active)return;
- if(state.running)return toast('当前任务正在执行，请结束后再切换模型。');
+ if(state.running||state.tizi?.status==='running')return toast('当前任务正在执行，请结束后再切换模型。');
  if(state.dataset&&state.stage>=2&&!confirm('切换模型后，当前数量评审结果需按新模型重新执行（原结果保留在检查点）。继续切换？'))return;
  if(await action('models/select',{id:m.id}))toast('已切换为 '+m.label);
 }

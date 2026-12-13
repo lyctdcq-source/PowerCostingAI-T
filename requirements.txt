@@ -11,3 +11,4 @@ pywebview>=6.2,<7
 pydantic>=2.10,<3
 langgraph>=1.0,<2
 langgraph-checkpoint-sqlite>=3.0,<4
+pdfplumber>=0.11,<1  # MIT 纯 Python，Tier 1 矢量 PDF 表格可选加速

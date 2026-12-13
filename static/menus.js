@@ -18,7 +18,7 @@ function helpFlow(){
 async function desktopAction(action){
  const fixed={skills:()=>openSkillStudio(),logout:()=>logout(),folder:openFolder,export:exportAudit,settings:openSettings,sidebar:toggleSidebar,panel:togglePanel,conversation:showConversation,help:()=>helpDialog(false),about:()=>helpDialog(true)};
  if(fixed[action])return fixed[action]();
- if(['quantity','drawing','database','knowledge','earthwork'].includes(action))return switchView(action);
+ if(['quantity','drawing','database','knowledge','earthwork','redact'].includes(action))return switchView(action);
  if(['undo','redo','cut','copy','paste','selectAll'].includes(action)){
   const el=lastEditor||$('chatInput');el.focus();
   try{if(action==='paste'){const text=await navigator.clipboard.readText();document.execCommand('insertText',false,text);}else document.execCommand(action);}catch(e){toast('请在输入框内使用键盘快捷键完成此操作。');}

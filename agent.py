@@ -42,6 +42,32 @@ class Registry:
     def unregister(self, name):
         self._tools.pop(name, None)
 
+    def list_by_source(self, source_prefix):
+        """按 source 精确或前缀（如 'mcp:' 或 'mcp:powercosting_domain'）列出已注册工具。"""
+        prefix = str(source_prefix or '')
+        if not prefix:
+            return []
+        return [
+            t for t in self._tools.values()
+            if t.source == prefix or t.source.startswith(prefix)
+        ]
+
+    def unregister_by_source(self, source_prefix):
+        """按 source 精确或前缀卸载工具（返回被卸载的工具名列表）。"""
+        prefix = str(source_prefix or '')
+        if not prefix:
+            return []
+        removed = []
+        for name in list(self._tools.keys()):
+            tool = self._tools[name]
+            if tool.source == prefix or (prefix.endswith(':') and tool.source.startswith(prefix)):
+                self._tools.pop(name, None)
+                removed.append(name)
+        return removed
+
+    def builtin_names(self):
+        return {name for name, tool in self._tools.items() if tool.source == 'builtin'}
+
     def get(self, name):
         return self._tools.get(name)
 

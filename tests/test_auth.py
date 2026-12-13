@@ -7,6 +7,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 import http.cookiejar
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -87,6 +88,56 @@ class AuthHttpTest(unittest.TestCase):
             self.assertIn('仅限管理员', json.loads(raw)['error'])
         state = json.loads(self.call('/api/state')[2])
         self.assertEqual((state['skill_files'], state['skill_versions']), ([], []))
+
+    def test_dev_default_login_only_injected_when_unprotected(self):
+        with mock.patch.object(protected, 'ENABLED', False):
+            status, _, raw = self.call('/login')
+            self.assertEqual(status, 200)
+            html = raw.decode('utf-8')
+            self.assertIn('window.__PCA_DEV_LOGIN__={', html)
+            self.assertIn('admin123!@#', html)
+        with mock.patch.object(protected, 'ENABLED', True):
+            status, _, raw = self.call('/login')
+            self.assertEqual(status, 200)
+            html = raw.decode('utf-8')
+            self.assertNotIn('window.__PCA_DEV_LOGIN__={', html)
+            self.assertNotIn('admin123!@#', html)
+
+    def test_dev_model_defaults_isolated_in_unittest_and_protected_mode(self):
+        orig_cfg = dict(server.CONFIG)
+        orig_ds = dict(server.MODEL_PROFILES['deepseek'])
+        td = Path(tempfile.mkdtemp())
+        try:
+            (td / 'dev_model_local.json').write_text(
+                json.dumps({
+                    'profile': 'deepseek',
+                    'base_url': 'https://api.deepseek.com',
+                    'model': 'deepseek-flash',
+                    'api_key': 'test-dummy-token-only',
+                }),
+                encoding='utf-8',
+            )
+            # 1) unittest 环境下默认阻断自动加载
+            self.assertFalse(server.load_dev_model_defaults(td))
+            # 2) 非 unittest 态但 POWER_COST_NO_DEV_SECRETS=1 或 protected.ENABLED=True 时阻断
+            fake_mods = {k: v for k, v in sys.modules.items() if k != 'unittest'}
+            with mock.patch.dict(sys.modules, fake_mods, clear=True):
+                with mock.patch.dict(os.environ, {'POWER_COST_NO_DEV_SECRETS': '1'}):
+                    self.assertFalse(server.load_dev_model_defaults(td))
+                with mock.patch.object(protected, 'ENABLED', True):
+                    self.assertFalse(server.load_dev_model_defaults(td))
+                with mock.patch.dict(os.environ, {'POWER_COST_NO_DEV_SECRETS': '0'}):
+                    with mock.patch.object(protected, 'ENABLED', False):
+                        self.assertTrue(server.load_dev_model_defaults(td))
+                        self.assertEqual(server.CONFIG['model'], 'deepseek-flash')
+                        self.assertTrue(bool(server.MODEL_PROFILES['deepseek']['api_key']))
+                        state = json.loads(self.call('/api/state')[2])
+                        self.assertNotIn('test-dummy-token-only', json.dumps(state))
+        finally:
+            server.CONFIG.clear()
+            server.CONFIG.update(orig_cfg)
+            server.MODEL_PROFILES['deepseek'].clear()
+            server.MODEL_PROFILES['deepseek'].update(orig_ds)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

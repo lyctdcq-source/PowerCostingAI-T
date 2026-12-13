@@ -14,6 +14,7 @@ from typing import Any
 WORKSPACE_DIRS = (
     "01_catalog",
     "02_features",
+    "02_semantic",
     "03_cv_segments",
     "04_ocr_crops",
     "05_vlm_evidence",

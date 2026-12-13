@@ -137,7 +137,7 @@ class PowerComplianceRealTests(unittest.TestCase):
             # 8) 基础明细表 NA4 四腿齐全 + 基础库枚举合规与 GZZ1090 错列 Bug 修复 + CHK-07/08
             fdn_by_tid = {r["out"]["杆塔号"]: r["out"] for r in pipe.store.get_sheet("基础明细表")["rows"]}
             self.assertEqual(fdn_by_tid["NA4"]["基础型号.A腿"], "WK1290")
-            self.assertEqual(fdn_by_tid["NA4"]["基础型号.D腿"], "WK1295(9.0)")
+            self.assertEqual(fdn_by_tid["NA4"]["基础型号.D腿"], "WK1295")
 
             lib_by_model = {r["out"]["基础型号"]: r["out"] for r in pipe.store.get_sheet("基础库")["rows"]}
             for m, lo in lib_by_model.items():

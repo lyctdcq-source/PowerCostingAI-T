@@ -2,23 +2,40 @@
 """阶段三：字段映射与领域转换器。"""
 import re
 
-_DMS = re.compile(r"(\d+)\s*[°度]\s*(\d+)\s*[′分']\s*(\d+(?:\.\d+)?)\s*[″秒\"]?")
-_TENSION_RE = re.compile(r"(-J\d|-JG|-JD|GFJ|GJD)", re.IGNORECASE)
+_DMS = re.compile(r"(\d+)\s*[°度]\s*(\d+)?\s*[′分']?\s*(\d+(?:\.\d+)?)?\s*[″秒\"]?")
+_DEC_DEG = re.compile(r"(-?\d+(?:\.\d+)?)\s*[°度]?$")
+_TENSION_RE = re.compile(
+    r"(-J[A-Z0-9]*|-SJ[A-Z0-9]*|-DJ[A-Z0-9]*|-ZJM[A-Z0-9]*|-FDJ[A-Z0-9]*|-N\d|GFJ|GJD)",
+    re.IGNORECASE,
+)
 
 
 def segment(v):
     """NA1 -> A 段"""
-    m = re.match(r"^N([A-F])", str(v or "").strip().upper())
+    m = re.match(r"^N([A-Z])", str(v or "").strip().upper())
     return f"{m.group(1)} 段" if m else ""
 
 
 def angle(v):
-    """左:9°7′16″ -> 9.1211（十进制度）"""
-    m = _DMS.search(str(v or ""))
-    if not m:
+    """左:9°7′16″ / 左12°30′ / 12.5° -> 十进制度（兼容无秒度分与纯十进制度，ERR-3.5）。"""
+    s = str(v or "").strip()
+    if not s or s in ("-", "—", "/"):
         return None
-    d, mi, s = int(m.group(1)), int(m.group(2)), float(m.group(3))
-    return round(d + mi / 60.0 + s / 3600.0, 4)
+    m = _DMS.search(s)
+    if m and ("°" in s or "度" in s or "′" in s or "分" in s or "'" in s):
+        d = int(m.group(1))
+        mi = int(m.group(2)) if m.group(2) else 0
+        sec = float(m.group(3)) if m.group(3) else 0.0
+        if 0 <= d <= 180 and 0 <= mi < 60 and 0 <= sec < 60:
+            return round(d + mi / 60.0 + sec / 3600.0, 4)
+        return None
+    s_clean = re.sub(r"^[左右:：\s]+", "", s)
+    m_dec = _DEC_DEG.match(s_clean)
+    if m_dec:
+        fv = float(m_dec.group(1))
+        if 0.0 <= abs(fv) <= 180.0:
+            return round(abs(fv), 4)
+    return None
 
 
 def angle_tension_only(angle_raw, tower_type=""):
@@ -40,10 +57,17 @@ def angle_dir(v):
 
 
 def uneven_legs(*vals):
-    """四腿长度是否全等；缺值的腿不参与比较。"""
+    """四腿接腿偏移长度是否全等（兼容 '27-4.0m' 呼高+接腿复合写法，优先提取末尾 ±偏移量）。"""
     xs = []
     for v in vals:
-        m = re.search(r"(-?\d+(?:\.\d+)?)", str(v or ""))
+        s = str(v or "").strip()
+        if not s or s in ("-", "—"):
+            continue
+        m_off = re.search(r"([-+]\d+(?:\.\d+)?)\s*m?$", s, re.IGNORECASE)
+        if m_off:
+            xs.append(round(float(m_off.group(1)), 2))
+            continue
+        m = re.search(r"(-?\d+(?:\.\d+)?)", s)
         if m:
             xs.append(round(float(m.group(1)), 2))
     if len(xs) < 2:
@@ -106,6 +130,15 @@ def apply(rows, mapping):
                 "note": col.get("note", "").strip(),
                 "machine_value": val,
             }
+            if r.get("structured_source"):
+                src = r["structured_source"]
+                pv = prov[tgt]
+                pv.update(source=src["kind"], engine=r["engine"], status="pending",
+                          conf=min(conf, 0.75), bbox_kind="cell" if srcs[0] in r["cell_bbox"] else "row",
+                          cell_ref=r["cell_refs"].get(srcs[0]), note="新载体候选，待核对原图和单位")
+                if src["kind"] == "cad":
+                    pv["cad_source"] = {**src, "file": r["source_file"], "preview_bbox": pv["bbox"]}
+                    pv.update(page=None, bbox=None)
         r["out"] = out
         r["prov"] = prov
     return rows

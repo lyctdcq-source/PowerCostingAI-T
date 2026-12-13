@@ -52,7 +52,7 @@ async function saveCleanEdits(){
 }
 
 // 数量评审前的确认框：说明发送内容与脱敏处理，用户点“是”才开始
-async function confirmSendToModel(){
+async function confirmSendToModel(mode='quantity'){
  let info;try{const r=await fetch('/api/privacy/preview',{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Demo':'1'},body:'{}'});info=await r.json();if(!r.ok)throw Error(info.error);}catch(e){toast(e.message||'无法生成脱敏摘要');return false;}
  if(cleanPending('sources')+cleanPending('targets')){toast('清洗结果有未保存的修改，请先保存或撤销。');setTab('clean');togglePanel(true);return false;}
  const dialog=$('consentDialog'),stations=info.stations.map(s=>`${esc(s.name)} → ${esc(s.alias)}`).join('、');
@@ -61,6 +61,13 @@ async function confirmSendToModel(){
  <li>不发送：${info.withheld.join('、')}。</li>
  <li>自动脱敏：${stations?'站名替换为代号（'+stations+'），结果返回后在本机换回原名；':'未发现站名；'}单位名称 ${info.orgs} 处替换为“某单位”；联系方式、证件号 ${info.contacts} 处已遮盖。</li></ul>
  <p class="hint">其他需要隐去的内容，请先在结果面板“清洗结果”中修改或删除，再开始数量评审。</p>`;
+ const price=mode!=='quantity';
+ dialog.querySelector('h2').textContent=price?'确认在线查价范围？':'发送清洗结果给在线模型？';
+ dialog.querySelector('[value="yes"]').textContent=price?'确认并继续':'是，开始数量评审';
+ if(price){
+  const usage=mode==='judge'?'调用在线模型匹配信息价':mode==='search'?'联网检索市场参考价':'调用在线模型匹配信息价，未匹配的条目可能联网检索市场参考价';
+  dialog.querySelector('.consent-body').innerHTML=`<p class="consent-warn">本次将${usage}。</p><p>可能发送物资名称、规格、单位、章节、候选信息价和检索词。系统会按当前工程的脱敏规则处理，发送前请核对敏感信息。</p>`;
+ }
  dialog.returnValue='';dialog.showModal();
  return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true}));
 }

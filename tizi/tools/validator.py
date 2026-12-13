@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tool: constraint_validator — 实体级硬校验 + CHK-01~08 跨表守恒 -> 结构化 ConflictReport。"""
+"""Tool: constraint_validator — 全书 9 表硬校验 + 母版枚举前置核查 + CHK-01~12 跨表守恒 -> ConflictReport。"""
 from __future__ import annotations
 
 from collections import Counter
@@ -10,6 +10,8 @@ from ..harness.store import ProjectTiziStore
 from ..harness.workspace import TiziWorkspace
 from ..schemas.base import ErrorCode, SideEffectLevel, ToolResult
 from ..schemas.conflict import ConflictItem, ConflictReport
+from ..store import SHEET_ORDER, SHEET_SCHEMAS
+from ..template_writer import get_cached_template_enums, normalize_enum_value
 
 
 def build_conflict_report(
@@ -20,7 +22,7 @@ def build_conflict_report(
     visual_index: Optional[dict[str, Any]] = None,
     detail_docs: Optional[list[dict[str, Any]]] = None,
 ) -> ConflictReport:
-    """扫描全书 9 表与 CHK-01~08，生成带影响权重与可视觉重访标记的 ConflictReport。"""
+    """扫描全书全部 9 张表、母版隐藏表枚举与 CHK-01~12，生成带影响权重与可视觉重访标记的 ConflictReport。"""
     vis_entities = (visual_index or {}).get("entities") or {}
     fdn_doc_rels = [
         str(d.get("rel") or d.get("name") or "")
@@ -33,6 +35,7 @@ def build_conflict_report(
         if d and d.get("doc_role") == "tower_profile"
     ]
     cand_doc_rels = [str(d.get("rel") or d.get("name") or "") for d in (detail_docs or []) if d]
+    enum_sets = get_cached_template_enums()
 
     conflicts: list[ConflictItem] = []
     revisitable_gaps: list[ConflictItem] = []
@@ -47,9 +50,12 @@ def build_conflict_report(
             if code:
                 leg_counts[code] += 1
 
-    # 2) P0 冲突项扫描（基本信息运距冲突、量纲拦截冲突等）
-    for sname in ("基本信息", "结构设备材料表", "杆塔明细表", "基础明细表", "基础库"):
+    # 2) 全书全部 9 张表 P0 显式冲突 + 母版枚举越界前置扫描（消除 4 张辅表与默认值列盲区）
+    for sname in SHEET_ORDER:
+        sc = SHEET_SCHEMAS[sname]
+        check_cols = [c["key"] for c in sc["columns"] if not c.get("virtual")]
         rows = (store.get_sheet(sname) or {}).get("rows") or []
+        seen_cell_conflicts: set[tuple[int, str]] = set()
         for r_idx, r in enumerate(rows):
             out = r.get("out") or {}
             provs = r.get("prov") or {}
@@ -60,29 +66,61 @@ def build_conflict_report(
                 if not isinstance(pv, dict):
                     continue
                 if pv.get("status") == "conflict":
-                    item = ConflictItem(
-                        conflict_id=f"P0-{sname}-{r_idx}-{col_k}",
-                        chk_code="P0-CONFLICT",
-                        severity="P0",
-                        sheet=sname,
-                        row_idx=r_idx,
-                        entity_id=entity_id,
-                        missing_fields=[col_k],
-                        impact_score=100.0,
-                        impact_weight=f"阻断级冲突：{sname}.{col_k}",
-                        candidate_docs=cand_doc_rels[:3],
-                        revisitable=False,
-                        revisit_priority="HIGH",
-                        reason=str(pv.get("note") or "多源数值或量纲冲突"),
-                        current_value=out.get(col_k),
+                    seen_cell_conflicts.add((r_idx, col_k))
+                    conflicts.append(
+                        ConflictItem(
+                            conflict_id=f"P0-{sname}-{r_idx}-{col_k}",
+                            chk_code="P0-CONFLICT",
+                            severity="P0",
+                            sheet=sname,
+                            row_idx=r_idx,
+                            entity_id=entity_id,
+                            missing_fields=[col_k],
+                            impact_score=100.0,
+                            impact_weight=f"阻断级冲突：{sname}.{col_k}",
+                            candidate_docs=cand_doc_rels[:3],
+                            revisitable=False,
+                            revisit_priority="HIGH",
+                            reason=str(pv.get("note") or "多源数值或量纲冲突"),
+                            current_value=out.get(col_k),
+                        )
                     )
-                    conflicts.append(item)
+            for col_k in check_cols:
+                if (r_idx, col_k) in seen_cell_conflicts:
+                    continue
+                val = out.get(col_k)
+                if val in (None, "") or (isinstance(val, str) and val.startswith("=")):
+                    continue
+                ok_enum, _, allowed_opts = normalize_enum_value(sname, col_k, val, enum_sets)
+                if not ok_enum:
+                    conflicts.append(
+                        ConflictItem(
+                            conflict_id=f"P0-ENUM-{sname}-{r_idx}-{col_k}",
+                            chk_code="P0-ENUM",
+                            severity="P0",
+                            sheet=sname,
+                            row_idx=r_idx,
+                            entity_id=entity_id,
+                            missing_fields=[col_k],
+                            impact_score=95.0,
+                            impact_weight=f"母版下拉枚举越界：{sname}.{col_k}",
+                            candidate_docs=[],
+                            revisitable=False,
+                            revisit_priority="HIGH",
+                            reason=f"值「{val}」不在母版合法枚举内（可选：{', '.join(allowed_opts[:6])}）",
+                            current_value=val,
+                        )
+                    )
 
-    # 3) CHK-08 基础库缺失项（BlueprintAgent 闭环 1：按引用腿数降序）
+    # 3) CHK-08 基础库缺失项（仅在人工启用基础库且非 manual_template_only 空库时运行，按引用腿数降序）
     fdn_lib_rows = (store.get_sheet("基础库") or {}).get("rows") or []
     chk08 = next((c for c in checks if c.get("code") == "CHK-08"), None)
+    is_manual_empty_lib = (
+        (bool(SHEET_SCHEMAS.get("基础库", {}).get("manual_template_only")) and len(fdn_lib_rows) == 0)
+        or (chk08 is not None and chk08.get("kind") == "skipped_manual_lib")
+    )
     chk08_diff = chk08.get("diff") if chk08 else None
-    for r_idx, r in enumerate(fdn_lib_rows):
+    for r_idx, r in ([] if is_manual_empty_lib else enumerate(fdn_lib_rows)):
         out = r.get("out") or {}
         model = str(out.get("基础型号") or "").strip().upper()
         if not model:
@@ -112,13 +150,13 @@ def build_conflict_report(
             candidate_docs=docs_for_model,
             revisitable=bool(docs_for_model),
             revisit_priority="HIGH" if legs >= 8 else "MEDIUM",
-            reason=f"非标基础 {model} 缺标准库参数（{', '.join(missing)}）",
+            reason=f"基础型号 {model} 缺详图工程量参数（{', '.join(missing)}）",
         )
         conflicts.append(item)
         if item.revisitable:
             revisitable_gaps.append(item)
 
-    # 4) CHK-04 / 杆塔明细表缺重或缺失全高项（BlueprintAgent 闭环 2）
+    # 4) CHK-04 / 杆塔明细表缺重或缺失全高项
     tower_rows = (store.get_sheet("杆塔明细表") or {}).get("rows") or []
     for r_idx, r in enumerate(tower_rows):
         out = r.get("out") or {}
@@ -147,7 +185,7 @@ def build_conflict_report(
                 candidate_docs=docs_for_tower,
                 revisitable=bool(docs_for_tower),
                 revisit_priority="HIGH",
-                reason=f"塔型 {ttype} 查表未命中 {', '.join(missing_t)}",
+                reason=f"塔型 {ttype} 缺本工程实测/内插 {', '.join(missing_t)}",
             )
             conflicts.append(item)
             if item.revisitable:
@@ -172,7 +210,7 @@ def build_conflict_report(
         is_converged=is_converged,
         summary=(
             f"第 {round_index} 轮校验：CHK 通过 {chks_ok}/{len(checks)}，"
-            f"P0 冲突 {p0_cnt} 项，可视觉重访缺口 {len(revisitable_gaps)} 项"
+            f"P0 冲突/枚举拦截 {p0_cnt} 项，可视觉重访缺口 {len(revisitable_gaps)} 项"
         ),
     )
 
@@ -181,7 +219,7 @@ def build_conflict_report(
     "constraint_validator",
     SideEffectLevel.ARTIFACT_WRITE,
     artifact_subdir="06_constraints",
-    description="执行实体级硬校验与 CHK-01~08 跨表守恒，输出 ConflictReport 与可重访缺口队列",
+    description="执行全书 9 表硬校验、母版枚举核查与 CHK-01~12 跨表守恒，输出 ConflictReport",
 )
 def constraint_validator(
     *,

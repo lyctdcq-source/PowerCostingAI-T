@@ -25,6 +25,18 @@ class SessionTests(unittest.TestCase):
         app.STATE.clear(); app.STATE.update(self.old[2])
         self.temp.cleanup()
 
+    def test_earthwork_sessions_are_listed_under_earthwork(self):
+        app.message('资料清洗：地形与场地图 a.pdf', 'user', task='earthwork')
+        self.assertEqual(app.session_summary()['kind'], 'earthwork')
+        app.start_session(r'D:\工程\乙')
+        app.message('你好', 'user')
+        kinds = {s['id']: s['kind'] for s in app.session_list()}
+        self.assertEqual(kinds['first'], 'earthwork')
+        self.assertEqual(kinds[app.STATE['session_id']], 'quantity')
+        # 旧版历史条目没有记模块：按存档里的土石方回答补上
+        app.STATE['sessions'][0].pop('kind')
+        self.assertEqual(next(s for s in app.session_list() if s['id'] == 'first')['kind'], 'earthwork')
+
     def test_switching_workspace_archives_and_reopens_review(self):
         app.STATE.update(workspace=r'D:\工程\甲', project='甲', stage=3, rows=[{'id': 1}], messages=[{'role': 'user', 'text': '问甲'}])
         app.start_session(r'D:\工程\乙')

@@ -3,6 +3,7 @@ import { createEngine, UNITS, DRAWING } from './engine.js';
 import { createScene } from './scene.js';
 import { createCleanPane } from './clean.js';
 import { createModelPane } from './modelview.js';
+import { createStructuresPane } from './structures.js';
 
 const UC = Object.fromEntries(UNITS.map(u => [u.key, u.color]));
 const fmt = v => (v || 0).toLocaleString('zh-CN', { maximumFractionDigits: 0 });
@@ -12,7 +13,7 @@ const LAYER_LABELS = { ground: '现状地表', design: '设计场平/边坡', wa
 const OPT_LABEL = { full: '放坡寻优', height: '当前坡度下最优标高', balance: '挖填平衡标高', drawing: '套用图纸方案' };
 
 const TEMPLATE = `
-<div class="tabs ew-tabs"><button data-ew-tab="clean">资料清洗</button><button data-ew-tab="build">三维建模</button><button class="selected" data-ew-tab="model">标高寻优</button></div>
+<div class="tabs ew-tabs"><button data-ew-tab="clean">资料清洗</button><button data-ew-tab="build">三维建模</button><button class="selected" data-ew-tab="model">标高寻优</button><button data-ew-tab="structures">建构筑物建模（含地下）</button></div>
 <div class="ew-pane" data-ew-pane="model"><div class="ew-layout">
  <div class="ew-side">
   <div class="ew-sub">地形：等高线与高程点重建；地层：<span data-ew="nh"></span> 个钻孔插值 · <span data-ew="project"></span></div>
@@ -25,6 +26,7 @@ const TEMPLATE = `
   <div class="ew-btns"><button class="primary" data-ew="opt3Btn">放坡寻优（标高 + 纵横坡）</button><button class="button" data-ew="optBtn">当前坡度下最优标高</button><button class="button" data-ew="balBtn">挖填平衡标高</button><button class="button" data-ew="drawBtn">套用图纸方案</button></div>
   <div class="ew-note" data-ew="opt3Note"></div>
   <div class="ew-kv"><span>土石方及挡墙护坡造价</span><span class="ew-big" data-ew="costBig">—</span></div>
+  <div class="ew-btns" style="margin:6px 0 8px"><button class="primary" type="button" data-ew="confirmToStructBtn" style="width:100%">确定此场平方案 → 建构筑物三维建模（含地下）</button></div>
   <div class="ew-note" data-ew="optNote"></div>
   <table data-ew="qty"></table>
   <h4>单价（示例值，可修改）</h4>
@@ -60,7 +62,8 @@ const TEMPLATE = `
  </div>
 </div></div>
 <div class="ew-pane" data-ew-pane="clean" hidden></div>
-<div class="ew-pane" data-ew-pane="build" hidden></div>`;
+<div class="ew-pane" data-ew-pane="build" hidden></div>
+<div class="ew-pane" data-ew-pane="structures" hidden></div>`;
 
 export async function mount(root, host) {
   const { api, toast, esc } = host;
@@ -238,6 +241,7 @@ export async function mount(root, host) {
         hRange: [hMin, hMax], ground: [r2(pMin), r2(pMax)], platformArea: Math.round(engine.platformArea),
         bestAtSlope: brief(best), balanceAtSlope: brief(balance), optimum: stale ? null : brief(best3),
       },
+      structures: structPane ? structPane.summaryForSnapshot() : null,
       drawing: hasDrawing ? DRAWING.quantities : null,
     };
   }
@@ -293,8 +297,19 @@ export async function mount(root, host) {
     box.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => api('earthwork/suggestions', { key: b.dataset.skip }).catch(e => toast(e.message)));
   }
 
+  let structConfirmed = false;
+  const currentGradingDesign = () => ({ H, iL, iT, mode: mode(), gradingCost: last?.total || 0, gradingCut: last?.cut || 0, gradingFill: last?.V?.fill || 0 });
   const cleaner = createCleanPane(root.querySelector('[data-ew-pane="clean"]'), { ...host, openTab: t => showTab(t) });
   const modeller = createModelPane(root.querySelector('[data-ew-pane="build"]'), { ...host, engine, snapshot: () => snapshot() });
+  const structPane = createStructuresPane(root.querySelector('[data-ew-pane="structures"]'), { ...host, engine, getGradingDesign: currentGradingDesign });
+
+  function confirmToStructures() {
+    structConfirmed = true;
+    structPane.syncFromGrading(currentGradingDesign());
+    showTab('structures');
+    host.onChange?.();
+  }
+  $('confirmToStructBtn').onclick = confirmToStructures;
 
   // ---------- 页签
   let tab = 'model';
@@ -302,12 +317,27 @@ export async function mount(root, host) {
     tab = t;
     root.querySelectorAll('[data-ew-tab]').forEach(b => b.classList.toggle('selected', b.dataset.ewTab === t));
     root.querySelectorAll('[data-ew-pane]').forEach(p => p.hidden = p.dataset.ewPane !== t);
-    scene.setActive(visible && t === 'model'); modeller.setActive(visible && t === 'build');
+    if (t === 'structures') structPane.syncFromGrading(currentGradingDesign());
+    scene.setActive(visible && t === 'model');
+    modeller.setActive(visible && t === 'build');
+    structPane.setActive(visible && t === 'structures');
     if (t === 'model') drawChart();
   }
   root.querySelectorAll('[data-ew-tab]').forEach(b => b.onclick = () => showTab(b.dataset.ewTab));
 
-  let lastSync = '';
+  let lastSync = '', handledAutoflow = '', autoReady = false;
+  async function maybeFinishAutoflow() {
+    const flow = platformState?.earthwork?.autoflow;
+    if (!autoReady || !flow || flow.done || handledAutoflow === flow.id) return;
+    handledAutoflow = flow.id;
+    structPane.syncFromGrading(currentGradingDesign());
+    showTab(flow.structures ? 'structures' : 'model');
+    host.onChange?.();
+    try {
+      await api('earthwork/autoflow', { id: flow.id, snapshot: snapshot() });
+      host.refresh?.();
+    } catch (e) { toast(e.message); }
+  }
   function sync(state) {
     platformState = state; const ew = state?.earthwork || {};
     cleaner.sync(state); modeller.sync(state);
@@ -316,23 +346,43 @@ export async function mount(root, host) {
     const signature = JSON.stringify(ew.suggestions);
     if (signature !== lastSync) { lastSync = signature; renderSuggestions(); }
     if (ew.pending && !state.running) runPending(ew.pending);
+    if (ew.autoflow && !ew.autoflow.done && !state.running) maybeFinishAutoflow();
   }
-  function setVisible(on) { visible = on; scene.setActive(on && tab === 'model'); modeller.setActive(on && tab === 'build'); if (on) drawChart(); }
+  function setVisible(on) {
+    visible = on;
+    scene.setActive(on && tab === 'model');
+    modeller.setActive(on && tab === 'build');
+    structPane.setActive(on && tab === 'structures');
+    if (on && tab === 'model') drawChart();
+  }
 
   // 模型一加载就按当前规则和单价寻优（全部计算在本机，约 1 秒），标高寻优页直接显示寻优结果
   rescan(); setH(best.H);
   $('opt3Note').textContent = '正在按新模型自动寻优…';
-  optimize().then(o => { if (o) $('opt3Note').insertAdjacentHTML('afterbegin', '<b>已按当前模型自动寻优。</b>'); host.onChange?.(); });
-  return { engine, snapshot, sync, setVisible, showTab, runPending, optimized: () => optimized, dispose: () => { scene.dispose(); modeller.dispose(); }, ready: true };
+  const optPromise = optimize().then(o => { if (o) { $('opt3Note').insertAdjacentHTML('afterbegin', '<b>已按当前模型自动寻优。</b>'); structPane.syncFromGrading(currentGradingDesign()); } host.onChange?.(); });
+  Promise.all([optPromise, structPane.ready]).then(() => {
+    autoReady = true;
+    structPane.syncFromGrading(currentGradingDesign());
+    host.onChange?.();
+    maybeFinishAutoflow();
+  });
+  return {
+    engine, snapshot, sync, setVisible, showTab, runPending, confirmToStructures,
+    optimized: () => optimized,
+    structuresReady: () => Boolean(structPane?.hasCalculated?.()),
+    dispose: () => { scene.dispose(); modeller.dispose(); structPane.dispose(); },
+    ready: true,
+  };
 }
 
-// ---------- 还没有三维模型：资料清洗、三维建模照常可用，标高寻优页提示先建模
+// ---------- 还没有三维模型：资料清洗、三维建模照常可用，标高寻优与建构筑物建模页提示先建模
 function mountWithoutModel(root, host) {
   const { esc } = host;
-  root.innerHTML = `<div class="tabs ew-tabs"><button class="selected" data-ew-tab="clean">资料清洗</button><button data-ew-tab="build">三维建模</button><button data-ew-tab="model">标高寻优</button></div>
+  root.innerHTML = `<div class="tabs ew-tabs"><button class="selected" data-ew-tab="clean">资料清洗</button><button data-ew-tab="build">三维建模</button><button data-ew-tab="model">标高寻优</button><button data-ew-tab="structures">建构筑物建模（含地下）</button></div>
 <div class="ew-pane ew-scroll" data-ew-pane="clean"></div>
 <div class="ew-pane" data-ew-pane="build" hidden></div>
-<div class="ew-pane ew-scroll" data-ew-pane="model" hidden><div class="card empty ew-wait"><h3>还没有三维模型</h3><p>标高寻优要用由你的资料建立的三维地形和地层模型来计算挖填方量和造价。请先在“资料清洗”中处理资料，再到“三维建模”生成模型；模型生成后这里会自动寻优并显示结果。</p><div class="action-bar"><span></span><div><button class="button" data-go="clean">去资料清洗</button> <button class="primary" data-go="build">去三维建模</button></div></div></div></div>`;
+<div class="ew-pane ew-scroll" data-ew-pane="model" hidden><div class="card empty ew-wait"><h3>还没有三维模型</h3><p>标高寻优要用由你的资料建立的三维地形和地层模型来计算挖填方量和造价。请先在“资料清洗”中处理资料，再到“三维建模”生成模型；模型生成后这里会自动寻优并显示结果。</p><div class="action-bar"><span></span><div><button class="button" data-go="clean">去资料清洗</button> <button class="primary" data-go="build">去三维建模</button></div></div></div></div>
+<div class="ew-pane ew-scroll" data-ew-pane="structures" hidden><div class="card empty ew-wait"><h3>请先确定场平标高寻优方案</h3><p>建构筑物三维建模（含地下基础与 C20 超深换填）及场平后二次开挖土石方量，依赖已生成的三维地质模型和确定的场平设计面标高。请先完成“资料清洗 → 三维建模 → 标高寻优”。</p><div class="action-bar"><span></span><div><button class="button" data-go="clean">去资料清洗</button> <button class="primary" data-go="build">去三维建模</button></div></div></div></div>`;
   let tab = 'clean', visible = false;
   const cleaner = createCleanPane(root.querySelector('[data-ew-pane="clean"]'), { ...host, openTab: t => showTab(t) });
   const modeller = createModelPane(root.querySelector('[data-ew-pane="build"]'), { ...host, engine: null, snapshot: () => null });

@@ -3,10 +3,12 @@
 开发环境（未打包且未设置 POWER_COST_PROTECT=1）照常读写明文，测试与开发流程不受影响。
 安装版中本模块编译为本机代码（.pyd），密钥不以源码形式出现。"""
 import ctypes
+import errno
 import hashlib
 import hmac
 import json
 import os
+import shutil
 import sys
 import time
 import uuid
@@ -78,16 +80,29 @@ def write_text(path, text):
 
 
 def replace_file(temp, target, attempts=20):
-    """Windows 上杀毒软件或索引服务短暂占用刚写入的文件时，替换会被拒绝（WinError 5/32），稍后重试。"""
+    """Windows 上杀毒软件或索引服务短暂占用刚写入的文件时，替换会被拒绝（WinError 5/32），稍后重试；跨盘符时安全回退为同盘临时副本原子替换。"""
+    temp_p, target_p = Path(temp), Path(target)
     for attempt in range(attempts):
         try:
-            os.replace(temp, target)
+            os.replace(temp_p, target_p)
             return
         except PermissionError:
             if attempt == attempts - 1:
-                Path(temp).unlink(missing_ok=True)
+                temp_p.unlink(missing_ok=True)
                 raise
             time.sleep(0.05 * (attempt + 1))
+        except OSError as exc:
+            if exc.errno == errno.EXDEV or getattr(exc, 'winerror', None) == 17:
+                target_p.parent.mkdir(parents=True, exist_ok=True)
+                staged = target_p.with_name(f'{target_p.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.xdev.tmp')
+                try:
+                    shutil.copy2(temp_p, staged)
+                    replace_file(staged, target_p, attempts=attempts)
+                finally:
+                    staged.unlink(missing_ok=True)
+                    temp_p.unlink(missing_ok=True)
+                return
+            raise
 
 
 def write_atomic(path, text):

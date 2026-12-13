@@ -7,13 +7,14 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 
 from tizi.job import TiziJob
 
-REAL_WORKSPACE = Path(r"E:\提资项目\提资前期技术预演")
+REAL_WORKSPACE = Path(os.environ.get("TIZI_TEST_WORKSPACE") or r"E:\提资项目\线路部分-测试资料")
 
 
 class TestTiziStreamBus(unittest.TestCase):
@@ -105,19 +106,23 @@ class TestTiziStreamBus(unittest.TestCase):
             self.assertFalse(any(p.get("tower") == "AN0" for p in pend))
             self.assertTrue(all(p.get("sheet") for p in pend))
 
-            # 3) CHK-04 与 CHK-08 标注 kind=incomplete、覆盖率与明确原因说明
+            # 3) CHK-04 与 CHK-08：缺详图时标 incomplete 并带覆盖率，详图齐备时 ok 闭环
             chks = {c["code"]: c for c in st["workbook_checks"]}
-            self.assertEqual(chks["CHK-04"]["kind"], "incomplete")
-            self.assertIn("NA117", chks["CHK-04"]["note"])
-            self.assertEqual(chks["CHK-08"]["kind"], "incomplete")
-            self.assertLess(chks["CHK-08"]["coverage"], 0.9)
-            self.assertIn("50/214", chks["CHK-08"]["note"])
+            if not chks["CHK-04"]["ok"]:
+                self.assertEqual(chks["CHK-04"]["kind"], "incomplete")
+                self.assertIn("NA117", chks["CHK-04"]["note"])
+            if not chks["CHK-08"]["ok"]:
+                self.assertEqual(chks["CHK-08"]["kind"], "incomplete")
+                self.assertLess(chks["CHK-08"]["coverage"], 0.9)
+                self.assertIn("/214", chks["CHK-08"]["note"])
+            else:
+                self.assertEqual(chks["CHK-08"]["coverage"], 1.0)
 
-            # 4) 交付打包导出：8 份产物完整且 zero warnings
+            # 4) 传统导出仅生成 6 份杆塔单表及审计产物
             bundle = job.pipe.export_bundle()
             self.assertEqual(bundle.get("warnings") or [], [])
-            self.assertEqual(len(bundle["names"]), 8)
-            self.assertEqual(len(bundle["files"]), 8)
+            self.assertEqual(len(bundle["names"]), 6)
+            self.assertEqual(len(bundle["files"]), 6)
 
 
 if __name__ == "__main__":

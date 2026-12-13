@@ -1,13 +1,324 @@
-"""Application Excel skills: native-free reading, paged viewing, copy editing."""
+"""Application Excel skills: native-free reading, paged viewing, copy editing, and safety guards."""
 import datetime
 import json
 import math
+import re
 import shutil
 import uuid
 from pathlib import Path
+from typing import Any, Iterable, Optional
 import openpyxl
 from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import Font, PatternFill
+
+DEFAULT_PROTECTED_TEMPLATES: tuple[str, ...] = (
+    'line_tizi_template.xlsx',
+    'tizi_audit_report_template.docx',
+)
+
+# 高危公式/外链/DDE 注入黑名单（借鉴 excel-mcp-server 契约）
+_DANGEROUS_FORMULA_FUNCS_RE = re.compile(
+    r'(?<![A-Za-z0-9_.])('
+    r'WEBSERVICE|HYPERLINK|INDIRECT|CALL|REGISTER\.ID|EXEC|SQL\.REQUEST|RTD|'
+    r'FILTERXML|ENCODEURL|CUBEVALUE|CUBEMEMBER|DDE|SYSTEM|SHELL|CMD|POWERSHELL|MSHTA'
+    r')\s*\(',
+    re.IGNORECASE,
+)
+_DDE_PIPE_RE = re.compile(
+    r'^\s*[=+\-@]?\s*(?:cmd|powershell|pwsh|mshta|wscript|cscript|rundll32|regsvr32|bash|sh|msexcel|dde)\b.*\|'
+    r'|\|\s*[\'"/!]',
+    re.IGNORECASE,
+)
+_EXTERNAL_REF_RE = re.compile(
+    r'(\[[^\[\]]+\])'
+    r'|(https?://|ftp://|file://)'
+    r'|([A-Za-z]:\\)'
+    r'|(\\\\[^\s\\]+\\[^\s\\]+)',
+    re.IGNORECASE,
+)
+
+
+def validate_formula_safe(formula: Any) -> tuple[bool, str]:
+    """校验 Excel 公式安全性，拦截 DDE/CMD、WEBSERVICE、HYPERLINK 外链、外部工作簿引用等高危公式。"""
+    if formula is None:
+        return True, ''
+    text = str(formula).strip()
+    if not text:
+        return True, ''
+    # 兼容以 =、+=、-=、@= 开头触发 Excel 计算引擎的负载
+    is_formula_like = text.startswith('=') or (len(text) >= 2 and text[0] in ('+', '-', '@') and text[1] == '=')
+    if not is_formula_like:
+        # 即使未以 '=' 开头，若显式包含 DDE 管道触发符如 +CMD|'/C calc'!A0 也拦截
+        if re.match(r'^\s*[+\-@]\s*(?:cmd|powershell|mshta|wscript|cscript|rundll32|regsvr32|exec|dde)\s*\|', text, re.IGNORECASE):
+            return False, '检测到 DDE/命令行注入高危公式负载'
+        return True, ''
+
+    if _DDE_PIPE_RE.search(text):
+        return False, '检测到 DDE 或系统命令执行注入（如 =CMD| / 管道调用），已拒绝写入'
+    m_fn = _DANGEROUS_FORMULA_FUNCS_RE.search(text)
+    if m_fn:
+        fn_name = m_fn.group(1).upper()
+        return False, f'禁止使用高危或外部断链函数 {fn_name}()'
+    m_ext = _EXTERNAL_REF_RE.search(text)
+    if m_ext:
+        return False, f'禁止在公式中引用外部工作簿/盘符路径或网络外链：{m_ext.group(0)[:48]}'
+    return True, ''
+
+
+def validate_sandbox_path(path: str | Path, allowed_dirs: Iterable[str | Path]) -> Path:
+    """路径沙箱边界校验：解析真实路径并严防 .. / 符号链接穿越至允许目录之外。"""
+    raw = str(path or '').strip()
+    if not raw:
+        raise ValueError('路径不能为空')
+    roots = [Path(d).resolve() for d in allowed_dirs if str(d or '').strip()]
+    if not roots:
+        raise ValueError('未配置允许的沙箱目录白名单')
+    target = Path(raw).resolve()
+    for root in roots:
+        try:
+            if target == root or target.is_relative_to(root):
+                return target
+        except AttributeError:
+            if str(target).lower().startswith(str(root).lower().rstrip('\\/') + '\\') or target == root:
+                return target
+    raise ValueError(f'路径越权：目标路径超出允许沙箱目录范围（{Path(raw).name}）')
+
+
+def check_protected_template(
+    path: str | Path,
+    protect_templates: tuple[str, ...] = DEFAULT_PROTECTED_TEMPLATES,
+) -> None:
+    """院标母版只读保护校验：严禁覆盖受保护母版文件或 tizi/defaults/templates 目录内文件。"""
+    p = Path(path)
+    lower_name = p.name.lower()
+    protected_set = {t.lower() for t in (protect_templates or ())}
+    if lower_name in protected_set:
+        raise ValueError(f'母版只读保护：禁止直接覆写受保护院标母版文件（{p.name}）')
+    norm_parts = [part.lower() for part in p.resolve().parts]
+    for i in range(len(norm_parts) - 2):
+        if norm_parts[i] == 'tizi' and norm_parts[i + 1] == 'defaults' and norm_parts[i + 2] == 'templates':
+            raise ValueError(f'母版只读保护：禁止写入内置模板目录（{p.name}）')
+
+
+def inspect_workbook_metadata(
+    path: str | Path,
+    allowed_dirs: Optional[Iterable[str | Path]] = None,
+    protect_templates: tuple[str, ...] = DEFAULT_PROTECTED_TEMPLATES,
+) -> dict[str, Any]:
+    """只读探查工作簿元数据：返回工作表列表、行列规模、合并区域数、公式掩码与数据验证区。"""
+    target = validate_sandbox_path(path, allowed_dirs) if allowed_dirs is not None else Path(path).resolve()
+    if not target.is_file():
+        raise ValueError(f'工作簿文件不存在：{target.name}')
+
+    lower_name = target.name.lower()
+    is_protected_tpl = lower_name in {t.lower() for t in (protect_templates or ())}
+    ext = target.suffix.lower()
+    sheets_meta: list[dict[str, Any]] = []
+    total_merged = 0
+    total_formulas = 0
+    total_dvs = 0
+
+    if ext == '.xls':
+        import xlrd
+        book = xlrd.open_workbook(str(target), formatting_info=True)
+        try:
+            for s in book.sheets():
+                merges = [f'R{a + 1}C{c + 1}:R{b}C{d}' for a, b, c, d in s.merged_cells]
+                total_merged += len(merges)
+                sheets_meta.append({
+                    'name': s.name,
+                    'max_row': s.nrows,
+                    'max_col': s.ncols,
+                    'rows': s.nrows,
+                    'columns': s.ncols,
+                    'merged_ranges': merges,
+                    'merged_count': len(merges),
+                    'formula_cells': [],
+                    'formula_count': 0,
+                    'data_validations': [],
+                    'data_validation_count': 0,
+                    'protected': False,
+                })
+        finally:
+            book.release_resources()
+    else:
+        book = openpyxl.load_workbook(target, data_only=False)
+        try:
+            for ws in book.worksheets:
+                merges = [str(rng) for rng in ws.merged_cells.ranges]
+                formula_cells: list[str] = []
+                for row in ws.iter_rows():
+                    for cell in row:
+                        if cell.data_type == 'f' or (isinstance(cell.value, str) and cell.value.startswith('=')):
+                            formula_cells.append(cell.coordinate)
+                dvs: list[dict[str, Any]] = []
+                if ws.data_validations is not None:
+                    for dv in ws.data_validations.dataValidation:
+                        dvs.append({
+                            'sqref': str(dv.sqref),
+                            'type': str(dv.type or ''),
+                            'formula1': str(dv.formula1 or ''),
+                        })
+                total_merged += len(merges)
+                total_formulas += len(formula_cells)
+                total_dvs += len(dvs)
+                sheets_meta.append({
+                    'name': ws.title,
+                    'max_row': int(ws.max_row or 0),
+                    'max_col': int(ws.max_column or 0),
+                    'rows': int(ws.max_row or 0),
+                    'columns': int(ws.max_column or 0),
+                    'merged_ranges': merges,
+                    'merged_count': len(merges),
+                    'formula_cells': formula_cells,
+                    'formula_count': len(formula_cells),
+                    'data_validations': dvs,
+                    'data_validation_count': len(dvs),
+                    'protected': bool(ws.protection.sheet),
+                })
+        finally:
+            book.close()
+
+    return {
+        'path': str(target),
+        'file_name': target.name,
+        'is_protected_template': is_protected_tpl,
+        'sheet_count': len(sheets_meta),
+        'total_merged_ranges': total_merged,
+        'total_formulas': total_formulas,
+        'total_data_validations': total_dvs,
+        'sheets': sheets_meta,
+    }
+
+
+def describe_workbook_safe(
+    path: str | Path,
+    allowed_dirs: Iterable[str | Path],
+    protect_templates: tuple[str, ...] = DEFAULT_PROTECTED_TEMPLATES,
+) -> dict[str, Any]:
+    """校验目录沙箱白名单后返回工作簿结构、合并区、公式只读掩码与数据验证区（excel-mcp-server 契约）。"""
+    return inspect_workbook_metadata(path, allowed_dirs=allowed_dirs, protect_templates=protect_templates)
+
+
+def write_analysis_workbook(
+    out_path: str | Path,
+    sheets: dict[str, list[list[Any]]],
+    *,
+    allowed_dirs: Iterable[str | Path],
+    protect_templates: tuple[str, ...] = DEFAULT_PROTECTED_TEMPLATES,
+    allow_formulas: bool = False,
+) -> dict[str, Any]:
+    """在沙箱目录内安全新建非母版分析工作簿：校验沙箱、母版保护、公式黑名单与公式注入转义。"""
+    target = validate_sandbox_path(out_path, allowed_dirs)
+    check_protected_template(target, protect_templates=protect_templates)
+
+    # 若目标已存在且含公式单元格或受工作表保护，拒绝覆写
+    if target.is_file() and target.suffix.lower() in ('.xlsx', '.xlsm'):
+        meta = inspect_workbook_metadata(target, allowed_dirs=allowed_dirs, protect_templates=protect_templates)
+        if meta['total_formulas'] > 0 or any(s.get('protected') for s in meta['sheets']):
+            raise ValueError('公式区/母版保护：拒绝覆写含公式单元格或受保护工作表的既有文件')
+
+    if not isinstance(sheets, dict) or not sheets:
+        raise ValueError('sheets 不能为空，须提供至少一张工作表数据')
+
+    book = openpyxl.Workbook()
+    book.remove(book.active)
+    row_counts: dict[str, int] = {}
+
+    try:
+        for title, table_rows in sheets.items():
+            ws = book.create_sheet(str(title)[:31] or 'Sheet1')
+            cnt = 0
+            for raw_row in (table_rows or []):
+                clean_row = []
+                for v in raw_row:
+                    if isinstance(v, str):
+                        ok_f, reason = validate_formula_safe(v)
+                        if not ok_f:
+                            raise ValueError(f'公式安全拦截：{reason}')
+                        if not allow_formulas and v.startswith(('=', '+', '-', '@')):
+                            clean_row.append("'" + v)
+                        else:
+                            clean_row.append(v)
+                    else:
+                        clean_row.append(v)
+                ws.append(clean_row)
+                cnt += 1
+            row_counts[ws.title] = cnt
+        target.parent.mkdir(parents=True, exist_ok=True)
+        book.save(target)
+    finally:
+        book.close()
+
+    return {
+        'ok': True,
+        'path': str(target),
+        'file_name': target.name,
+        'sheets': list(row_counts.keys()),
+        'row_counts': row_counts,
+    }
+
+
+def safe_update_workbook_cells(
+    path: str | Path,
+    sheet_name: str,
+    updates: dict[str, Any],
+    *,
+    allowed_dirs: Iterable[str | Path],
+    protect_templates: tuple[str, ...] = DEFAULT_PROTECTED_TEMPLATES,
+    allow_formulas: bool = False,
+) -> dict[str, Any]:
+    """在校验沙箱、母版保护、公式只读掩码与高危公式黑名单后安全更新指定单元格。"""
+    target = validate_sandbox_path(path, allowed_dirs)
+    check_protected_template(target, protect_templates=protect_templates)
+    if not target.is_file():
+        raise ValueError(f'工作簿文件不存在：{target.name}')
+
+    meta = inspect_workbook_metadata(target, allowed_dirs=allowed_dirs, protect_templates=protect_templates)
+    sheet_meta = next((s for s in meta['sheets'] if s['name'] == sheet_name), None)
+    if sheet_meta is None:
+        raise ValueError(f'工作表不存在：{sheet_name}')
+    if sheet_meta.get('protected'):
+        raise ValueError(f'工作表受保护，拒绝写入：{sheet_name}')
+    formula_mask = set(sheet_meta.get('formula_cells') or [])
+
+    from openpyxl.utils.cell import coordinate_to_tuple
+
+    # 预检全部写入项，任一违规整批拒写
+    parsed_updates: list[tuple[str, int, int, Any]] = []
+    for coord, val in (updates or {}).items():
+        addr = str(coord).strip().upper()
+        try:
+            row, col = coordinate_to_tuple(addr)
+        except Exception as exc:
+            raise ValueError(f'无效单元格地址：{coord}') from exc
+        if addr in formula_mask:
+            raise ValueError(f'公式只读掩码保护：拒绝覆写公式单元格 {sheet_name}!{addr}')
+        if isinstance(val, str):
+            ok_f, reason = validate_formula_safe(val)
+            if not ok_f:
+                raise ValueError(f'公式安全拦截（{addr}）：{reason}')
+        parsed_updates.append((addr, row, col, val))
+
+    book = openpyxl.load_workbook(target)
+    try:
+        ws = book[sheet_name]
+        for addr, row, col, val in parsed_updates:
+            cell = ws.cell(row, col)
+            if isinstance(cell, MergedCell):
+                raise ValueError(f'拒绝写入合并区域非主格：{addr}')
+            if isinstance(val, str) and not allow_formulas and val.startswith(('=', '+', '-', '@')):
+                cell.value = "'" + val
+                cell.data_type = 's'
+            else:
+                cell.value = val
+                if isinstance(val, str) and not (allow_formulas and val.startswith('=')):
+                    cell.data_type = 's'
+        book.save(target)
+    finally:
+        book.close()
+
+    return {'ok': True, 'path': str(target), 'sheet': sheet_name, 'updated': len(parsed_updates)}
 
 
 def scalar(value):
@@ -124,8 +435,9 @@ class ExcelSkills:
         return dict(sheet=sheet_name,rows=len(rows),columns=width,truncated=truncated or any(len(r)>max_columns for r in rows),
                     cells=[row[:width]+['']*(width-len(row[:width])) for row in cells])
 
-    def edit(self, item, sheet_name, address, value, value_type):
+    def edit(self, item, sheet_name, address, value, value_type, *, allow_formula_overwrite=False):
         if not self.skills.call('excel_edit','allow_operation','set_cell'): raise ValueError('当前技能不允许修改单元格')
+        check_protected_template(item.get('name', ''))
         from openpyxl.utils.cell import coordinate_to_tuple
         try: row,col=coordinate_to_tuple(address.upper())
         except Exception: raise ValueError('请输入有效单元格地址，例如 B12')
@@ -137,13 +449,22 @@ class ExcelSkills:
         elif value_type=='text':
             value=str(value)
             if len(value)>32767: raise ValueError('单元格文本过长')
+        elif value_type=='formula':
+            value=str(value)
+            if not value.strip().startswith('='): raise ValueError('公式须以 = 开头')
+            ok_f, reason = validate_formula_safe(value)
+            if not ok_f: raise ValueError(f'公式安全拦截：{reason}')
         else: raise ValueError('仅支持文本、数值或清空')
         path=self.path(item)
         if path.suffix=='.xls': raise ValueError('XLS原表支持读取；请先另存为XLSX副本后编辑')
         book=openpyxl.load_workbook(path)
         try:
-            cell=book[sheet_name].cell(row,col)
+            sheet=book[sheet_name]
+            if sheet.protection.sheet: raise ValueError('受保护工作表禁止直接写入')
+            cell=sheet.cell(row,col)
             if isinstance(cell,MergedCell): raise ValueError('请修改合并区域左上角单元格')
+            if not allow_formula_overwrite and (cell.data_type=='f' or (isinstance(cell.value,str) and cell.value.startswith('='))):
+                raise ValueError(f'公式只读掩码保护：拒绝覆写公式单元格 {address.upper()}')
             before=scalar(cell.value);cell.value=value
             if value_type=='text': cell.data_type='s'
             target=self.output/(uuid.uuid4().hex+'.xlsx');book.save(target)

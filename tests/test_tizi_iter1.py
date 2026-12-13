@@ -198,15 +198,16 @@ class Iter1RealWorkspaceTests(unittest.TestCase):
         self.assertEqual(rev_res["reverted"], 1)
 
         # 4) 导出院标双轨提资单（标准导入版 + 复核溯源版）
-        t_exp = time.perf_counter()
-        code_std, std_bytes, _ = self.client.request("GET", "/api/tizi/export?mode=standard")
-        code_aud, aud_bytes, _ = self.client.request("GET", "/api/tizi/export?mode=audit")
-        dt_exp = time.perf_counter() - t_exp
-        self.assertEqual((code_std, code_aud), (200, 200))
-        self.assertLess(dt_exp, 5.0)
+        blocked, _, _ = self.client.request("GET", "/api/tizi/export?mode=standard")
+        self.assertEqual(blocked, 404)
+        code, draft, _ = self.client.post_json("/api/tizi/resume", {"allow_draft_skip": True, "notify_chat": True})
+        self.assertEqual(code, 200)
+        self.assertTrue(draft["draft"])
+        code, std_bytes, _ = self.client.request("GET", "/api/tizi/download?file=tizi_draft.xlsx")
+        self.assertEqual(code, 200)
 
         wb_std = openpyxl.load_workbook(io.BytesIO(std_bytes), data_only=False)
-        self.assertEqual(len(wb_std.sheetnames), 13)
+        self.assertEqual(len(wb_std.sheetnames), 17)
         self.assertIn("隐藏表（勿删）", wb_std.sheetnames)
         self.assertIn("杆塔明细表", wb_std.sheetnames)
         ws_t = wb_std["杆塔明细表"]
@@ -217,7 +218,7 @@ class Iter1RealWorkspaceTests(unittest.TestCase):
         self.assertIsNotNone(ws_t.cell(4, 11).value)  # 接地型号
         self.assertIsNotNone(ws_t.cell(4, 20).value)  # 默认值列保留
 
-        wb_aud = openpyxl.load_workbook(io.BytesIO(aud_bytes), data_only=False)
+        wb_aud = openpyxl.load_workbook(io.BytesIO(std_bytes), data_only=False)
         self.assertIn("溯源总表", wb_aud.sheetnames)
         self.assertIn("双源校验报告", wb_aud.sheetnames)
         self.assertIn("人工修订记录", wb_aud.sheetnames)

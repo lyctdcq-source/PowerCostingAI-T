@@ -34,12 +34,15 @@ class GraphState(TypedDict, total=False):
 
     # 工件指针（Artifact-by-Reference，大对象不入状态）
     catalog_uri: str
+    semantic_map_uri: str
     visual_index_uri: str
     layout_profiles_uri: str
     enum_card_uri: str
     store_uri: str
     chk_report_uri: str
+    diagnosis_uri: str
     review_queue_uri: str
+    llm_mode: str
 
     # 受控闭环与预算控制
     revisit_round: int
@@ -58,8 +61,10 @@ class GraphState(TypedDict, total=False):
     # HITL 审核与导出状态
     hitl_required: bool
     hitl_approved: bool
+    approved_revision: str
     allow_draft_skip: bool
     hitl_decisions: list[dict[str, Any]]
+    signoff_note: str
     export_files: list[str]
     export_warnings: list[str]
     promote_memory: bool

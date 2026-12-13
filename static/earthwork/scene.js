@@ -7,7 +7,7 @@ import { UNITS } from './engine.js';
 
 const UC = Object.fromEntries(UNITS.map(u => [u.key, u.color]));
 
-export function createScene(engine, canvas, { onPickHole, onMove, background = '#eef1f5' } = {}) {
+export function createScene(engine, canvas, { onPickHole, onPickExtra, onMove, background = '#eef1f5' } = {}) {
   const { D, nx, ny, dx, NC, ox, oy, dem, inside, soilB, rock, l3t, l3b, w2t, BASE, Z0, demMin, demMax, designZ } = engine;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
@@ -227,13 +227,23 @@ export function createScene(engine, canvas, { onPickHole, onMove, background = '
   addEventListener('keydown', e => { if (walker.isLocked) { keys[e.code] = true; e.preventDefault(); } });
   addEventListener('keyup', e => { keys[e.code] = false; });
 
-  // ---------- 点选钻孔
+  // ---------- 点选钻孔或扩展三维构件（如建构筑物与地下基础）
   const ray = new THREE.Raycaster();
+  let extraMeshes = [];
   canvas.addEventListener('click', e => {
     if (walker.isLocked) return; const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+    if (onPickExtra && extraMeshes.length) {
+      const hitExtra = ray.intersectObjects(extraMeshes.filter(m => m.visible), true)[0];
+      if (hitExtra) {
+        let cur = hitExtra.object;
+        while (cur && !cur.userData?.struct && cur.parent) cur = cur.parent;
+        if (cur?.userData?.struct) { onPickExtra(cur.userData.struct); return; }
+      }
+    }
     const hit = ray.intersectObjects(holeMeshes.filter(m => vis.holes))[0];
     if (onPickHole) onPickHole(hit ? hit.object.userData.hole : null);
+    if (onPickExtra && !hit) onPickExtra(null);
   });
 
   // ---------- 渲染循环：视图隐藏时暂停
@@ -254,6 +264,9 @@ export function createScene(engine, canvas, { onPickHole, onMove, background = '
 
   buildGeology(); setView('iso'); updateClip();
   return {
+    world, toLocal, Y, textSprite,
+    registerMaterial: m => { mats.push(m); m.clippingPlanes = state.secDir !== 'none' ? [clipPlane] : []; return m; },
+    setExtraPickMeshes: list => { extraMeshes = list || []; },
     vis, updateDesign, focus, platformOnGround, setPlatformVisible: on => { platLine.visible = on; }, setVisible, setGroundOpacity, setGeologyOpacity, setExaggeration, setExcavated, setSection, setView,
     walk: () => walker.lock(), setActive, resize, renderOnce: () => renderer.render(scene, camera),
     dispose: () => { setActive(false); orbit.dispose(); renderer.dispose(); },

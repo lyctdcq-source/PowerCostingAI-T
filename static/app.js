@@ -19,7 +19,7 @@ function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(e=>e.cl
 // 勾选、展开折叠等操作会重绘结果表；筛选、搜索、视图都没变时保留表格滚动位置，不跳回第一条
 let matchScrollKey='';
 function renderCanvas(){if(!state)return;$('quantityView').hidden=view!=='quantity';$('drawingView').hidden=view!=='drawing';$('databaseView').hidden=view!=='database';if(view==='drawing')return renderDrawing();if(view==='database')return renderDatabase();
- const key=JSON.stringify([tab,matchingView,filter,search,matchingExpanded]),box=document.querySelector('.match-scroll'),keep=box&&key===matchScrollKey?[box.scrollTop,box.scrollLeft]:null;
+ const key=JSON.stringify([tab,matchingView,filter,search,matchingExpanded,priceView,priceFilter,priceSearchText,priceExpanded,checkFilter,checkSearchText]),box=document.querySelector('.match-scroll'),keep=box&&key===matchScrollKey?[box.scrollTop,box.scrollLeft]:null;
  // 以视野内第一条物资为锚点：重绘后它仍在原来的位置
  const top=box?.getBoundingClientRect().top,anchor=keep&&[...box.querySelectorAll('input[data-key]')].find(c=>c.getBoundingClientRect().top>=top),offset=anchor&&anchor.getBoundingClientRect().top-top;
  $('tabContent').innerHTML=(state.error?`<div class="error">${esc(state.error)}</div>`:'')+({clean:cleanHTML,quantity:quantityHTML,price:priceHTML,docs:docsHTML,data:dataHTML,history:historyHTML,skills:skillsHTML}[tab])();
@@ -44,41 +44,153 @@ function dataHTML(){if(!state.dataset)return '<div class="empty">请先添加工
 function editData(id){const r=state.dataset[dataSide].find(r=>r['序号']===id);$('detailContent').innerHTML=`<div class="dialog-head"><h2>修正清洗结果 #${id}</h2><button onclick="closeDialog('detailDialog')">×</button></div><p class="hint">来源：${esc(r._source?.file)} / ${esc(r._source?.sheet)} / 行 ${r._source?.row}。保存后自动使下游结果失效。</p><label>物资名称</label><input id="editName" value="${esc(r.Estimation_Name||r['设备材料名称'])}"><label>型号规格</label><input id="editSpec" value="${esc(r['型号及规范'])}"><div class="detail-grid"><div><label>数量</label><input id="editQuantity" value="${esc(r.Estimation_Quantity??r['数量'])}"></div><div><label>单位</label><input id="editUnit" value="${esc(r.Estimation_Unit||r['单位'])}"></div></div><label>修改依据</label><input id="editNote" placeholder="例如：按原表工程列修正数量"><div class="dialog-actions"><button class="primary" onclick="saveData(${id})">保存修正并重新匹配</button></div>`;$('detailDialog').showModal()}
 async function saveData(id){const ok=await action('data/edit',{side:dataSide,id,name:$('editName').value,spec:$('editSpec').value,quantity:$('editQuantity').value,unit:$('editUnit').value,note:$('editNote').value});if(ok)closeDialog('detailDialog')}
 function historyHTML(){return `<div class="card"><h3>检查点与回退 <small>本地持久化</small></h3><div class="timeline">${state.history.slice().reverse().map(h=>`<div><time>${esc(h.time)}</time>${esc(h.label)}<button onclick="action('restore',{id:'${h.id}'})">恢复</button></div>`).join('')||'<p class="muted">完成首个步骤后生成检查点</p>'}</div></div><div class="card"><h3>执行日志</h3><div class="log">${state.logs.map(l=>esc(l.time+'  '+l.text)).join('\n')||'尚未调用在线匹配引擎'}</div></div>`;}
-// 价格评审页签：按结论分档与不可比原因分类，点开看完整换算过程与候选条目
-let priceFilter='';
-function priceCounts(){const out={};(state.price_results||[]).forEach(r=>{const k=r.delta!==null?'已比较':(r.status||'不可比');out[k]=(out[k]||0)+1});return out;}
-function priceFilterHTML(){const counts=priceCounts(),keys=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);if(!keys.length)return '';
- return `<div class="action-bar" style="margin:0 0 12px;flex-wrap:wrap">${['',...keys].map(k=>`<button class="button${priceFilter===k?' primary':''}" onclick="setPriceFilter('${esc(k)}')">${k?esc(k):'全部'} ${k?counts[k]:(state.price_results||[]).length}</button>`).join('')}</div>`;}
+// 价格评审页签：与“数量评审”保持一致的层级树工作台（顶部切换 价格偏差/规则复核 + 搜索/导出/模型判定 + 彩色筛选胶囊 + 按造价层级分组折叠）
+let priceFilter='', priceSearchText='', priceView='compare', priceExpanded=false, priceShowRules=false;
+let priceTreeNodes=[]; const priceTreeStates=new Map();
+let checkFilter='', checkSearchText='', checkTreeNodes=[]; const checkTreeStates=new Map();
+const PRICE_PENDING=['无对应条目','型号不同','候选多价','近似物资'];
+const PRICE_CAT_ORDER=['显著偏差','偏差','基本一致','一致','近似物资','型号不同','候选多价','无对应条目','造价无单价','不参与比价'];
+const priceCatColors={'一致':'#7da474','基本一致':'#a2bdb0','偏差':'#d3b981','显著偏差':'#cba58e','近似物资':'#d9a35b','型号不同':'#a993c9','候选多价':'#6f9bc4','无对应条目':'#b5bcb8','造价无单价':'#cfd4d1','不参与比价':'#e4e4e0'};
+function priceRowCategory(r){return r.delta!==null&&r.delta!==undefined?(r.band||'已比较'):(r.status||'无对应条目');}
+function priceCategoryCounts(list){const out=Object.fromEntries(PRICE_CAT_ORDER.map(k=>[k,0]));for(const r of list){const k=priceRowCategory(r);out[k]=(out[k]||0)+1;}return out;}
 function setPriceFilter(k){priceFilter=priceFilter===k?'':k;renderCanvas();}
-function priceHTML(){const all=state.price_results||[],compared=all.filter(r=>r.delta!==null),
- attention=compared.filter(r=>!['一致','基本一致'].includes(r.band)),high=attention.filter(r=>r.direction==='偏高'),
- rows=all.map((r,i)=>[r,i]).filter(([r])=>!priceFilter||(r.delta!==null?'已比较':(r.status||'不可比'))===priceFilter);
- return `<div class="notice">默认分级：≤2% 一致，≤5% 基本一致，≤${state.threshold}% 偏差，超过 ${state.threshold}% 显著偏差（对话里发“价格阈值 15”可改）。信息价按导入时声明的税口径与构成系数换算后，与造价单价比较：甲供设备的表三甲单价是含税市场价，直接比；乙供设备与装置性材料是不含税${state.cost_tax?`（当前已统一指定为${esc(state.cost_tax)}价）`:'（发“造价税口径 含税”可统一指定）'}；单位不同量纲、同名不同型号、一名多价都不自动取值。</div>
- ${metrics([['已比较',compared.length,`共 ${all.length} 条造价物资`],['需关注',attention.length,`偏高 ${high.length} · 偏低 ${attention.length-high.length}`,'amber'],['未能比较',all.length-compared.length,'按原因分类，见下方筛选','green']])}
- ${priceJudgeHTML(all)}
- ${priceFilterHTML()}
- <div class="card table-card"><div class="card-head"><h3>价格偏差分析</h3><span>${priceFilter?`筛选：${esc(priceFilter)} ${rows.length} 条`:`共 ${all.length} 条`}</span></div><div class="table-scroll"><table><tr><th>造价物资</th><th>造价 / 换算后信息价</th><th>偏差率</th><th>结论</th></tr>${rows.map(([r,i])=>`<tr class="clickable" onclick="priceDetail(${i})"><td class="name-cell"><b>${esc(r.item.name)}</b><small>${esc(r.item.spec||'')}</small><small>${esc(r.item.unit||'')}${r.item.supply?' · '+esc(r.item.supply):''}${r.item.group?' · '+esc(r.item.group):''}</small></td><td>${esc(r.cost_price??r.item.price??'—')}${r.reference?` / ${Number(r.reference.price).toLocaleString()}`:' / —'}${r.conversion&&r.delta!==null?`<small class="muted">换算后 ${(Number(r.cost_price)/(1+r.delta/100)).toFixed(2)}</small>`:''}${r.cost_price!=null&&r.item.price!=null&&Number(r.cost_price)!==Number(r.item.price)?`<small class="muted">表三甲 ${esc(r.item.price)}（预算价）</small>`:''}</td><td>${r.delta===null?'—':(r.delta>0?'+':'')+r.delta.toFixed(2)+'%'}${r.delta===null?'':`<div class="price-bar"><span style="width:${Math.min(100,Math.abs(r.delta)*5)}%"></span></div>`}</td><td>${badge(r.band+(r.direction||''))}${r.delta===null&&r.status?`<small class="muted">${esc(r.status)}</small>`:''}${r.basis_note?`<small class="warn">基准待确认</small>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">先在“物资价格数据库”导入信息价，再执行价格评审。</td></tr>'}</table></div></div>`;}
-const PRICE_PENDING=['无对应条目','型号不同','候选多价'];
-function priceJudgeHTML(all){const pending=all.filter(r=>r.delta===null&&PRICE_PENDING.includes(r.status)).length;
- if(!pending)return '';
- const picked=all.filter(r=>r.pick).length;
- return `<div class="notice warning">还有 ${pending} 条是匹配问题（名称或型号写法对不上），本机规则拿不下。可以让模型在程序召回的候选里判定是不是同一物资；判定结果写成“指定参考条目”，逐条可改可撤。${picked?` 当前已有 ${picked} 条指定了参考条目。`:''}<div class="action-bar" style="margin-top:10px"><small>发送前在本机脱敏，与数量评审同一份同意记录</small><button class="primary" onclick="judgePrices()">用模型判定 ${pending} 条</button></div></div>`;}
+function setPriceView(v){priceView=v;renderCanvas();}
+function setCheckFilter(k){checkFilter=checkFilter===k?'':k;renderCanvas();}
+function priceTreeState(){if(!priceTreeStates.has(priceFilter))priceTreeStates.set(priceFilter,{open:new Map(),all:null});return priceTreeStates.get(priceFilter);}
+function priceTreeIsOpen(node){const t=priceTreeState();return t.open.has(node.key)?t.open.get(node.key):t.all!==null?t.all:Boolean(priceSearchText);}
+function togglePriceTreeNode(i){const node=priceTreeNodes[i];if(node){priceTreeState().open.set(node.key,!priceTreeIsOpen(node));renderCanvas();}}
+function expandPriceTree(open){const t=priceTreeState();t.all=open;t.open.clear();renderCanvas();}
+function checkTreeState(){if(!checkTreeStates.has(checkFilter))checkTreeStates.set(checkFilter,{open:new Map(),all:null});return checkTreeStates.get(checkFilter);}
+function checkTreeIsOpen(node){const t=checkTreeState();return t.open.has(node.key)?t.open.get(node.key):t.all!==null?t.all:Boolean(checkSearchText);}
+function toggleCheckTreeNode(i){const node=checkTreeNodes[i];if(node){checkTreeState().open.set(node.key,!checkTreeIsOpen(node));renderCanvas();}}
+function expandCheckTree(open){const t=checkTreeState();t.all=open;t.open.clear();renderCanvas();}
+function priceSourceMap(){return new Map((state.dataset?.sources||[]).map(x=>[String(x['序号']),x]));}
+function priceRowPath(r,srcMap){
+ const rec=srcMap.get(String(r.item?.source_id||''));
+ if(rec?.['层级路径']?.length)return rec['层级路径'];
+ if(rec?.['层级'])return [rec['层级']];
+ return [r.item?.group||'未记录父级'];
+}
+function buildPriceTree(indexedRows){
+ const srcMap=priceSourceMap();
+ const root={key:'',children:new Map(),rows:[],all:[]};
+ for(const pair of indexedRows){
+  let node=root;
+  for(const name of priceRowPath(pair[0],srcMap)){
+   if(!node.children.has(name))node.children.set(name,{key:node.key+'\u0001'+name,name,children:new Map(),rows:[],all:[]});
+   node=node.children.get(name);node.all.push(pair);
+  }
+  node.rows.push(pair);
+ }
+ return root;
+}
+function priceGroupSummary(pairs){
+ const list=pairs.map(([r])=>r),counts=priceCategoryCounts(list);
+ let html=Object.entries(counts).filter(([,n])=>n).map(([k,n])=>`<span class="tree-count"><i style="background:${priceCatColors[k]||'#b5bcb8'}"></i>${esc(k)} ${n}</span>`).join('');
+ const adj=list.reduce((t,r)=>t+(r.adjust||0),0);
+ if(adj)html+=`<span class="tree-count" style="color:${adj<0?'#b0504a':'#24745b'}">${adj<0?'核减 ':'核增 '}${priceMoney(Math.abs(adj))}元</span>`;
+ return html;
+}
+function priceLeafHTML(r,idx,depth,rails=[],last=false){
+ return `<tr class="tree-leaf clickable" style="--depth:${depth}" onclick="priceDetail(${idx})"><td class="tree-indent">${treeGuides(depth,rails,last,true,false)}<button type="button" class="match-open" onclick="event.stopPropagation();priceDetail(${idx})">${esc(r.item.name)}<small>${esc(r.item.spec||'未注明规格')} · ${esc(r.item.unit||'')}${r.item.supply?' · '+esc(r.item.supply):''}</small></button></td><td>${esc(r.cost_price??r.item.price??'—')}${r.cost_price!=null&&r.item.price!=null&&Number(r.cost_price)!==Number(r.item.price)?`<small class="muted" style="display:block">表三甲 ${esc(r.item.price)}（预算价）</small>`:''}</td><td>${r.reference?Number(r.reference.price).toLocaleString():'—'}${r.conversion&&r.ref_value!=null?`<small class="muted" style="display:block">换算 ${priceMoney(r.ref_value)}${r.range?`（${priceMoney(r.range[0])}～${priceMoney(r.range[1])}）`:''}</small>`:''}</td><td>${r.delta===null?'—':(r.delta>0?'+':'')+r.delta.toFixed(2)+'%'}${r.delta===null?'':`<div class="price-bar"><span style="width:${Math.min(100,Math.abs(r.delta)*5)}%"></span></div>`}</td><td>${badge(r.band+(r.direction||''))}${r.delta===null&&r.status?`<small class="muted" style="display:block">${esc(r.status)}</small>`:''}${(r.basis_note||'').includes('待确认')?`<small class="warn" style="display:block">基准待确认</small>`:''}${r.grade?`<small class="muted" style="display:block">参考价 ${esc(r.grade)} 级</small>`:''}</td><td>${r.audited!=null?`${priceMoney(r.audited)}<small class="${r.adjust<0?'warn':'muted'}" style="display:block">${r.adjust==null?'':(r.adjust<0?'核减 ':'核增 ')+priceMoney(Math.abs(r.adjust))}</small>`:'—'}</td></tr>`;
+}
+function priceTreeRowsHTML(node,depth,rails=[]){
+ const children=[...node.children.values()];
+ let html=node.rows.map(([r,idx],i)=>priceLeafHTML(r,idx,depth,rails,i===node.rows.length-1&&!children.length)).join('');
+ children.forEach((child,i)=>{
+  const index=priceTreeNodes.push(child)-1,open=priceTreeIsOpen(child),last=i===children.length-1;
+  html+=`<tr class="tree-group" style="--depth:${depth}"><td colspan="6" class="tree-indent">${treeGuides(depth,rails,last,false,open)}<button type="button" class="tree-toggle" aria-expanded="${open}" aria-label="${open?'折叠':'展开'} ${esc(child.name)}" onclick="togglePriceTreeNode(${index})"><span class="tree-box" aria-hidden="true"></span><b>${esc(child.name)}</b><small>${child.all.length} 项</small></button>${priceGroupSummary(child.all)}</td></tr>`;
+  if(open)html+=priceTreeRowsHTML(child,depth+1,[...rails,!last]);
+ });
+ return html;
+}
+function priceFilterChipsHTML(all){
+ const counts=priceCategoryCounts(all),webCnt=all.filter(r=>r.status==='联网比价').length;
+ const chip=k=>counts[k]?`<button type="button" class="result-chip" aria-pressed="${priceFilter===k}" onclick="setPriceFilter('${esc(k)}')"><i style="background:${priceCatColors[k]||'#b5bcb8'}"></i>${esc(k)}<b>${counts[k]}</b></button>`:'';
+ const group=(label,keys)=>{const chips=keys.map(chip).join('');return chips?`<span class="result-chip-group"><em>${label}</em>${chips}</span>`:''};
+ const webChip=webCnt?`<span class="result-chip-group"><em>联网</em><button type="button" class="result-chip" aria-pressed="${priceFilter==='__web__'}" onclick="setPriceFilter('__web__')"><i style="background:#5b7fb0"></i>联网比价<b>${webCnt}</b></button></span>`:'';
+ return `<div class="result-filters" role="group" aria-label="按价格评审结论筛选"><button type="button" class="result-chip" aria-pressed="${!priceFilter}" onclick="priceFilter='';renderCanvas()">全部<b>${all.length}</b></button>${group('已比较',['一致','基本一致','偏差','显著偏差'])}${webChip}${group('待判定',['近似物资','型号不同','候选多价'])}${group('未比价',['无对应条目','造价无单价','不参与比价'])}</div>`;
+}
+function exportPriceCSV(){
+ const all=state.price_results||[];if(!all.length)return toast('暂无价格评审数据');
+ const srcMap=priceSourceMap();
+ download(`${state.project||'工程'}_价格评审明细.csv`,csv([['层级','序号','造价物资','规格型号','单位','供货方式','造价单价','信息价','换算后信息价','偏差率(%)','结论','状态','参考价等级','审定单价','核增减(元)','依据'],...all.map(r=>[priceRowPath(r,srcMap).join(' > '),r.item.source_id,r.item.name,r.item.spec,r.item.unit,r.item.supply,r.cost_price??r.item.price??'',r.reference?.price??'',r.ref_value??'',r.delta==null?'':r.delta.toFixed(2),r.band+(r.direction||''),r.status||'',r.grade||'',r.audited??'',r.adjust??'',r.reason||''])]),'text/csv;charset=utf-8');
+}
+function exportChecksCSV(){
+ const findings=state.price_checks?.findings||[];if(!findings.length)return toast('暂无规则复核明细');
+ download(`${state.project||'工程'}_规则复核明细.csv`,csv([['级别','规则编号','规则名称','工作表','行号','物资名称','规格型号','单位','供货方式','说明','影响金额(元)'],...findings.map(f=>[f.level,f.rule,f.rule_name,f.sheet,f.row,f.name,f.spec||'',f.unit||'',f.supply||'',f.detail||'',f.impact??''])]),'text/csv;charset=utf-8');
+}
+function priceChecksBodyHTML(){
+ const c=state.price_checks;if(!c)return '<div class="empty">尚未生成规则复核结果。</div>';
+ const books=(c.books||[]).map(b=>`<p><b>${esc(b.file)}</b> · ${esc(b.stage||'阶段未识别')}${b.compiled?' · 编制 '+esc(b.compiled):''} · 损耗率按${esc(b.discipline)}定额 · ${esc(b.version.note)}${b.base_pending?` · ${b.base_pending} 条材料不在典型材料表，基准价待补`:''}</p>`).join('')||(c.notes||[]).map(n=>`<p>${esc(n)}</p>`).join('');
+ const all=(c.findings||[]).slice().sort((a,b)=>(a.level===b.level?0:a.level==='问题'?-1:1)||Math.abs(b.impact||0)-Math.abs(a.impact||0));
+ const rules=[...new Set(all.map(f=>f.rule+' '+f.rule_name))].sort();
+ const q=checkSearchText.trim().toLowerCase();
+ const rows=all.filter(f=>(!checkFilter||f.rule+' '+f.rule_name===checkFilter)&&(!q||JSON.stringify(f).toLowerCase().includes(q)));
+ const money=v=>v===null||v===undefined?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
+ const chips=`<div class="result-filters" role="group" aria-label="按复核规则筛选"><button type="button" class="result-chip" aria-pressed="${!checkFilter}" onclick="checkFilter='';renderCanvas()">全部<b>${all.length}</b></button>${rules.map(k=>{const sub=all.filter(f=>f.rule+' '+f.rule_name===k);const hasProb=sub.some(f=>f.level==='问题');return `<button type="button" class="result-chip" aria-pressed="${checkFilter===k}" onclick="setCheckFilter('${esc(k)}')"><i style="background:${hasProb?'#ce5353':'#d3b981'}"></i>${esc(k)}<b>${sub.length}</b></button>`;}).join('')}</div>`;
+ checkTreeNodes=[];
+ const sheets=new Map();
+ for(const f of rows){const s=f.sheet||'未记录工作表';if(!sheets.has(s))sheets.set(s,{key:s,name:s,all:[]});sheets.get(s).all.push(f);}
+ let body='';
+ [...sheets.values()].forEach((node,si)=>{
+  const index=checkTreeNodes.push(node)-1,open=checkTreeIsOpen(node),last=si===sheets.size-1;
+  const probs=node.all.filter(f=>f.level==='问题').length,hints=node.all.length-probs,imp=node.all.reduce((t,f)=>t+(Number(f.impact)||0),0);
+  const sum=(probs?`<span class="tree-count"><i style="background:#ce5353"></i>问题 ${probs}</span>`:'')+(hints?`<span class="tree-count"><i style="background:#d3b981"></i>提示 ${hints}</span>`:'')+(imp?`<span class="tree-count" style="color:#b0504a">影响 ${money(imp)}元</span>`:'');
+  body+=`<tr class="tree-group" style="--depth:0"><td colspan="5" class="tree-indent">${treeGuides(0,[],last,false,open)}<button type="button" class="tree-toggle" aria-expanded="${open}" onclick="toggleCheckTreeNode(${index})"><span class="tree-box" aria-hidden="true"></span><b>${esc(node.name)}</b><small>${node.all.length} 条</small></button>${sum}</td></tr>`;
+  if(open)body+=node.all.map((f,fi)=>`<tr class="tree-leaf" style="--depth:1"><td class="tree-indent">${treeGuides(1,[!last],fi===node.all.length-1,true,false)}<span class="badge ${f.level==='问题'?'bad':'warn'}">${esc(f.level)}</span> <small class="muted">${esc(f.rule)} ${esc(f.rule_name)}</small></td><td class="name-cell"><b>${esc(f.name)}</b><small>${esc(f.spec||'')}${f.unit?' · '+esc(f.unit):''}${f.supply?' · '+esc(f.supply):''}</small></td><td><small>第 ${esc(f.row)} 行</small></td><td class="match-reason">${esc(f.detail)}</td><td>${money(f.impact)}</td></tr>`).join('');
+ });
+ const allOpen=checkTreeNodes.length>0&&checkTreeNodes.every(checkTreeIsOpen);
+ return `<div class="price-book-meta">${books}</div><div class="table-controls"><input value="${esc(checkSearchText)}" id="searchCheckRows" placeholder="搜索物资、规则或说明" onchange="checkSearchText=this.value;renderCanvas()"><button class="button" onclick="exportChecksCSV()">↓ CSV</button></div>${chips}<div class="match-scroll"><table class="match-table tree-table"><thead><tr><th><span class="tree-head"><button type="button" class="tree-toggle tree-all" aria-expanded="${allOpen}" title="${allOpen?'全部折叠':'全部展开'}" onclick="expandCheckTree(${!allOpen})" ${checkTreeNodes.length?'':'disabled'}><span class="tree-box" aria-hidden="true"></span></button>规则 / 级别</span></th><th>物资</th><th>行号</th><th>说明</th><th>影响金额（元）</th></tr></thead><tbody>${body||'<tr><td colspan="5" class="empty">无符合条件的复核记录</td></tr>'}</tbody></table></div><div class="table-footer"><span>共 ${rows.length} 条${checkFilter?' · '+esc(checkFilter):''} · 按工作表分组</span><div><button onclick="expandCheckTree(true)">全部展开</button><button onclick="expandCheckTree(false)">全部折叠</button></div></div>`;
+}
+function priceHTML(){
+ const all=state.price_results||[],c=state.price_checks;
+ if(!all.length&&!c)return `<div class="card empty"><div class="empty-icon">▱</div><h3>等待执行价格评审</h3><p>先在“物资价格数据库”导入并发布信息价，再在工程中执行价格评审。</p></div>`;
+ const compared=all.filter(r=>r.delta!==null),attention=compared.filter(r=>!['一致','基本一致'].includes(r.band)),high=attention.filter(r=>r.direction==='偏高');
+ const pending=all.filter(r=>r.delta===null&&PRICE_PENDING.includes(r.status)).length;
+ const netAdj=all.reduce((t,r)=>t+(r.adjust||0),0),cutAdj=-all.reduce((t,r)=>t+Math.min(0,r.adjust||0),0),addAdj=all.reduce((t,r)=>t+Math.max(0,r.adjust||0),0);
+ const q=priceSearchText.trim().toLowerCase();
+ const indexed=all.map((r,i)=>[r,i]).filter(([r])=>(!priceFilter||(priceFilter==='__web__'?r.status==='联网比价':priceRowCategory(r)===priceFilter))&&(!q||JSON.stringify(r).toLowerCase().includes(q)));
+ const rulesNote=priceShowRules?`<div class="notice" style="margin-bottom:10px">偏差按品类分档：大宗金属材料（导线、钢材、铜铝）≤2% 一致、≤5% 基本一致、≤10% 偏差；一般材料 ≤3% / ≤8% / ≤${state.threshold}%（对话里发“价格阈值 15”可改）；设备 ≤5% / ≤10% / ≤20%，超出为显著偏差。按现价水平比较：参考价取最新一期信息价全省 16 州市除税价的中位数，造价单价落在最低～最高价之间的不超过“基本一致”，超出的按超出边界的幅度定档。甲供材料按含税价计列，除税信息价按 13% 还原为含税价再比；乙供按除税价比${state.cost_tax?`（当前已统一指定为${esc(state.cost_tax)}价）`:''}。</div>`:'';
+ const kpiStrip=`<div class="price-kpi-strip"><span>已比较<b>${compared.length}</b>/${all.length}（偏高<b>${high.length}</b>·偏低<b>${attention.length-high.length}</b>）</span><span>核增减<b class="${netAdj<0?'kpi-warn':netAdj>0?'kpi-good':''}">${netAdj<0?'-':''}${priceMoney(Math.abs(netAdj))}</b>元（核减${priceMoney(cutAdj)}·核增${priceMoney(addAdj)}）</span><span>询价清单<b>${all.filter(r=>r.inquiry).length}</b></span>${c?`<span>规则复核<button type="button" class="kpi-link" onclick="setPriceView('checks')">问题<b>${c.problems||0}</b>·提示<b>${c.hints||0}</b>（影响${priceMoney(c.impact)}元）</button></span>`:''}<span class="kpi-right"><button type="button" class="kpi-link" onclick="priceShowRules=!priceShowRules;renderCanvas()">${priceShowRules?'收起口径说明':'口径说明'}</button></span></div>`;
+ let bodyHTML='';
+ if(priceView==='checks'&&c){
+  bodyHTML=priceChecksBodyHTML();
+ }else{
+  priceTreeNodes=[];
+  const treeBody=priceTreeRowsHTML(buildPriceTree(indexed),0);
+  const allOpen=priceTreeNodes.length>0&&priceTreeNodes.every(priceTreeIsOpen);
+  bodyHTML=`<div class="table-controls"><input value="${esc(priceSearchText)}" id="searchPriceRows" placeholder="搜索物资、型号、来源或结论" onchange="priceSearchText=this.value;renderCanvas()"><button class="button" onclick="exportPriceCSV()">↓ CSV</button>${pending?`<button class="button" onclick="judgePrices()" title="在程序召回的信息价候选中用模型判定是否同一物资">模型匹配 ${pending} 条</button><button class="primary" onclick="webSearchPrices()" title="对信息价库未收录的物资联网搜索市场参考价并比对">联网查价 ${pending} 条</button>`:''}</div>${priceFilterChipsHTML(all)}<div class="match-scroll"><table class="match-table tree-table"><thead><tr><th><span class="tree-head"><button type="button" class="tree-toggle tree-all" aria-expanded="${allOpen}" aria-label="${allOpen?'全部折叠':'全部展开'}" title="${allOpen?'全部折叠':'全部展开'}" onclick="expandPriceTree(${!allOpen})" ${priceTreeNodes.length?'':'disabled'}><span class="tree-box" aria-hidden="true"></span></button>造价物资</span></th><th>造价单价</th><th>信息价 / 换算</th><th>偏差率</th><th>评审结论</th><th>审定 / 核增减</th></tr></thead><tbody>${treeBody||'<tr><td colspan="6" class="empty">无符合条件的条目</td></tr>'}</tbody></table></div><div class="table-footer"><span>共 ${indexed.length} 条${priceFilter?' · '+(priceFilter==='__web__'?'联网比价':esc(priceFilter)):''} · 按造价层级分组 · 点击条目查看完整依据与候选</span><div><button onclick="expandPriceTree(true)">全部展开</button><button onclick="expandPriceTree(false)">全部折叠</button></div></div>`;
+ }
+ return `<div class="card table-card matching-results ${priceExpanded?'match-expanded':''}"><div class="card-head"><h3>价格评审结果</h3><div class="match-switch"><button class="button" aria-pressed="${priceView==='compare'}" onclick="setPriceView('compare')">价格偏差</button>${c?`<button class="button" aria-pressed="${priceView==='checks'}" onclick="setPriceView('checks')">规则复核${c.problems?` (${c.problems})`:''}</button>`:''}<button class="button" onclick="exportResults()">结果导出</button><button class="button" onclick="priceExpanded=!priceExpanded;renderCanvas()">${priceExpanded?'退出全屏':'全屏查看'}</button></div></div>${kpiStrip}${rulesNote}${bodyHTML}</div>`;
+}
 async function judgePrices(){if(state?.running)return toast('当前任务正在执行，请完成或停止后再试。');
- if(!await confirmSendToModel())return;
+ if(!await confirmSendToModel('judge'))return;
  await action('prices/judge',{consent:true});}
+async function webSearchPrices(){if(state?.running)return toast('当前任务正在执行，请完成或停止后再试。');
+ if(!await confirmSendToModel('search'))return;
+ await action('prices/web_search',{consent:true});}
+async function clearWebPrice(source){if(!confirm('清除该条的联网参考价并恢复原状态？'))return;
+ if(await action('prices/web_clear',{source_id:source}))closeDialog('detailDialog');}
+function priceMoney(v){return Number(v||0).toLocaleString(undefined,{maximumFractionDigits:2})}
+// 近似物资（如铝包钢芯对钢芯）按系数作参考：C 级，只出偏差，不作核增减依据
+async function pickApprox(source,code){const raw=prompt('近似换算系数（参考物资价格 × 系数 ＝ 造价物资可比价，0.5～2）。请写明依据后在备注里说明：','1');if(raw===null)return;
+ const factor=Number(raw);if(!(factor>=0.5&&factor<=2))return toast('系数须在 0.5～2 之间');
+ const note=prompt('系数依据（如厂家报价比、同类工程价比）：','')||'';
+ if(await action('prices/pick',{source_id:source,code,factor,note}))closeDialog('detailDialog');}
 async function pickPrice(source,code){if(!code&&!confirm('取消指定后，这一条回到程序自动匹配的结论。继续？'))return;
  // 依据弹窗里的内容是点开那一刻生成的，指定后关掉它，让用户看到重算后的结论
  if(await action('prices/pick',{source_id:source,code}))closeDialog('detailDialog');}
 function priceDetail(i){const r=(state.price_results||[])[i];if(!r)return;
  const source=esc(r.item.source_id||''),chosen=r.pick?r.pick.code:(r.reference?r.reference.code:'');
- const cand=(r.candidates||[]).map(c=>`<p>${esc(c.name)} ${esc(c.spec||'')} · ${esc(c.price)} 元/${esc(c.unit||'？')} · 块${esc(c.block||'—')}${esc(c.block_label||'')}${c.score?` · 相关度 ${esc(c.score)}`:''}${c.comparable?` · 换算后 ${Number(c.comparable).toFixed(2)}`:''}${c.notes?`<br><span class="muted">备注：${esc(c.notes)}</span>`:''}${c.reason?`<br><span class="muted">${esc(c.reason)}</span>`:''}${c.code===chosen?' <b>· 当前采用</b>':` <button class="button" onclick="pickPrice('${source}','${esc(c.code)}')">选它</button>`}</p>`).join('');
+ const cand=(r.candidates||[]).map(c=>`<p>${esc(c.name)} ${esc(c.spec||'')} · ${esc(c.price)} 元/${esc(c.unit||'？')} · ${c.block_label?esc(c.block_label):'块'+esc(c.block||'—')}${c.score?` · 相关度 ${esc(c.score)}`:''}${c.comparable?` · 换算后 ${Number(c.comparable).toFixed(2)}`:''}${c.notes?`<br><span class="muted">备注：${esc(c.notes)}</span>`:''}${c.reason?`<br><span class="muted">${esc(c.reason)}</span>`:''}${c.code===chosen?' <b>· 当前采用</b>':r.status==='近似物资'||r.grade==='C'?` <button class="button" onclick="pickApprox('${source}','${esc(c.code)}')">按近似参考</button>`:` <button class="button" onclick="pickPrice('${source}','${esc(c.code)}')">选它</button>`}</p>`).join('');
  $('detailContent').innerHTML=`<div class="dialog-head"><h2>价格评审依据</h2><button onclick="closeDialog('detailDialog')">×</button></div>
  <p>造价：${esc(r.item.name)} ${esc(r.item.spec||'')} · ${esc(r.item.price??'—')} 元/${esc(r.item.unit||'？')}${r.item.supply?' · '+esc(r.item.supply):''}</p>
  <p>比价基准：${esc(r.item.price_basis||('表三甲单价（'+(r.cost_tax||'')+'）'))}${r.cost_price!=null&&r.item.price!=null&&Number(r.cost_price)!==Number(r.item.price)?` · 实际按 ${esc(r.cost_price)} 元比较`:''}${r.basis_note?`<br><span class="muted">${esc(r.basis_note)}</span>`:''}</p>
  <div class="evidence-block">${esc(r.reason)}</div>
  ${r.pick?`<p>参考条目由${esc(r.pick.by||'人工')}指定${r.pick.confidence?`（置信度 ${esc(r.pick.confidence)}）`:''}${r.pick.reason?`：${esc(r.pick.reason)}`:''} <button class="button" onclick="pickPrice('${esc(r.item.source_id||'')}','')">取消指定</button></p>`:''}
  ${r.conversion?`<p>换算过程：${esc(r.conversion)}</p>`:''}
- ${r.reference?`<p>参考条目：${esc(r.reference.name)} ${esc(r.reference.spec||'')} · ${esc(r.reference.price)} 元/${esc(r.reference.unit||'')}<br>出处：${esc(r.reference.source||'')} 第${esc(r.reference.row||r.reference.page||'—')}行 · 块${esc(r.reference.block||'—')}${esc(r.reference.block_label||'')}<br>口径：${esc(r.reference.period||'')} / ${esc(r.reference.region||'')} / ${esc(r.reference.tax||'')}${r.reference.tax_rate?'（税率'+esc(r.reference.tax_rate)+'%）':''} / ${esc(r.reference.basis||'')}${r.reference.composition&&r.reference.composition!=1?' / 构成系数 '+esc(r.reference.composition):''}${(r.reference.factors||[]).length?'<br>折算系数：'+r.reference.factors.map(f=>esc(f.label)+' '+esc(f.factor)).join('，'):''}</p>`:''}
+ ${r.reference?`<p>参考条目：${esc(r.reference.name)} ${esc(r.reference.spec||'')} · ${esc(r.reference.price)} 元/${esc(r.reference.unit||'')}<br>${r.reference.web?`联网出处：${esc(r.reference.source||'')}${r.reference.url?` · <a href="${esc(r.reference.url)}" target="_blank" rel="noopener">查看网页 ↗</a>`:''} <button class="button" onclick="clearWebPrice('${source}')">清除联网参考价</button>`:`出处：${esc(r.reference.source||'')} 第${esc(r.reference.row||r.reference.page||'—')}行 · 块${esc(r.reference.block||'—')}${esc(r.reference.block_label||'')}`}<br>口径：${esc(r.reference.period||'')} / ${esc(r.reference.region||'')} / ${esc(r.reference.tax||'')}${r.reference.tax_rate?'（税率'+esc(r.reference.tax_rate)+'%）':''} / ${esc(r.reference.basis||'')}${r.reference.composition&&r.reference.composition!=1?' / 构成系数 '+esc(r.reference.composition):''}${(r.reference.factors||[]).length?'<br>折算系数：'+r.reference.factors.map(f=>esc(f.label)+' '+esc(f.factor)).join('，'):''}</p>`:''}
  ${cand?`<h3 style="font-size:12px;margin-top:16px">候选条目 ${(r.candidates||[]).length} 条</h3>${cand}`:''}
  <p class="hint">信息价只是参考价：期次、区域、税口径与价格构成要与工程编制基准期对齐，结论须由造价人员复核。</p>`;$('detailDialog').showModal()}
 // 价格库工作台：导入一个季度的信息价 Excel → 为拼接进来的分表块打标签 → 看重复条目与未导入行 → 按块审核 → 发布期次版本
@@ -92,9 +204,9 @@ function clearPriceSearch(){priceSearch={q:'',total:0,items:null};renderDatabase
 function saveBlockLabels(){const labels={};(state.price_blocks||[]).forEach(b=>{const v=$('blockLabel'+b.id)?.value.trim();if(v)labels[b.id]=v});if(!Object.keys(labels).length)return toast('请先填写至少一个分表块的标签。');if(!confirm('确认 '+Object.keys(labels).length+' 个分表块的标签？确认后这些块可整块审核，并计入可发布的期次版本。'))return;action('prices/label',{labels})}
 function approveBlock(id){const note=prompt('核对这一块的出处、期次、税口径与构成系数后填写审核意见：','已核对本块出处与口径');if(note)action('prices/approve_block',{block:id,note})}
 // 导入信息价 Excel：表里只有名称、型号、单位、单价和备注，期次与口径必须在这里声明
-function openPriceImport(){let dialog=$('priceImportDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='priceImportDialog';dialog.className='model-dialog';document.body.append(dialog);}dialog.innerHTML=`<form onsubmit="submitPriceImport(event)"><div class="dialog-head"><h2>导入信息价 Excel</h2><button type="button" aria-label="关闭" onclick="closeDialog('priceImportDialog')">×</button></div><label>信息价文件</label><div class="action-bar" style="margin:0 0 12px"><input id="priceFile" placeholder="选择或粘贴 .xlsx 路径" style="flex:1"><button type="button" class="button" onclick="pickPriceFile()">选择文件</button></div><div class="detail-grid"><div><label>期次 <small>按工程编制基准期选用</small></label><input id="pricePeriod" placeholder="如 2026Q4 或 20261031"></div><div><label>区域 / 发布单位</label><input id="priceRegion" placeholder="如 XX公司"></div></div><div class="detail-grid"><div><label>税口径</label><select id="priceTax"><option value="含税">含税</option><option value="除税">除税</option></select></div><div><label>税率（%）</label><input id="priceTaxRate" type="number" min="0" max="30" step="0.5" value="13"></div><div><label>构成系数</label><input id="priceComposition" type="number" min="0.5" max="2" step="0.01" value="1"></div></div><label>交货口径</label><input id="priceBasis" placeholder="如 到现场仓库出库价 / 出厂价"><p class="hint">表头写“含税单价”时选含税：比价前按税率换算成除税价再与造价侧单价相比，换算过程写进结论。构成系数用于补运杂费与采购保管费，不确定时填 1，并在交货口径里写明原表口径。</p><div class="dialog-actions"><button type="button" class="button" onclick="closeDialog('priceImportDialog')">取消</button><button class="primary">解析并导入</button></div></form>`;dialog.showModal();}
+function openPriceImport(){let dialog=$('priceImportDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='priceImportDialog';dialog.className='model-dialog';document.body.append(dialog);}dialog.innerHTML=`<form onsubmit="submitPriceImport(event)"><div class="dialog-head"><h2>导入信息价</h2><button type="button" aria-label="关闭" onclick="closeDialog('priceImportDialog')">×</button></div><label>信息价文件</label><div class="action-bar" style="margin:0 0 12px"><input id="priceFile" placeholder="选择或粘贴 .xlsx 或价格信息凭据 .pdf 路径" style="flex:1"><button type="button" class="button" onclick="pickPriceFile()">选择文件</button></div><div class="detail-grid"><div><label>期次 <small>按工程编制基准期选用</small></label><input id="pricePeriod" placeholder="如 2026Q4 或 20261031"></div><div><label>区域 / 发布单位</label><input id="priceRegion" placeholder="如 XX公司"></div></div><div class="detail-grid"><div><label>税口径</label><select id="priceTax"><option value="含税">含税</option><option value="除税">除税</option></select></div><div><label>税率（%）</label><input id="priceTaxRate" type="number" min="0" max="30" step="0.5" value="13"></div><div><label>构成系数</label><input id="priceComposition" type="number" min="0.5" max="2" step="0.01" value="1"></div></div><label>交货口径</label><input id="priceBasis" placeholder="如 到现场仓库出库价 / 出厂价"><p class="hint">云南省材料与设备价格信息凭据（PDF）：期次、税口径和 16 个州市的价格都从凭据读出，下面的税口径、税率和构成系数不用填；比价取各州市“除税信息价”的中位数，并保留最低、最高价用于全省区间定档。<br>Excel 信息价：表头写“含税单价”时选含税：比价前按税率换算成除税价再与造价侧单价相比，换算过程写进结论。构成系数用于补运杂费与采购保管费，不确定时填 1，并在交货口径里写明原表口径。</p><div class="dialog-actions"><button type="button" class="button" onclick="closeDialog('priceImportDialog')">取消</button><button class="primary">解析并导入</button></div></form>`;dialog.showModal();}
 async function pickPriceFile(){try{const r=await api('browse_file');if(r.path)$('priceFile').value=r.path}catch(e){toast(e.message)}}
-async function submitPriceImport(e){e.preventDefault();const body={path:$('priceFile').value.trim(),period:$('pricePeriod').value.trim(),region:$('priceRegion').value.trim(),tax:$('priceTax').value,tax_rate:$('priceTaxRate').value,composition:$('priceComposition').value,basis:$('priceBasis').value.trim()};if(!body.path)return toast('请先选择信息价文件。');priceSearch={q:'',total:0,items:null};if(await action('prices/import_excel',body)){closeDialog('priceImportDialog');renderDatabase();}}
+async function submitPriceImport(e){e.preventDefault();const body={path:$('priceFile').value.trim(),period:$('pricePeriod').value.trim(),region:$('priceRegion').value.trim(),tax:$('priceTax').value,tax_rate:$('priceTaxRate').value,composition:$('priceComposition').value,basis:$('priceBasis').value.trim()};if(!body.path)return toast('请先选择信息价文件。');if(/\.pdf$/i.test(body.path)){body.tax='除税';body.tax_rate='0';body.composition='1';}priceSearch={q:'',total:0,items:null};if(await action('prices/import_excel',body)){closeDialog('priceImportDialog');renderDatabase();}}
 function renderDrawing(){let grounding=state.drawing.find(r=>r.field==='接地装置套数'),towers=state.drawing.find(r=>r.field==='杆塔总基数');let conflict=(state.drawing_conflicts||[]).length>0;$('drawingView').innerHTML=`<div class="notice warning">上传真实图纸进行识别与校核。</div><div class="card"><div class="card-head"><h3>字段与图纸对照</h3></div><div class="drawing-canvas"><p>上传真实图纸后可查看原图及识别字段。</p></div></div>${conflict?'<div class="notice warning">交叉校核冲突：接地装置套数与杆塔总基数不同。请核查图纸后修正字段，不能直接采用。</div>':''}<div class="card table-card"><div class="card-head"><h3>提资字段清单</h3><span>点击数值进入人工校核</span></div><table><tr><th>提资字段</th><th>识别值</th><th>出处 / 置信度</th><th>状态</th></tr>${state.drawing.map((r,i)=>`<tr><td>${esc(r.field)}</td><td><button class="value-button" onclick="editDrawing(${i})">${esc(r.value)} ${esc(r.unit)} ↗</button></td><td>${esc(r.source)}<div class="mini-bar"><i style="width:${r.confidence*100}%"></i></div></td><td>${badge(r.confirmed?'已复核':r.confidence<.8?'待复核':'待确认',r.confirmed)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">上传图纸后可查看识别字段并逐项复核。</td></tr>'}</table></div><div class="action-bar"><small>全部复核且冲突消除后可导出确认版</small><button class="primary" onclick="exportDrawing()">↓ 导出提资单 CSV</button></div>`;}
 function openDetail(id){selectedRow=id;const r=state.rows.find(x=>x.id===id);const source=x=>x?`${x.file} / ${x.sheet} / 第 ${x.row} 行（原序号 ${x.original_id??'—'}）`:'无对应来源';$('detailContent').innerHTML=`<div class="dialog-head"><h2>物资证据与人工复核</h2><button onclick="closeDialog('detailDialog')">×</button></div><div class="detail-grid"><div><small>估算条目 #${esc(r.source_id)}</small>${esc(r.name)}<p>${esc(r.spec)}</p><b>${esc(r.quantity)} ${esc(r.unit)}</b><p>${esc(source(r.source))}</p></div><div><small>清册条目 #${esc(r.target_id)}</small>${esc(r.target)}<p>${esc(r.target_spec)}</p><b>${esc(r.target_quantity)} ${esc(r.target_unit)}</b><p>${esc(source(r.evidence))}</p></div></div><div class="evidence-block">${badge(r.band)}<br>${esc(r.reason)}</div>${r.edits?.length?`<div class="edit-history"><small>对话修改记录</small>${r.edits.map(e=>`<p><time>${esc(e.time)}</time><b>${esc(e.id)}</b> ${esc(e.summary)}</p>`).join('')}</div>`:''}${r.source_id?`<label>修改对应清册序号（留空解除；会重新校核）</label><div class="input-row"><input id="pairTarget" value="${esc(r.target_id)}"><button class="button" onclick="changePair()">应用配对</button></div>`:''}<label>人工复核意见</label><input id="humanNote" placeholder="填写查证依据和结论" value="${esc(r.human_note||'')}"><div class="dialog-actions"><button class="button" onclick="askRow(${Number(r.id)})">追问此条</button><button class="primary" onclick="confirmRow()">确认并保存复核记录</button></div>`;$('detailDialog').showModal();}
 async function confirmRow(){const ok=await action('review',{id:selectedRow,note:$('humanNote').value});if(ok){closeDialog('detailDialog');toast('复核记录已保存')}}
@@ -116,7 +228,6 @@ async function downloadURL(url,name){const r=await fetch(url);download(name,JSON
 function exportAudit(){downloadURL('/api/export','造价评审审计包.json')}
 // 结果导出：数量评审明细、结论汇总、价格评审与清洗后的两侧数据，一个 Excel 工作簿
 async function exportResults(){try{const r=await fetch('/api/results/export');if(!r.ok)throw Error((await r.json()).error||'导出失败');download(`${state.project||'工程'}_评审结果.xlsx`,await r.blob(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){toast(e.message)}}
-// 数量评审会把清洗结果发给在线模型：先弹出确认框，同意后才开始
 async function advanceFlow(){if(state.stage===1||state.stage===2){if(!await confirmSendToModel())return;return action('advance',{consent:true});}return action('advance');}
 function skillsHTML(){return `<div class="notice">直接在对话中描述修改需求，LLM 会修改下列真实 Python 技能文件。通过语法、接口和需求样例校验后落盘，并自动重算受影响的步骤。当前支持这些纯业务函数，不是任意修改整个应用。</div>${(state.skill_versions||[]).slice().reverse().map(v=>`<div class="card"><div class="card-head"><h3>${esc(v.skill_id)} · ${esc(v.time)}</h3><button class="button" onclick="action('skills/rollback',{id:'${v.id}'})">回退本次修改</button></div><p class="data-count">${esc(v.summary)}</p><p class="muted">${esc(v.tests.join(' · '))}</p><details open><summary>查看实际代码差异</summary><pre class="code-diff">${esc(v.diff)}</pre></details></div>`).join('')}<div class="card"><h3>可编辑技能源码</h3>${(state.skill_files||[]).map(f=>`<details class="skill-source"><summary>${esc(f.name)} <small>${esc(f.id)}.py</small></summary><p class="data-count">${esc(f.effect)}</p><p class="source-path">${esc(f.path)}</p><pre class="code-diff">${esc(f.code)}</pre></details>`).join('')}</div><div class="notice warning">原有匹配引擎的全部实现、依赖安装与系统命令不在当前自动改写范围内。超出技能契约的修改会明确提示。</div>`;}
 function shutdownApp(){if(state.running)return toast('请等待当前步骤完成后退出');if(confirm('退出本地服务？检查点已自动保存。'))fetch('/api/shutdown',{method:'POST',headers:{'X-Agent-Demo':'1','Content-Type':'application/json'},body:'{}'}).then(()=>toast('服务已退出，可关闭页面。下次从桌面快捷方式启动。'))}
@@ -258,7 +369,7 @@ function resultTreeTableHTML(results){
  const all=results.length&&results.every(r=>selectedKeys.has(rowKey(r))),allOpen=treeNodes.length>0&&treeNodes.every(treeIsOpen);
  return `<div class="match-scroll"><table class="match-table tree-table"><thead><tr><th class="match-pick"><input type="checkbox" aria-label="选择当前筛选的全部条目" ${all?'checked':''} onchange="togglePageSelection(this.checked)"></th><th><span class="tree-head"><button type="button" class="tree-toggle tree-all" aria-expanded="${allOpen}" aria-label="${allOpen?'全部折叠':'全部展开'}" title="${allOpen?'全部折叠':'全部展开'}" onclick="expandResultTree(${!allOpen})" ${treeNodes.length?'':'disabled'}><span class="tree-box" aria-hidden="true"></span></button>清册物资（基准）</span></th><th>清册数量 / 单位</th><th>造价物资</th><th>造价数量 / 单位</th><th>评审结论</th><th>差异与依据</th></tr></thead><tbody>${body||'<tr><td colspan="7" class="empty">无符合条件的条目</td></tr>'}</tbody></table></div>`;
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&matchingExpanded){matchingExpanded=false;renderCanvas()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(matchingExpanded||priceExpanded)){matchingExpanded=false;priceExpanded=false;renderCanvas()}});
 
 // Overview groups records by each record's immediate original parent (file · sheet · heading path).
 // Dashed links are containment relations recognised by domain knowledge (set components, declared accessories).

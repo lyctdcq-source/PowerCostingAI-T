@@ -115,11 +115,35 @@ def write_results_xlsx(state, path):
                        + [['合计', len(rows), '100%']]))
         sheets.append(('数量评审明细', detail))
     prices = state.get('price_results') or []
+
+    def amount(value):
+        """清洗数据里的数量、单价是文本，导出时转成数值，Excel 里才能求和筛选。"""
+        try:
+            return float(str(value).replace(',', ''))
+        except (TypeError, ValueError):
+            return value if value is not None else ''
     if prices:
-        sheets.append(('价格评审', [['造价序号', '物资名称', '型号规格', '单位', '造价单价', '信息价', '信息价期次', '偏差率(%)', '结论', '依据']]
+        sheets.append(('价格评审', [['造价序号', '物资名称', '型号规格', '单位', '供货', '数量', '造价单价', '比价单价', '信息价', '换算后参考价',
+                                     '信息价期次', '偏差率(%)', '结论', '参考价等级', '审定单价', '核增减额', '依据']]
                        + [[x['item'].get('source_id', ''), x['item'].get('name', ''), x['item'].get('spec', ''), x['item'].get('unit', ''),
-                           x['item'].get('price', ''), (x.get('reference') or {}).get('price', ''), (x.get('reference') or {}).get('period', ''),
-                           '' if x.get('delta') is None else round(x['delta'], 2), x.get('band', ''), x.get('reason', '')] for x in prices]))
+                           x['item'].get('supply', ''), amount(x['item'].get('quantity')), amount(x['item'].get('price')),
+                           amount(x.get('cost_price')),
+                           (x.get('reference') or {}).get('price', ''), x.get('ref_value', ''), (x.get('reference') or {}).get('period', ''),
+                           '' if x.get('delta') is None else round(x['delta'], 2), x.get('band', '') if x.get('delta') is not None else x.get('status', ''),
+                           x.get('grade', ''), '' if x.get('audited') is None else x['audited'],
+                           '' if x.get('adjust') is None else x['adjust'], x.get('reason', '')] for x in prices]))
+        inquiry = [x for x in prices if x.get('inquiry')]
+        if inquiry:
+            sheets.append(('询价清单', [['造价序号', '物资名称', '型号规格', '单位', '供货', '数量', '造价单价', '等级', '原因', '近似或候选条目']]
+                           + [[x['item'].get('source_id', ''), x['item'].get('name', ''), x['item'].get('spec', ''), x['item'].get('unit', ''),
+                               x['item'].get('supply', ''), amount(x['item'].get('quantity')), amount(x.get('cost_price')), x.get('grade', ''),
+                               x.get('status', ''), '；'.join(f"{c.get('name', '')} {c.get('spec') or ''} {c.get('price', '')}元/{c.get('unit') or ''}"
+                                                            for c in (x.get('candidates') or [])[:3])] for x in inquiry]))
+    checks = (state.get('price_checks') or {}).get('findings') or []
+    if checks:
+        sheets.append(('规则复核', [['规则', '名称', '结论', '物资', '规格', '单位', '供货', '工作表', '行号', '说明', '影响金额']]
+                       + [[f['rule'], f['rule_name'], f['level'], f['name'], f.get('spec', ''), f.get('unit', ''), f.get('supply', ''),
+                           f['sheet'], f['row'], f['detail'], '' if f.get('impact') is None else f['impact']] for f in checks]))
     for side, title, keys in (('sources', '造价清洗数据', ('Estimation_Name', '型号及规范', 'Estimation_Unit', 'Estimation_Quantity', 'Estimation_Price', 'Supply_Type')),
                               ('targets', '清册清洗数据', ('设备材料名称', '型号及规范', '单位', '数量', '备注'))):
         items = dataset.get(side) or []
@@ -177,6 +201,152 @@ def docx_blocks(path, limit=3000):
             rows = [[cell.text.strip() for cell in row.cells] for row in Table(element, doc).rows]
             blocks.append({'type': 'table', 'rows': rows[:500]})
     return blocks
+
+
+def docx_extract_comments(path):
+    """只读提取 Word (.docx) 中的 word/comments.xml 批注列表及关联正文段落定位（零新依赖）。"""
+    p = Path(path)
+    if p.suffix.lower() != '.docx' or not p.is_file():
+        raise ValueError('仅支持读取已存在的 .docx 文件')
+    ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    w_id = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}id'
+    w_author = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}author'
+    w_initials = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}initials'
+    w_date = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}date'
+
+    with zipfile.ZipFile(p) as zf:
+        if sum(info.file_size for info in zf.infolist()) > 80_000_000:
+            raise ValueError('文档解压体积过大')
+        names = set(zf.namelist())
+        if 'word/comments.xml' not in names:
+            return []
+
+        # 从 word/document.xml 反查每条 comment id 挂载的段落索引与正文片段
+        anchor_map = {}
+        if 'word/document.xml' in names:
+            try:
+                doc_root = ET.fromstring(zf.read('word/document.xml'))
+                for p_idx, p_el in enumerate(doc_root.findall('.//w:body/w:p', ns)):
+                    p_txt = ''.join(t.text or '' for t in p_el.findall('.//w:t', ns)).strip()
+                    ref_ids = set()
+                    for tag_name in ('commentRangeStart', 'commentReference', 'commentRangeEnd'):
+                        for ref in p_el.findall(f'.//w:{tag_name}', ns):
+                            cid = ref.attrib.get(w_id)
+                            if cid is not None:
+                                ref_ids.add(str(cid))
+                    for cid in ref_ids:
+                        anchor_map.setdefault(cid, {'paragraph_index': p_idx, 'paragraph_text': p_txt})
+            except ET.ParseError:
+                pass
+
+        comments_root = ET.fromstring(zf.read('word/comments.xml'))
+        comments = []
+        for c_el in comments_root.findall('.//w:comment', ns):
+            cid = str(c_el.attrib.get(w_id, ''))
+            author = str(c_el.attrib.get(w_author, '') or '')
+            initials = str(c_el.attrib.get(w_initials, '') or '')
+            date_str = str(c_el.attrib.get(w_date, '') or '')
+            para_texts = []
+            for cp in c_el.findall('.//w:p', ns):
+                txt = ''.join(t.text or '' for t in cp.findall('.//w:t', ns)).strip()
+                if txt:
+                    para_texts.append(txt)
+            body_text = '\n'.join(para_texts) if para_texts else ''.join(t.text or '' for t in c_el.findall('.//w:t', ns)).strip()
+            anchor = anchor_map.get(cid, {})
+            comments.append({
+                'id': cid,
+                'author': author,
+                'initials': initials,
+                'date': date_str,
+                'text': body_text,
+                'paragraph_index': anchor.get('paragraph_index'),
+                'paragraph_text': anchor.get('paragraph_text', ''),
+            })
+        return comments
+
+
+def docx_inspect_structure(path, *, max_paragraphs=3000, max_tables=500):
+    """只读提取 Word (.docx) 标题层级大纲、正文段落与表格结构（纯 python-docx，零新依赖）。"""
+    from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    p = Path(path)
+    if p.suffix.lower() != '.docx' or not p.is_file():
+        raise ValueError('仅支持读取已存在的 .docx 文件')
+    with zipfile.ZipFile(p) as zf:
+        if sum(info.file_size for info in zf.infolist()) > 80_000_000:
+            raise ValueError('文档解压体积过大')
+
+    doc = Document(str(p))
+    headings = []
+    paragraphs = []
+    tables = []
+    p_idx = 0
+    t_idx = 0
+
+    for element in doc.element.body.iterchildren():
+        tag = element.tag.rsplit('}', 1)[-1]
+        if tag == 'p':
+            if len(paragraphs) >= max_paragraphs:
+                continue
+            para = Paragraph(element, doc)
+            text = para.text.strip()
+            if not text:
+                p_idx += 1
+                continue
+            style = (para.style.name if para.style is not None else '') or ''
+            low = style.lower()
+            is_heading = low.startswith(('heading', 'title')) or style.startswith('标题')
+            level = 0
+            if is_heading:
+                level = next((int(c) for c in style if c.isdigit()), 1)
+                level = max(1, min(level, 6))
+                headings.append({'index': p_idx, 'level': level, 'text': text, 'style': style})
+            paragraphs.append({
+                'index': p_idx,
+                'text': text,
+                'style': style,
+                'is_heading': is_heading,
+                'level': level,
+            })
+            p_idx += 1
+        elif tag == 'tbl':
+            if len(tables) >= max_tables:
+                continue
+            tbl = Table(element, doc)
+            rows_data = [[cell.text.strip() for cell in row.cells] for row in tbl.rows[:500]]
+            headers = rows_data[0] if rows_data else []
+            cols_count = max((len(r) for r in rows_data), default=0)
+            tables.append({
+                'index': t_idx,
+                'rows_count': len(rows_data),
+                'cols_count': cols_count,
+                'headers': headers,
+                'rows': rows_data,
+            })
+            t_idx += 1
+
+    return {
+        'path': str(p),
+        'headings': headings,
+        'paragraphs': paragraphs,
+        'tables': tables,
+        'stats': {
+            'heading_count': len(headings),
+            'paragraph_count': len(paragraphs),
+            'table_count': len(tables),
+        },
+    }
+
+
+def extract_docx_structure_and_comments(path, *, max_paragraphs=3000, max_tables=500):
+    """只读提取 Word (.docx) 完整标题层级、正文段落、表格及 word/comments.xml 批注列表。"""
+    structure = docx_inspect_structure(path, max_paragraphs=max_paragraphs, max_tables=max_tables)
+    comments = docx_extract_comments(path)
+    structure['comments'] = comments
+    structure['stats']['comment_count'] = len(comments)
+    return structure
 
 
 def save_sheets(sheets, path):

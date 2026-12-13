@@ -859,6 +859,139 @@
     .canvas-scroll::-webkit-scrollbar { height: 8px; }
     .canvas-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
     .nav-cta, .t-btn, .scrub-btn, .ref-tab { -webkit-tap-highlight-color: transparent; }
+  
+    /* ==================== MODEL-CALL HIGHLIGHT MARKS ==================== */
+    .model-badge { display: none; pointer-events: none; }
+    body.model-marks .model-badge { display: block; }
+    body.model-marks .d-node.model-call .n-box {
+      stroke: #EA580C;
+      stroke-width: 2.6;
+      filter: drop-shadow(0 0 7px rgba(234, 88, 12, 0.55));
+    }
+    .leg-model-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 9px;
+      background: #EA580C;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    /* ==================== PART 4: LLM HALLUCINATION GOVERNANCE ==================== */
+    .hl-card { margin-bottom: 40px; }
+    .hl-block { padding: 20px 24px; border-bottom: 1px solid var(--border-soft); }
+    .hl-block:last-child { border-bottom: 0; }
+    .hl-h { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
+    .hl-quote {
+      padding: 14px 18px;
+      background: var(--tech-amber-tint);
+      border: 1px solid var(--tech-amber-line);
+      border-left: 4px solid var(--tech-amber);
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--ink-strong);
+    }
+    .hl-q-tag {
+      display: inline-block;
+      margin-right: 8px;
+      padding: 1px 9px;
+      border-radius: 10px;
+      background: var(--tech-amber);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .hl-flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+    .hl-step {
+      flex: 1 1 170px;
+      min-width: 170px;
+      padding: 12px 14px;
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-top: 3px solid var(--tech-teal);
+      border-radius: var(--radius-lg);
+    }
+    .hl-step:nth-child(1) { border-top-color: #14B8A6; }
+    .hl-step:nth-child(3) { border-top-color: #0D9488; }
+    .hl-step:nth-child(5) { border-top-color: var(--tech-amber); }
+    .hl-step:nth-child(7) { border-top-color: #475569; }
+    .hl-step-last { border-top-color: var(--tech-blue, #2563EB) !important; }
+    .hl-no { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 4px; }
+    .hl-step strong { display: block; font-size: 13px; color: var(--ink-strong); }
+    .hl-step p { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: var(--ink-body); }
+    .hl-arrow { display: flex; align-items: center; color: var(--ink-muted); font-size: 18px; }
+    .hl-note {
+      margin: 12px 0 0;
+      padding: 9px 14px;
+      background: var(--bg-panel);
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--ink-body);
+    }
+    .hl-note.hl-warn { background: #FFF7ED; border: 1px solid var(--tech-amber-line); }
+    .hl-roadmap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .hl-rm-item {
+      padding: 13px 15px;
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-left: 3.5px solid var(--tech-teal);
+      border-radius: var(--radius-lg);
+    }
+    .hl-rm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .hl-rm-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--tech-teal-tint, #F0FDFA);
+      color: var(--tech-teal-deep, #0F766E);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .hl-rm-head strong { font-size: 13px; color: var(--ink-strong); }
+    .hl-rm-item p { margin: 0; font-size: 12.2px; line-height: 1.65; color: var(--ink-body); }
+    @media (max-width: 900px) { .hl-arrow { display: none; } .hl-roadmap { grid-template-columns: 1fr; } }
+
+    /* ==================== PRINT / PDF EXPORT STYLES ==================== */
+    @page { size: A4 landscape; margin: 9mm 11mm; }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff !important; }
+      .topbar, .stage-bar, .status-rail, .scrubber-bar, .bubble-layer,
+      .ref-tabs, #panel-icons, .stage-foot > div:last-child { display: none !important; }
+      .page { max-width: none !important; padding: 0 !important; }
+      .hero-grid { grid-template-columns: 1.18fr 0.82fr !important; gap: 12px !important; margin-bottom: 0 !important; break-inside: avoid; page-break-inside: avoid; }
+      .hero-card, .hero-side { padding: 16px 20px !important; }
+      .hero-card h1 { font-size: 24px !important; margin-bottom: 8px !important; }
+      .sec-intro { grid-template-columns: 1.15fr 0.85fr !important; gap: 10px !important; margin: 0 0 6px !important; break-after: avoid; page-break-after: avoid; }
+      .sec-intro-left h2 { font-size: 16px !important; margin: 1px 0 3px !important; }
+      .sec-intro-left p, .intro-mini { font-size: 11px !important; line-height: 1.4 !important; }
+      .intro-mini { padding: 6px 9px !important; }
+      .stage-card { box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 0 !important; }
+      .canvas-scroll { overflow: visible !important; padding: 4px 6px !important; }
+      .canvas-wrap { min-width: 0 !important; width: 100% !important; }
+      .diag-svg { width: 100% !important; max-height: 105mm; height: auto !important; }
+      .stage-foot { padding: 5px 12px !important; font-size: 10px !important; }
+      .legend-row { gap: 10px !important; }
+      .ref-card { box-shadow: none !important; overflow: visible !important; }
+      .ref-panel { display: block !important; padding: 10px 14px !important; border-top: 1px solid var(--border-soft); }
+      #panel-audit { border-top: 0; }
+      #panel-sheets, #panel-chk { break-before: page; page-break-before: always; border-top: 0; }
+      #panel-audit::before { content: "代码算法一致性核对（12 项）"; display: block; font-size: 13.5px; font-weight: 700; color: var(--ink-strong); margin-bottom: 6px; }
+      #panel-sheets::before { content: "9 张业务提资表（源码对齐）"; display: block; font-size: 13.5px; font-weight: 700; color: var(--ink-strong); margin-bottom: 6px; }
+      #panel-chk::before { content: "8 条对账规则（含允许误差）"; display: block; font-size: 13.5px; font-weight: 700; color: var(--ink-strong); margin-bottom: 6px; }
+      .audit-table { font-size: 11.5px !important; }
+      .audit-table th, .audit-table td { padding: 6px 9px !important; line-height: 1.45 !important; }
+      .sheets-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+      .sheet-box { padding: 10px 12px !important; }
+      .hl-block { padding: 12px 16px !important; break-inside: avoid; page-break-inside: avoid; }
+      .hl-roadmap { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px !important; }
+      .hl-step, .hl-rm-item, .sheet-box, .audit-table tr { break-inside: avoid; page-break-inside: avoid; }
+      #sec-arch, #sec-workflow, #sec-audit, #sec-halluc { break-before: page; page-break-before: always; }
+    }
   </style>
 </head>
 <body>
@@ -904,10 +1037,12 @@
         <a href="#sec-arch" class="active">01 系统架构图</a>
         <a href="#sec-workflow">02 15 步业务流程</a>
         <a href="#sec-audit">03 代码核对与规则</a>
+        <a href="#sec-halluc">04 大模型幻觉治理</a>
       </nav>
       <div class="nav-actions">
         <button class="nav-cta" id="topArchBtn" type="button">▶ 演示架构</button>
         <button class="nav-cta" id="topDemoBtn" type="button">▶ 演示 15 步流程</button>
+        <button class="nav-cta" id="topModelBtn" type="button" aria-pressed="false">○ 模型调用标记：关</button>
       </div>
     </div>
   </header>
@@ -920,44 +1055,44 @@
           <span class="kicker"><span class="kicker-dot"></span>怎么从施工图做到可下载的提资单</span>
           <h1>图纸识别与提资：怎么做、分几步</h1>
           <p>
-            使用时在中间对话里选好工程目录，发送「开始提资」。进度在对话里看，表格在右侧三个页签里核对，最后点「导出提资单」。下载两个 Excel：标准导入版给下游用，复核版给人对照出处。图上的 N1～N9 是内部步骤名，软件界面上不出现。
+            使用时在中间对话里选好工程目录，发送「开始提资」。系统以<strong>确定性规则 + Text LLM / VLM 双引擎</strong>协同填表并做八项对账；进度在对话里看，表格在右侧三页签核对，并支持<strong>表内右侧滑出 AI 修改抽屉</strong>按业务规则批量精修或定向重提，最后导出标准导入版和复核溯源版（中文名 + 日期）。图上 N1～N9 为内部步骤名，界面不外露。
           </p>
         </div>
         <div class="formula-strip">
           <strong>智能体</strong>
           <span>=</span>
-          <span class="f-harness">规则先把数填对、对上账、等人确认</span>
+          <span class="f-harness">规则主干确定性算表、对账、人工闸门</span>
           <span>+</span>
-          <span class="f-model">视觉模型只在三处给建议，不能直接改表</span>
+          <span class="f-model">双引擎模型（Text LLM 三层语义/对话精修 + VLM 视觉三通道），绝不静默改表</span>
         </div>
         <div class="kpi-row">
-          <div class="kpi"><div class="v">1.00</div><div class="l">样例工程核对满分</div></div>
-          <div class="kpi"><div class="v">16.8s</div><div class="l">样例：9 册图纸、214 基塔</div></div>
+          <div class="kpi"><div class="v">1.00</div><div class="l">样例核对满分 · 26 项单测全通</div></div>
+          <div class="kpi"><div class="v">15.7s</div><div class="l">热缓存 9 册 214 基（冷启动 85.1s）</div></div>
           <div class="kpi"><div class="v">9 表</div><div class="l">导出时连模板共 13 个工作表</div></div>
-          <div class="kpi"><div class="v">13</div><div class="l">内部工具，只有 1 个能改底稿</div></div>
+          <div class="kpi"><div class="v">22</div><div class="l">强契约工具（仅 1 个能改底稿）</div></div>
         </div>
       </div>
 
       <div class="visual-showcase" aria-label="核心场景图解">
-        <div class="v-tile main" data-arch-jump="3" title="点击定位至系统架构 N3 矢量网格提取">
+        <div class="v-tile main" data-arch-jump="3" title="点击定位至系统架构 N3 规则与 Text LLM 协同提取">
           <img src="./images/hero-grid-blueprint.jpg" alt="高压输电铁塔与 CAD 工程施工图纸矢量坐标解析" referrerpolicy="no-referrer" />
           <div class="v-label">
-            <small>主路径 · 不调用视觉模型</small>
-            <strong>按图纸坐标直接填 9 张表</strong>
+            <small>主路径 · N3-S/D/F 三层协同</small>
+            <strong>规范大表坐标直取，正文/归类语义填 9 表</strong>
           </div>
         </div>
-        <div class="v-tile" data-arch-jump="5" title="点击定位到缺数再看详图这一段">
+        <div class="v-tile" data-arch-jump="5" title="点击定位到对账归因与缺数再看详图这一段">
           <img src="./images/visual-crop-detail.jpg" alt="四腿基础详图局部精裁复核" referrerpolicy="no-referrer" />
           <div class="v-label">
-            <small>缺数时才看详图</small>
-            <strong>只补空着的格子</strong>
+            <small>N4-D 归因诊断 · 缺数看详图</small>
+            <strong>解释差异原因，详图只补空格</strong>
           </div>
         </div>
-        <div class="v-tile" data-arch-jump="7" title="点击定位至 N9 双轨交付">
+        <div class="v-tile" data-arch-jump="7" title="点击定位至 N7/N9 人工确认与双轨交付">
           <img src="./images/dual-excel-delivery.jpg" alt="标准 13-Sheet 与审计核查双轨 Excel 交付" referrerpolicy="no-referrer" />
           <div class="v-label">
-            <small>人工确认之后</small>
-            <strong>导出标准版和复核版</strong>
+            <small>表内 AI 精修 + 双重硬门禁</small>
+            <strong>人审后导出标准版和复核版</strong>
           </div>
         </div>
       </div>
@@ -969,17 +1104,17 @@
         <div class="sec-num">PART 01 · System Architecture</div>
         <h2>系统架构图</h2>
         <p>
-          图纸识别与提资按 <strong>Agent = Model + Harness</strong> 来组织。<span class="f-model">Model</span> 是视觉模型，只在三处提建议：认表头、读扫描件、看详图局部，不能直接改表。<span class="f-harness">Harness</span> 是规则主干：盘点图纸、按坐标填 9 张表、八项对账，导出前停下来等人确认，通过后才写出两个 Excel。人负责发起和最终确认；底稿只有一份，只有一个入口能写入。
+          图纸识别与提资按 <strong>Agent = Model + Harness</strong> 组织。<span class="f-model">Model</span> 为 <strong>Text LLM + VLM 双引擎</strong>：Text LLM 负责 N1-L 全貌语义地图、N3-S/N3-F 三层分级语义填表与物资归类、N4-D 异常归因及表内 AI 对话规则精修；VLM 仅在认表头、读扫描件、看详图局部三处介入，<strong>均不能静默改表</strong>。<span class="f-harness">Harness</span> 为规则与校验主干：坐标直取规范大表、引文锚定与物理值域守卫、八项对账与双重门禁，人审通过后写出两个 Excel；22 个工具里仅 1 个能改底稿。
         </p>
       </div>
       <div class="sec-intro-points">
         <div class="intro-mini">
           <strong>先看从左到右的主流程</strong>
-          盘点图纸、认表头、填表、对账、等人审、再导出。只有对账发现基础或塔重还空着、并且有详图时，才向下再看一眼图纸，然后回到对账。
+          盘点建档并生成语义地图 → 认表头 → 规范表坐标直取 + 正文/归类语义协同填 9 表 → 八项对账与专家归因 → 缺数看详图 → 人审与表内右侧滑出 AI 抽屉精修 → 门禁放行双轨导出。
         </div>
         <div class="intro-mini">
           <strong>要点默认不挡图</strong>
-          「关键点气泡」默认关闭。打开后，演示到哪一步，旁边就弹出这一步在干什么。
+          「关键点气泡」与「模型调用标记」均默认关闭。开启后可直观区分 Text LLM 语义节点与 VLM 视觉三通道，并在节点旁弹出讲解要点。
         </div>
       </div>
     </section>
@@ -1023,7 +1158,7 @@
       <div class="canvas-scroll">
         <div class="canvas-wrap">
           <!-- PURE SVG: ZERO HTML TAGS INSIDE SVG -->
-          <svg id="archSvg" class="diag-svg" viewBox="0 0 1360 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图纸识别与提资系统架构图">
+          <svg id="archSvg" class="diag-svg" viewBox="0 0 1445 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图纸识别与提资系统架构图">
             <defs>
               <marker id="mk-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0F766E" /></marker>
               <marker id="mk-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#EA580C" /></marker>
@@ -1038,9 +1173,11 @@
             <rect x="20" y="16" width="1320" height="102" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.4" />
             <rect x="20" y="16" width="112" height="102" rx="14" fill="#EFF6FF" />
             <rect x="118" y="16" width="14" height="102" fill="#EFF6FF" />
-            <g transform="translate(64, 40)" color="#1D4ED8"><svg width="24" height="24"><use href="#ic-workspace" /></svg></g>
-            <text x="76" y="82" font-size="12" font-weight="700" text-anchor="middle" fill="#1E40AF">交互与决策</text>
-            <text x="76" y="99" font-size="10" text-anchor="middle" fill="#3B82F6">双栏工作台</text>
+            <rect x="30" y="21" width="92" height="17" rx="8.5" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1" />
+            <text x="76" y="33" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1E40AF">UI · 人机交互</text>
+            <g transform="translate(64, 42)" color="#1D4ED8"><svg width="24" height="24"><use href="#ic-workspace" /></svg></g>
+            <text x="76" y="84" font-size="12" font-weight="700" text-anchor="middle" fill="#1E40AF">交互与决策</text>
+            <text x="76" y="101" font-size="10" text-anchor="middle" fill="#3B82F6">双栏工作台</text>
 
             <g class="d-node" data-nid="ui-start">
               <rect class="n-pulse" x="148" y="28" width="336" height="78" rx="11" stroke="#2563EB" />
@@ -1049,7 +1186,7 @@
               <g transform="translate(171, 52)" color="#1D4ED8"><svg width="24" height="24"><use href="#ic-workspace" /></svg></g>
               <text x="214" y="59" font-size="13" font-weight="700" fill="#0B1324">中间栏发送「开始提资」</text>
               <text x="214" y="77" font-size="11" fill="#475569">对话里能看到做到哪一步</text>
-              <text x="214" y="93" font-size="10" fill="#2563EB">旧的手动运行不走这张图</text>
+              <text x="214" y="93" font-size="10" fill="#2563EB">统一由「开始提资」发起，进度自动保存</text>
             </g>
 
             <g class="d-node" data-nid="ui-review">
@@ -1057,9 +1194,9 @@
               <rect class="n-box" x="858" y="32" width="264" height="70" rx="9" fill="#F8FBFF" stroke="#93C5FD" stroke-width="1.3" />
               <rect x="870" y="45" width="38" height="38" rx="9" fill="#DBEAFE" />
               <g transform="translate(877, 52)" color="#1D4ED8"><svg width="24" height="24"><use href="#ic-human" /></svg></g>
-              <text x="920" y="59" font-size="13" font-weight="700" fill="#0B1324">对话里改，右侧对照原图</text>
-              <text x="920" y="77" font-size="11" fill="#475569">冲突要处理，看图补的数要确认</text>
-              <text x="920" y="93" font-size="10" fill="#2563EB">审完继续；进度会保存</text>
+              <text x="920" y="59" font-size="13" font-weight="700" fill="#0B1324">审单对图 + 右侧 AI 抽屉</text>
+              <text x="920" y="77" font-size="11" fill="#475569">看诊断卡 · 按规则原地 Diff 精修</text>
+              <text x="920" y="93" font-size="10" fill="#2563EB">整批可撤销；审完续跑</text>
             </g>
 
             <g class="d-node" data-nid="ui-deliver">
@@ -1069,26 +1206,28 @@
               <g transform="translate(1161, 52)" color="#0F766E"><svg width="24" height="24"><use href="#wf-14" /></svg></g>
               <text x="1198" y="60" font-size="12.5" font-weight="700" fill="#065F46">双轨交付下载</text>
               <text x="1198" y="78" font-size="10.5" fill="#047857">标准版 + 复核版</text>
-              <text x="1198" y="93" font-size="10" fill="#0F766E">衔接下游造价评审</text>
+              <text x="1198" y="93" font-size="10" fill="#0F766E">中文+日期命名下载</text>
             </g>
 
             <rect x="506" y="44" width="328" height="46" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-dasharray="4 3" />
-            <text x="670" y="64" font-size="11.5" font-weight="600" text-anchor="middle" fill="#334155">从左到右是主流程，虚线处视觉模型只能提建议</text>
-            <text x="670" y="81" font-size="10.5" text-anchor="middle" fill="#64748B">提资记录和物资评审分开存放</text>
+            <text x="670" y="64" font-size="11.5" font-weight="600" text-anchor="middle" fill="#334155">Text LLM + VLM 双引擎协同，绝不静默改表</text>
+            <text x="670" y="81" font-size="10.5" text-anchor="middle" fill="#64748B">提资会话独立存放 · 支持 Ctrl+K 表内 AI 规则精修</text>
 
             <!-- TIER 2: HARNESS L3 BACKBONE -->
             <rect x="20" y="142" width="1320" height="286" rx="14" fill="url(#g-backbone)" stroke="#99F6E4" stroke-width="1.5" />
             <rect x="20" y="142" width="112" height="286" rx="14" fill="#CCFBF1" fill-opacity="0.52" />
             <rect x="118" y="142" width="14" height="286" fill="#CCFBF1" fill-opacity="0.52" />
+            <rect x="26" y="206" width="100" height="20" rx="10" fill="#0F766E" />
+            <text x="76" y="219.5" font-size="10" font-weight="700" text-anchor="middle" fill="#FFFFFF">Harness · 主干</text>
             <g transform="translate(64, 242)" color="#0F766E"><svg width="24" height="24"><use href="#ic-harness" /></svg></g>
             <text x="76" y="284" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0F766E">自动步骤</text>
             <text x="76" y="302" font-size="10.5" text-anchor="middle" fill="#0F766E">从左做到右</text>
-            <text x="76" y="320" font-size="9.5" text-anchor="middle" fill="#0D9488">不靠人点每一步</text>
+            <text x="76" y="320" font-size="9.5" text-anchor="middle" fill="#0D9488">可无模型降级</text>
 
-            <text x="152" y="166" font-size="10.5" font-weight="600" fill="#0F766E">① 认清图纸和表头</text>
-            <text x="458" y="166" font-size="10.5" font-weight="600" fill="#0F766E">② 先把 9 张表填上</text>
-            <text x="752" y="166" font-size="10.5" font-weight="600" fill="#C2410C">③ 对账，缺了再看图</text>
-            <text x="954" y="166" font-size="10.5" font-weight="600" fill="#1D4ED8">④ 人审过后导出</text>
+            <text x="152" y="166" font-size="10.5" font-weight="600" fill="#0F766E">① 建档地图与认表头</text>
+            <text x="458" y="166" font-size="10.5" font-weight="600" fill="#0F766E">② 三层协同填 9 张表</text>
+            <text x="752" y="166" font-size="10.5" font-weight="600" fill="#C2410C">③ 对账归因与补图</text>
+            <text x="954" y="166" font-size="10.5" font-weight="600" fill="#1D4ED8">④ 人审精修后导出</text>
 
             <rect x="612" y="314" width="332" height="98" rx="11" fill="#FFFFFF" fill-opacity="0.88" stroke="#FDBA74" stroke-width="1.2" stroke-dasharray="5 3" />
             <text x="626" y="332" font-size="10" font-weight="600" fill="#C2410C">缺数才再看图：最多 2 轮，一轮 12 处，总共不超过 24 张图</text>
@@ -1099,10 +1238,10 @@
               <rect class="n-box" x="152" y="178" width="136" height="96" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" />
               <rect x="164" y="190" width="32" height="32" rx="8" fill="#CCFBF1" />
               <g transform="translate(168, 194)" color="#0F766E"><svg width="24" height="24"><use href="#wf-03" /></svg></g>
-              <text x="204" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">N1</text>
-              <text x="204" y="220" font-size="10" fill="#64748B">确定性</text>
-              <text x="164" y="242" font-size="13" font-weight="700" fill="#0B1324">建档体检</text>
-              <text x="164" y="260" font-size="10.5" fill="#475569">分清扫描件和详图</text>
+              <text x="204" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">N1+L</text>
+              <text x="204" y="220" font-size="10" fill="#0D9488">建档+地图</text>
+              <text x="164" y="242" font-size="13" font-weight="700" fill="#0B1324">建档与语义地图</text>
+              <text x="164" y="260" font-size="10.5" fill="#475569">分册角色/多段π接</text>
             </g>
 
             <g class="d-node" data-nid="n2">
@@ -1111,9 +1250,9 @@
               <rect x="320" y="190" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(324, 194)" color="#C2410C"><svg width="24" height="24"><use href="#wf-04" /></svg></g>
               <text x="360" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">N2</text>
-              <text x="360" y="220" font-size="10" fill="#EA580C">可触发 ①</text>
+              <text x="360" y="220" font-size="10" fill="#EA580C">VLM 通道 ①</text>
               <text x="320" y="242" font-size="13" font-weight="700" fill="#0B1324">认表头、记详图页</text>
-              <text x="320" y="260" font-size="10.5" fill="#475569">对不上才看图</text>
+              <text x="320" y="260" font-size="10.5" fill="#475569">对不上才看图(≤4)</text>
             </g>
 
             <g class="d-node" data-nid="n3">
@@ -1122,9 +1261,9 @@
               <rect x="476" y="190" width="32" height="32" rx="8" fill="#A7F3D0" />
               <g transform="translate(480, 194)" color="#065F46"><svg width="24" height="24"><use href="#wf-05" /></svg></g>
               <text x="516" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#065F46">N3 · 主力</text>
-              <text x="516" y="220" font-size="10" fill="#059669">不调用模型</text>
-              <text x="476" y="242" font-size="13" font-weight="700" fill="#064E3B">九表矢量提取</text>
-              <text x="476" y="260" font-size="10.5" fill="#047857">按坐标填写，可复查</text>
+              <text x="516" y="220" font-size="10" fill="#059669">S/D/F 协同</text>
+              <text x="476" y="242" font-size="13" font-weight="700" fill="#064E3B">九表协同提取</text>
+              <text x="476" y="260" font-size="10.5" fill="#047857">坐标直取+Text LLM</text>
             </g>
 
             <g class="d-node" data-nid="n3v">
@@ -1133,9 +1272,9 @@
               <rect x="634" y="190" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(638, 194)" color="#C2410C"><svg width="24" height="24"><use href="#wf-06" /></svg></g>
               <text x="674" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">N3-V</text>
-              <text x="674" y="220" font-size="10" fill="#EA580C">可触发 ②</text>
+              <text x="674" y="220" font-size="10" fill="#EA580C">VLM 通道 ②</text>
               <text x="634" y="242" font-size="13" font-weight="700" fill="#0B1324">扫描表补读</text>
-              <text x="634" y="260" font-size="10.5" fill="#475569">串行 · 无扫描跳过</text>
+              <text x="634" y="260" font-size="10.5" fill="#475569">非空保护 · 值域守卫</text>
             </g>
 
             <g class="d-node" data-nid="n4">
@@ -1143,10 +1282,10 @@
               <rect class="n-box" x="778" y="178" width="158" height="96" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8" />
               <rect x="790" y="190" width="32" height="32" rx="8" fill="#CCFBF1" />
               <g transform="translate(794, 194)" color="#0F766E"><svg width="24" height="24"><use href="#wf-07" /></svg></g>
-              <text x="830" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">N4 · 裁判</text>
-              <text x="830" y="220" font-size="10" fill="#64748B">八项对账</text>
-              <text x="790" y="242" font-size="13" font-weight="700" fill="#0B1324">表和表对一下</text>
-              <text x="790" y="260" font-size="10.5" fill="#475569">空着再看图，打架留给人</text>
+              <text x="830" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">N4+N4-D</text>
+              <text x="830" y="220" font-size="10" fill="#0D9488">对账+归因</text>
+              <text x="790" y="242" font-size="13" font-weight="700" fill="#0B1324">八项对账与诊断</text>
+              <text x="790" y="260" font-size="10.5" fill="#475569">收敛升*_verified</text>
             </g>
 
             <g class="d-node" data-nid="n7">
@@ -1155,9 +1294,9 @@
               <rect x="968" y="190" width="30" height="30" rx="8" fill="#DBEAFE" />
               <g transform="translate(971, 193)" color="#1D4ED8"><svg width="24" height="24"><use href="#wf-10" /></svg></g>
               <text x="1004" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">N7</text>
-              <text x="1004" y="219" font-size="9.5" fill="#2563EB">挂起</text>
-              <text x="968" y="242" font-size="12.5" font-weight="700" fill="#1E3A8A">审核闸门</text>
-              <text x="968" y="260" font-size="10" fill="#3B82F6">冲突、待确认、提示</text>
+              <text x="1004" y="219" font-size="9.5" fill="#2563EB">挂起精修</text>
+              <text x="968" y="242" font-size="12.5" font-weight="700" fill="#1E3A8A">审核与AI精修</text>
+              <text x="968" y="260" font-size="10" fill="#3B82F6">原地Diff · 批撤销</text>
             </g>
 
             <g class="d-node" data-nid="n8">
@@ -1167,8 +1306,8 @@
               <g transform="translate(1101, 193)" color="#1D4ED8"><svg width="24" height="24"><use href="#wf-12" /></svg></g>
               <text x="1134" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">N8</text>
               <text x="1134" y="219" font-size="9.5" fill="#2563EB">改完再查</text>
-              <text x="1098" y="242" font-size="12.5" font-weight="700" fill="#0B1324">4 腿重算</text>
-              <text x="1098" y="260" font-size="10" fill="#475569">没过就退回审核</text>
+              <text x="1098" y="242" font-size="12.5" font-weight="700" fill="#0B1324">4腿重算+门禁</text>
+              <text x="1098" y="260" font-size="10" fill="#475569">P0/P1未过回N7</text>
             </g>
 
             <g class="d-node" data-nid="n9">
@@ -1179,7 +1318,7 @@
               <text x="1260" y="206" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#065F46">N9</text>
               <text x="1260" y="219" font-size="9.5" fill="#059669">双轨交付</text>
               <text x="1224" y="242" font-size="12.5" font-weight="700" fill="#064E3B">导出两个 Excel</text>
-              <text x="1224" y="260" font-size="10" fill="#047857">确认后才记住经验</text>
+              <text x="1224" y="260" font-size="10" fill="#047857">确认沉淀4类记忆</text>
             </g>
 
             <g class="d-node" data-nid="n5">
@@ -1198,28 +1337,30 @@
               <rect x="795" y="354" width="30" height="30" rx="7" fill="#FFEDD5" />
               <g transform="translate(798, 357)" color="#C2410C"><svg width="24" height="24"><use href="#wf-09" /></svg></g>
               <text x="832" y="366" font-size="11.5" font-weight="700" fill="#9A3412">N6 · 看局部图</text>
-              <text x="832" y="382" font-size="10" fill="#C2410C">几处可以一起看</text>
+              <text x="832" y="382" font-size="10" fill="#C2410C">VLM ③ · 物理守卫</text>
               <text x="832" y="395" font-size="9.5" fill="#7C2D12">只填空格，再对一次账</text>
             </g>
 
-            <!-- TIER 3: MODEL 3 ALIGNED CHANNELS -->
+            <!-- TIER 3: MODEL DUAL-ENGINE CHANNELS -->
             <rect x="20" y="452" width="1320" height="130" rx="14" fill="url(#g-model)" stroke="#FDBA74" stroke-width="1.5" stroke-dasharray="6 4" />
             <rect x="20" y="452" width="112" height="130" rx="14" fill="#FFEDD5" fill-opacity="0.72" />
             <rect x="118" y="452" width="14" height="130" fill="#FFEDD5" fill-opacity="0.72" />
+            <rect x="26" y="459" width="100" height="20" rx="10" fill="#C2410C" />
+            <text x="76" y="472.5" font-size="10" font-weight="700" text-anchor="middle" fill="#FFFFFF">Model · 双引擎</text>
             <g transform="translate(64, 486)" color="#C2410C"><svg width="24" height="24"><use href="#ic-model" /></svg></g>
-            <text x="76" y="528" font-size="12.5" font-weight="700" text-anchor="middle" fill="#9A3412">视觉模型</text>
-            <text x="76" y="546" font-size="10" text-anchor="middle" fill="#C2410C">只在 3 处提建议</text>
-            <text x="76" y="562" font-size="9.5" text-anchor="middle" fill="#EA580C">不能直接改表</text>
+            <text x="76" y="528" font-size="12" font-weight="700" text-anchor="middle" fill="#9A3412">Text + VLM</text>
+            <text x="76" y="546" font-size="10" text-anchor="middle" fill="#C2410C">分级语义 + 视觉</text>
+            <text x="76" y="562" font-size="9.5" text-anchor="middle" fill="#EA580C">绝不静默改表</text>
 
             <g class="d-node" data-nid="m1">
               <rect class="n-pulse" x="246" y="466" width="260" height="102" rx="11" stroke="#EA580C" />
               <rect class="n-box" x="250" y="470" width="252" height="94" rx="9" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.5" />
               <rect x="262" y="482" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(266, 486)" color="#C2410C"><svg width="24" height="24"><use href="#ic-model" /></svg></g>
-              <text x="304" y="497" font-size="12" font-weight="700" fill="#9A3412">通道 ① · 看图认表头</text>
+              <text x="304" y="497" font-size="12" font-weight="700" fill="#9A3412">VLM ① · 看图认表头</text>
               <text x="304" y="513" font-size="10" fill="#EA580C">表头对不上才用 · 最多 4 处</text>
               <text x="262" y="536" font-size="10.5" fill="#334155">叫法对不上才看图认列，最多试 2 次</text>
-              <text x="262" y="553" font-size="10.5" font-weight="600" fill="#C2410C">用前 5 行数据检查认对没有</text>
+              <text x="262" y="553" font-size="10.5" font-weight="600" fill="#C2410C">用前 5 行物理值域检查认对没有</text>
             </g>
 
             <g class="d-node" data-nid="m2">
@@ -1227,10 +1368,10 @@
               <rect class="n-box" x="526" y="470" width="236" height="94" rx="9" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.5" />
               <rect x="538" y="482" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(542, 486)" color="#C2410C"><svg width="24" height="24"><use href="#wf-06" /></svg></g>
-              <text x="580" y="497" font-size="12" font-weight="700" fill="#9A3412">通道 ② · 读扫描件</text>
+              <text x="580" y="497" font-size="12" font-weight="700" fill="#9A3412">VLM ② · 读扫描件</text>
               <text x="580" y="513" font-size="10" fill="#EA580C">最多 6 张图，每份不超过 2 页</text>
-              <text x="538" y="536" font-size="10.5" fill="#334155">只有扫出来、没有文字层的页才看</text>
-              <text x="538" y="553" font-size="10.5" font-weight="600" fill="#C2410C">认出的数必须等人确认</text>
+              <text x="538" y="536" font-size="10.5" fill="#334155">仅无文字层扫描页；非空+值域守卫</text>
+              <text x="538" y="553" font-size="10.5" font-weight="600" fill="#C2410C">结果标 vlm_pending 必须人确认</text>
             </g>
 
             <g class="d-node" data-nid="m3">
@@ -1238,35 +1379,37 @@
               <rect class="n-box" x="782" y="470" width="284" height="94" rx="9" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.5" />
               <rect x="794" y="482" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(798, 486)" color="#C2410C"><svg width="24" height="24"><use href="#wf-09" /></svg></g>
-              <text x="836" y="497" font-size="12" font-weight="700" fill="#9A3412">通道 ③ · 看详图局部</text>
-              <text x="836" y="513" font-size="10" fill="#EA580C">基础或塔重还空着才看</text>
-              <text x="794" y="536" font-size="10.5" fill="#334155">图被切掉时，放大一圈再看一次</text>
+              <text x="836" y="497" font-size="12" font-weight="700" fill="#9A3412">VLM ③ · 看详图局部</text>
+              <text x="836" y="513" font-size="10" fill="#EA580C">基础或塔重还空着才看 · 240 DPI</text>
+              <text x="794" y="536" font-size="10.5" fill="#334155">截断外扩+20%重裁；物理值域守卫</text>
               <text x="794" y="553" font-size="10.5" font-weight="600" fill="#C2410C">不收含糊数字，只填空着的格</text>
             </g>
 
-            <rect x="1084" y="470" width="240" height="94" rx="9" fill="#FFFFFF" fill-opacity="0.78" stroke="#FED7AA" stroke-width="1.2" />
-            <text x="1098" y="494" font-size="11.5" font-weight="700" fill="#9A3412">这些事不交给视觉模型</text>
-            <text x="1098" y="515" font-size="10.5" fill="#475569">• 按坐标填表、单位换算</text>
-            <text x="1098" y="533" font-size="10.5" fill="#475569">• 安排补图、判断数字打架</text>
-            <text x="1098" y="551" font-size="10.5" fill="#475569">• 重算基础、覆盖人已确认的格</text>
+            <rect x="1084" y="470" width="240" height="94" rx="9" fill="#FFFFFF" fill-opacity="0.88" stroke="#FB923C" stroke-width="1.2" />
+            <text x="1098" y="493" font-size="11.5" font-weight="700" fill="#9A3412">Text LLM 语义与对话引擎</text>
+            <text x="1098" y="513" font-size="10" fill="#334155">• N1-L 地图 · N3-S 正文/物资归类</text>
+            <text x="1098" y="530" font-size="10" fill="#334155">• N3-F 异形页 · N4-D 归因 · 对话改表</text>
+            <text x="1098" y="548" font-size="10" font-weight="600" fill="#C2410C">禁区：抄规范大表/算换算/静默落表</text>
 
             <!-- TIER 4: FOUNDATION BUS -->
             <rect x="20" y="604" width="1320" height="136" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4" />
             <rect x="20" y="604" width="112" height="136" rx="14" fill="#E2E8F0" fill-opacity="0.7" />
             <rect x="118" y="604" width="14" height="136" fill="#E2E8F0" fill-opacity="0.7" />
+            <rect x="26" y="613" width="100" height="20" rx="10" fill="#334155" />
+            <text x="76" y="626.5" font-size="10" font-weight="700" text-anchor="middle" fill="#FFFFFF">Harness · 底座</text>
             <g transform="translate(64, 642)" color="#334155"><svg width="24" height="24"><use href="#ic-store" /></svg></g>
             <text x="76" y="684" font-size="12" font-weight="700" text-anchor="middle" fill="#0F172A">底层保障</text>
-            <text x="76" y="701" font-size="10" text-anchor="middle" fill="#475569">限流、工具、底稿、把关</text>
+            <text x="76" y="701" font-size="10" text-anchor="middle" fill="#475569">网关、工具、底稿、把关</text>
 
             <g class="d-node" data-nid="l1">
               <rect class="n-pulse" x="148" y="618" width="228" height="108" rx="10" stroke="#0F766E" />
               <rect class="n-box" x="152" y="622" width="220" height="100" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
               <rect x="164" y="633" width="28" height="28" rx="7" fill="#CCFBF1" />
               <g transform="translate(166, 635)" color="#0F766E"><svg width="24" height="24"><use href="#ic-shield" /></svg></g>
-              <text x="200" y="646" font-size="12" font-weight="700" fill="#0B1324">调用模型前先设限</text>
-              <text x="200" y="660" font-size="9.5" fill="#0F766E">敏感内容会处理</text>
-              <text x="164" y="683" font-size="10.5" fill="#475569">一次最多 3 张图，边长有上限</text>
-              <text x="164" y="701" font-size="10" fill="#64748B">同时最多 4 路；大结果存文件</text>
+              <text x="200" y="646" font-size="12" font-weight="700" fill="#0B1324">LlmGateway 设限缓存</text>
+              <text x="200" y="660" font-size="9.5" fill="#0F766E">双向脱敏 · SHA-256 缓存</text>
+              <text x="164" y="683" font-size="10.5" fill="#475569">Text≤40次 · VLM≤24图(3图/次)</text>
+              <text x="164" y="701" font-size="10" fill="#64748B">并发≤4 · 14 份版本化提示词</text>
             </g>
 
             <g class="d-node" data-nid="l2">
@@ -1274,10 +1417,10 @@
               <rect class="n-box" x="390" y="622" width="220" height="100" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
               <rect x="402" y="633" width="28" height="28" rx="7" fill="#CCFBF1" />
               <g transform="translate(404, 635)" color="#0F766E"><svg width="24" height="24"><use href="#ic-tools" /></svg></g>
-              <text x="438" y="646" font-size="12" font-weight="700" fill="#0B1324">内部工具</text>
-              <text x="438" y="660" font-size="9.5" fill="#0F766E">一共 13 个</text>
-              <text x="402" y="683" font-size="10.5" fill="#475569">各干一件明确的事</text>
-              <text x="402" y="701" font-size="10" font-weight="600" fill="#0F766E">只有 1 个能改底稿</text>
+              <text x="438" y="646" font-size="12" font-weight="700" fill="#0B1324">强契约工具层</text>
+              <text x="438" y="660" font-size="9.5" fill="#0F766E">一共 22 个注册工具</text>
+              <text x="402" y="683" font-size="10.5" fill="#475569">13基础/VLM + 7语义 + 2改表</text>
+              <text x="402" y="701" font-size="10" font-weight="600" fill="#0F766E">仅 workbook_store_patch 可写</text>
             </g>
 
             <g class="d-node" data-nid="l4">
@@ -1285,10 +1428,10 @@
               <rect class="n-box" x="628" y="622" width="230" height="100" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4" />
               <rect x="640" y="633" width="28" height="28" rx="7" fill="#E2E8F0" />
               <g transform="translate(642, 635)" color="#334155"><svg width="24" height="24"><use href="#ic-store" /></svg></g>
-              <text x="676" y="646" font-size="12" font-weight="700" fill="#0B1324">底稿和进度</text>
-              <text x="676" y="660" font-size="9.5" fill="#334155">9 张表存在一份底稿里</text>
-              <text x="640" y="683" font-size="10.5" fill="#475569">关掉后可以从停下的地方继续</text>
-              <text x="640" y="701" font-size="10" fill="#C2410C">人确认过的格子不会被悄悄改掉</text>
+              <text x="676" y="646" font-size="12" font-weight="700" fill="#0B1324">底稿、断点与批撤销</text>
+              <text x="676" y="660" font-size="9.5" fill="#334155">9 表底稿 + batch_id 回滚</text>
+              <text x="640" y="683" font-size="10.5" fill="#475569">断点续跑 · 4 类企业长期记忆</text>
+              <text x="640" y="701" font-size="10" fill="#C2410C">人工与已批AI格严禁自动覆盖</text>
             </g>
 
             <g class="d-node" data-nid="l5">
@@ -1296,10 +1439,10 @@
               <rect class="n-box" x="876" y="622" width="214" height="100" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
               <rect x="888" y="633" width="28" height="28" rx="7" fill="#E0F2FE" />
               <g transform="translate(890, 635)" color="#0284C7"><svg width="24" height="24"><use href="#ic-telemetry" /></svg></g>
-              <text x="924" y="646" font-size="12" font-weight="700" fill="#0B1324">过程可回看</text>
-              <text x="924" y="660" font-size="9.5" fill="#0284C7">每一步都有记录</text>
-              <text x="888" y="683" font-size="10.5" font-weight="600" fill="#059669">样例工程核对满分</text>
-              <text x="888" y="701" font-size="10" fill="#64748B">9 份图纸、214 基塔、约 16.8 秒</text>
+              <text x="924" y="646" font-size="12" font-weight="700" fill="#0B1324">过程可回看与实测</text>
+              <text x="924" y="660" font-size="9.5" fill="#0284C7">26 项回归测试全通过</text>
+              <text x="888" y="683" font-size="10.5" font-weight="600" fill="#059669">样例满分 · 9 册 214 基塔</text>
+              <text x="888" y="701" font-size="10" fill="#64748B">热缓存 15.7s · 冷启动 85.1s</text>
             </g>
 
             <g class="d-node" data-nid="l6">
@@ -1307,10 +1450,10 @@
               <rect class="n-box" x="1108" y="622" width="216" height="100" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
               <rect x="1120" y="633" width="28" height="28" rx="7" fill="#CCFBF1" />
               <g transform="translate(1122, 635)" color="#0F766E"><svg width="24" height="24"><use href="#ic-guard" /></svg></g>
-              <text x="1156" y="646" font-size="12" font-weight="700" fill="#0B1324">对账和放行</text>
-              <text x="1156" y="660" font-size="9.5" fill="#0F766E">八项核对 + 导出前检查</text>
-              <text x="1120" y="683" font-size="10.5" fill="#475569">冲突要清掉，待确认要点头</text>
-              <text x="1120" y="701" font-size="10" fill="#1D4ED8">可从保存点重来；基础改了重算四条腿</text>
+              <text x="1156" y="646" font-size="12" font-weight="700" fill="#0B1324">对账、锚定与门禁</text>
+              <text x="1156" y="660" font-size="9.5" fill="#0F766E">CHK-01~08 + 引文锚定</text>
+              <text x="1120" y="683" font-size="10.5" fill="#475569">物理值域守卫 · P0/P1硬门禁</text>
+              <text x="1120" y="701" font-size="10" fill="#1D4ED8">拦截未确认 *_pending/*_verified</text>
             </g>
 
             <!-- ZERO-CROSSING CONNECTORS -->
@@ -1338,6 +1481,37 @@
             <path id="ae-bus-l4" class="d-edge" d="M 535 274 L 535 442 L 743 442 L 743 620" fill="none" stroke="#64748B" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#mk-slate)" />
 
             <circle id="archPacket" r="6" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" filter="url(#pktGlow)" opacity="0" pointer-events="none" />
+
+            <!-- AGENT = MODEL + HARNESS LAYER ANNOTATIONS -->
+            <g class="agent-layer-map" pointer-events="none">
+              <!-- Tier 1: UI / Human -->
+              <path d="M 1348 24 L 1356 24 L 1356 110 L 1348 110" fill="none" stroke="#93C5FD" stroke-width="1.6" stroke-linecap="round" />
+              <rect x="1362" y="54" width="68" height="26" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.1" />
+              <text x="1396" y="70.5" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1E40AF">UI / 人工</text>
+
+              <!-- Tier 2: Harness Backbone -->
+              <path d="M 1348 150 L 1356 150 L 1356 420 L 1348 420" fill="none" stroke="#14B8A6" stroke-width="1.8" stroke-linecap="round" />
+              <rect x="1362" y="266" width="44" height="38" rx="7" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.2" />
+              <text x="1384" y="282.5" font-size="9.5" font-weight="800" text-anchor="middle" fill="#0F766E">Harness</text>
+              <text x="1384" y="297" font-size="9" font-weight="600" text-anchor="middle" fill="#0D9488">主干</text>
+
+              <!-- Tier 3: Model -->
+              <path d="M 1348 460 L 1356 460 L 1356 574 L 1348 574" fill="none" stroke="#FB923C" stroke-width="1.8" stroke-linecap="round" />
+              <rect x="1362" y="498" width="44" height="38" rx="7" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2" />
+              <text x="1384" y="514.5" font-size="9.5" font-weight="800" text-anchor="middle" fill="#C2410C">Model</text>
+              <text x="1384" y="529" font-size="9" font-weight="600" text-anchor="middle" fill="#EA580C">模型</text>
+
+              <!-- Tier 4: Harness Foundation -->
+              <path d="M 1348 612 L 1356 612 L 1356 732 L 1348 732" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" />
+              <rect x="1362" y="653" width="44" height="38" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" />
+              <text x="1384" y="669.5" font-size="9.5" font-weight="800" text-anchor="middle" fill="#334155">Harness</text>
+              <text x="1384" y="684" font-size="9" font-weight="600" text-anchor="middle" fill="#475569">底座</text>
+
+              <!-- Outer Agent Bracket (Tier 2 + 3 + 4) -->
+              <path d="M 1410 150 L 1418 150 L 1418 732 L 1410 732" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" />
+              <rect x="1408" y="388" width="28" height="108" rx="8" fill="#0F172A" />
+              <text x="1422" y="442" font-size="10.5" font-weight="700" text-anchor="middle" fill="#FFFFFF" transform="rotate(-90 1422 442)">Agent = Model + Harness</text>
+            </g>
           </svg>
 
           <!-- Architecture Speech Bubble Overlay (Controlled by Toggle Switch, Default OFF) -->
@@ -1361,9 +1535,11 @@
       <div class="stage-foot">
         <div class="legend-row">
           <span class="leg-item"><span class="leg-dot" style="background:#0F766E"></span>程序按规则处理</span>
-          <span class="leg-item"><span class="leg-dash"></span>视觉模型只提建议（3 处）</span>
-          <span class="leg-item"><span class="leg-dot" style="background:#2563EB"></span>人工确认</span>
-          <span class="leg-item"><span class="leg-dot" style="background:#334155"></span>底层：限流、工具、底稿、把关</span>
+          <span class="leg-item"><span class="leg-dash"></span>双引擎大模型（Text LLM 语义/精修 + VLM 视觉 3 通道）</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#2563EB"></span>人工确认与表内精修</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#334155"></span>底层：网关、22 工具、底稿、4 类记忆、门禁</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#0F172A"></span>Agent = Model（Text+VLM）+ Harness（规则主干 + 底座）</span>
+          <span class="leg-item"><span class="leg-model-badge">调用大模型</span>橙色高亮 = 模型介入步骤</span>
         </div>
         <div>提示：开启上方「关键点气泡」即可在演示节点旁弹出气泡说明</div>
       </div>
@@ -1375,17 +1551,17 @@
         <div class="sec-num">PART 02 · 15-Step End-to-End Business Workflow</div>
         <h2>15 步端到端业务流程图</h2>
         <p>
-          发送「开始提资」后，程序按固定顺序自动往下走。先点清每份图纸是文字表、扫描件还是详图，表头能对上就直接用；再按坐标把 9 张业务表写入同一份底稿。接着做八项对账：数字互相打架的留给人，只有基础或塔重还空、并且有详图时，才再看局部图，只填空格并回到对账。对账结束后先停住等人审，改过基础会重算四条腿；冲突清掉、看图补上的数确认过后，才导出标准版和复核版。
+          发送「开始提资」后，程序按固定顺序自动往下走：先建档并由 Text LLM 生成工程全貌语义地图（N1-L），表头能对上就直接用；再由规则引擎与 Text LLM 三层协同填满 9 张业务表（规范大表坐标直取，正文/物资归类/异形页由 LLM 带引文锚定补齐）。接着做八项对账并输出 N4-D 专家归因，收敛通过项自动升级 <code>*_verified</code>；冲突留给人，只有基础或塔重缺口且有详图时才看局部图只填空格。导出前停住等人审，支持在<strong>明细表右侧滑出 AI 修改抽屉</strong>按规则批量精修与整批撤销，通过 P0+P1 双重门禁后导出标准版和复核版。
         </p>
       </div>
       <div class="sec-intro-points">
         <div class="intro-mini">
           <strong>可以对比两条路</strong>
-          「全流程」包含看图补缺。「不调用模型」会跳过看图认表头、读扫描件和再看详图。样例工程大约 16.8 秒跑完。
+          「全流程」包含 Text LLM 语义协同与 VLM 看图补缺；「纯规则快车道」对应离线降级模式（<code>deterministic_only</code>）。样例 9 册 214 基命中缓存约 15.7 秒（冷启动 85.1 秒）。
         </div>
         <div class="intro-mini">
           <strong>没审完不能出正式表</strong>
-          人改完会再查一遍。还有严重冲突，或还有没确认的待审项，就退回审核，不会直接导出。
+          人改完或用表内右侧 AI 抽屉确认批改后会触发四腿重算与复核。还有 P0 冲突，或还有未人工点头的 P1 模型项（含 <code>*_verified</code>），就退回审核，不会直接导出。
         </div>
       </div>
     </section>
@@ -1405,8 +1581,8 @@
 
         <div class="tool-group">
           <div class="seg-group" role="tablist" aria-label="流程路径切换">
-            <button class="seg-btn active" data-wf-mode="full" type="button">全流程（15 步，含再看图）</button>
-            <button class="seg-btn" data-wf-mode="fast" type="button">不调用模型（12 步）</button>
+            <button class="seg-btn active" data-wf-mode="full" type="button">全流程（15 步，双引擎+再看图）</button>
+            <button class="seg-btn" data-wf-mode="fast" type="button">纯规则快车道（12 步）</button>
           </div>
           <select class="speed-sel" id="wfSpeedSel" aria-label="流程播放速度">
             <option value="4200">慢速讲解 (4.2s)</option>
@@ -1422,7 +1598,7 @@
           <div class="rail-title" id="wfTitle">点击任意步骤卡片或启动「自动演示 15 步」，跟随光点走完全链路</div>
           <div class="rail-sub" id="wfSub">四泳道职责清晰，默认仅高亮节点与状态栏说明；开启「关键点气泡」可在节点旁弹出要点卡。</div>
         </div>
-        <div class="mono" id="wfGuardMeta" style="color:var(--ink-muted)">模型仅在 04 / 06 / 09 受控介入</div>
+        <div class="mono" id="wfGuardMeta" style="color:var(--ink-muted)">Text LLM(03/05/07/11) + VLM(04/06/09) 受控介入</div>
       </div>
 
       <div class="canvas-scroll">
@@ -1456,8 +1632,8 @@
             <rect x="16" y="364" width="102" height="132" rx="13" fill="#FFEDD5" fill-opacity="0.7" />
             <rect x="106" y="364" width="12" height="132" fill="#FFEDD5" fill-opacity="0.7" />
             <g transform="translate(55, 396)" color="#C2410C"><svg width="24" height="24"><use href="#ic-model" /></svg></g>
-            <text x="67" y="438" font-size="12" font-weight="700" text-anchor="middle" fill="#9A3412">视觉模型</text>
-            <text x="67" y="456" font-size="10" text-anchor="middle" fill="#EA580C">只提建议</text>
+            <text x="67" y="438" font-size="12" font-weight="700" text-anchor="middle" fill="#9A3412">双引擎模型</text>
+            <text x="67" y="456" font-size="10" text-anchor="middle" fill="#EA580C">Text + VLM</text>
 
             <rect x="16" y="512" width="1328" height="132" rx="13" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3" />
             <rect x="16" y="512" width="102" height="132" rx="13" fill="#E2E8F0" fill-opacity="0.72" />
@@ -1522,10 +1698,10 @@
               <rect class="n-box" x="136" y="188" width="152" height="88" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" />
               <rect x="148" y="199" width="32" height="32" rx="8" fill="#CCFBF1" />
               <g transform="translate(152, 203)" color="#0F766E"><svg width="24" height="24"><use href="#wf-03" /></svg></g>
-              <text x="188" y="214" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">03 · N1</text>
-              <text x="188" y="228" font-size="10" fill="#64748B">不调用模型</text>
-              <text x="148" y="250" font-size="12.5" font-weight="700" fill="#0B1324">点清图纸类型</text>
-              <text x="148" y="266" font-size="10.5" fill="#475569">扫描件还是详图</text>
+              <text x="188" y="214" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">03 · N1+L</text>
+              <text x="188" y="228" font-size="10" fill="#0D9488">建档+地图</text>
+              <text x="148" y="250" font-size="12.5" font-weight="700" fill="#0B1324">建档与语义地图</text>
+              <text x="148" y="266" font-size="10.5" fill="#475569">分清载体与分册角色</text>
             </g>
 
             <g class="d-node" data-step="4">
@@ -1534,7 +1710,7 @@
               <rect x="320" y="199" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(324, 203)" color="#C2410C"><svg width="24" height="24"><use href="#wf-04" /></svg></g>
               <text x="360" y="214" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">04 · N2</text>
-              <text x="360" y="228" font-size="10" fill="#EA580C">可触发 ①</text>
+              <text x="360" y="228" font-size="10" fill="#EA580C">VLM 通道 ①</text>
               <text x="320" y="250" font-size="12.5" font-weight="700" fill="#0B1324">认表头</text>
               <text x="320" y="266" font-size="10.5" fill="#475569">对不上才看图</text>
             </g>
@@ -1543,7 +1719,7 @@
               <rect class="n-box" x="308" y="386" width="152" height="88" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.4" stroke-dasharray="4 3" />
               <rect x="320" y="397" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(324, 401)" color="#C2410C"><svg width="24" height="24"><use href="#ic-model" /></svg></g>
-              <text x="360" y="412" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">通道 ①</text>
+              <text x="360" y="412" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">VLM ①</text>
               <text x="360" y="426" font-size="9.5" fill="#EA580C">预算 ≤4 框</text>
               <text x="320" y="448" font-size="12" font-weight="700" fill="#9A3412">看图认表头</text>
               <text x="320" y="464" font-size="10" fill="#7C2D12">用前 5 行检查</text>
@@ -1555,9 +1731,9 @@
               <rect x="492" y="199" width="32" height="32" rx="8" fill="#A7F3D0" />
               <g transform="translate(496, 203)" color="#065F46"><svg width="24" height="24"><use href="#wf-05" /></svg></g>
               <text x="532" y="214" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#065F46">05 · N3</text>
-              <text x="532" y="228" font-size="10" fill="#059669">不调用模型</text>
-              <text x="492" y="250" font-size="12.5" font-weight="700" fill="#064E3B">九表首轮提取</text>
-              <text x="492" y="266" font-size="10.5" fill="#047857">按坐标填，可复查</text>
+              <text x="532" y="228" font-size="10" fill="#059669">S/D/F 协同</text>
+              <text x="492" y="250" font-size="12.5" font-weight="700" fill="#064E3B">九表协同提取</text>
+              <text x="492" y="266" font-size="10.5" fill="#047857">坐标直取+Text LLM</text>
             </g>
 
             <g class="d-node" data-step="6">
@@ -1566,9 +1742,9 @@
               <rect x="492" y="397" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(496, 401)" color="#C2410C"><svg width="24" height="24"><use href="#wf-06" /></svg></g>
               <text x="532" y="412" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">06 · N3-V</text>
-              <text x="532" y="426" font-size="9.5" fill="#EA580C">模型通道 ②</text>
+              <text x="532" y="426" font-size="9.5" fill="#EA580C">VLM 通道 ②</text>
               <text x="492" y="448" font-size="12.5" font-weight="700" fill="#9A3412">扫描表补读</text>
-              <text x="492" y="464" font-size="10" fill="#7C2D12">只读扫描件，要人确认</text>
+              <text x="492" y="464" font-size="10" fill="#7C2D12">非空保护 · 要人确认</text>
             </g>
 
             <g class="d-node" data-step="7">
@@ -1576,10 +1752,10 @@
               <rect class="n-box" x="652" y="188" width="152" height="88" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8" />
               <rect x="664" y="199" width="32" height="32" rx="8" fill="#CCFBF1" />
               <g transform="translate(668, 203)" color="#0F766E"><svg width="24" height="24"><use href="#wf-07" /></svg></g>
-              <text x="704" y="214" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">07 · N4</text>
-              <text x="704" y="228" font-size="10" fill="#64748B">八项对账</text>
-              <text x="664" y="250" font-size="12.5" font-weight="700" fill="#0B1324">表和表对一下</text>
-              <text x="664" y="266" font-size="10.5" fill="#475569">空着再看，打架留给人</text>
+              <text x="704" y="214" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#0F766E">07 · N4+D</text>
+              <text x="704" y="228" font-size="10" fill="#0D9488">对账+归因</text>
+              <text x="664" y="250" font-size="12.5" font-weight="700" fill="#0B1324">八项对账与诊断</text>
+              <text x="664" y="266" font-size="10.5" fill="#475569">收敛升*_verified</text>
             </g>
 
             <g class="d-node" data-step="8">
@@ -1599,9 +1775,9 @@
               <rect x="836" y="397" width="32" height="32" rx="8" fill="#FFEDD5" />
               <g transform="translate(840, 401)" color="#C2410C"><svg width="24" height="24"><use href="#wf-09" /></svg></g>
               <text x="876" y="412" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#C2410C">09 · N6</text>
-              <text x="876" y="426" font-size="9.5" fill="#EA580C">模型通道 ③</text>
+              <text x="876" y="426" font-size="9.5" fill="#EA580C">VLM 通道 ③</text>
               <text x="836" y="448" font-size="12.5" font-weight="700" fill="#9A3412">看详图局部</text>
-              <text x="836" y="464" font-size="10" fill="#7C2D12">外扩+20% · 只填空</text>
+              <text x="836" y="464" font-size="10" fill="#7C2D12">值域守卫 · 只填空</text>
             </g>
 
             <g class="d-node" data-step="10">
@@ -1612,7 +1788,7 @@
               <text x="1048" y="214" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">10 · N7</text>
               <text x="1048" y="228" font-size="10" fill="#2563EB">先停住</text>
               <text x="1008" y="250" font-size="12.5" font-weight="700" fill="#1E3A8A">导出前等人审</text>
-              <text x="1008" y="266" font-size="10.5" fill="#3B82F6">冲突、待确认、提示</text>
+              <text x="1008" y="266" font-size="10.5" fill="#3B82F6">冲突、待确认、诊断</text>
             </g>
 
             <g class="d-node" data-step="11">
@@ -1621,9 +1797,9 @@
               <rect x="1008" y="49" width="32" height="32" rx="8" fill="#DBEAFE" />
               <g transform="translate(1012, 53)" color="#1D4ED8"><svg width="24" height="24"><use href="#wf-11" /></svg></g>
               <text x="1048" y="64" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#1D4ED8">STEP 11</text>
-              <text x="1048" y="78" font-size="10" fill="#64748B">双栏对图</text>
-              <text x="1008" y="100" font-size="12.5" font-weight="700" fill="#0B1324">审单与红框核对</text>
-              <text x="1008" y="116" font-size="10.5" fill="#475569">处理冲突，确认补上的数</text>
+              <text x="1048" y="78" font-size="10" fill="#64748B">对图+AI抽屉</text>
+              <text x="1008" y="100" font-size="12.5" font-weight="700" fill="#0B1324">审单与AI规则精修</text>
+              <text x="1008" y="116" font-size="10.5" fill="#475569">原地Diff预览 · 批撤销</text>
             </g>
 
             <g class="d-node" data-step="12">
@@ -1642,19 +1818,19 @@
               <rect x="1178" y="274" width="30" height="30" rx="7" fill="#A7F3D0" />
               <g transform="translate(1181, 277)" color="#065F46"><svg width="24" height="24"><use href="#wf-13" /></svg></g>
               <text x="1215" y="287" font-size="10.5" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#065F46">13 · N9</text>
-              <text x="1215" y="301" font-size="9.5" fill="#059669">导出前再查</text>
+              <text x="1215" y="301" font-size="9.5" fill="#059669">P0+P1 门禁</text>
               <text x="1178" y="324" font-size="12" font-weight="700" fill="#064E3B">过了才能出正式表</text>
             </g>
 
             <rect x="136" y="538" width="496" height="80" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
             <text x="154" y="564" font-size="12.5" font-weight="700" fill="#0B1324">底稿只有一份，里面是 9 张业务表</text>
-            <text x="154" y="584" font-size="10.5" fill="#475569">填表、补扫描、看详图、人工改数，都从这一个入口写入，人确认过的格不会被悄悄覆盖</text>
-            <text x="154" y="602" font-size="10" fill="#64748B">每一步留记录；只有人工确认过的内容才记成以后能复用的经验</text>
+            <text x="154" y="584" font-size="10.5" fill="#475569">填表、补扫描、看详图、人工改数与AI批改均受统一守卫，人工与已批AI格严禁自动覆盖</text>
+            <text x="154" y="602" font-size="10" fill="#64748B">每次AI批改分配 batch_id 支持一键整批撤销；仅人工确认内容沉淀为 4 类企业记忆</text>
 
             <rect x="652" y="538" width="496" height="80" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
-            <text x="670" y="564" font-size="12.5" font-weight="700" fill="#0B1324">审核停住后，进度会保存下来</text>
-            <text x="670" y="584" font-size="10.5" fill="#475569">关掉再打开，可以从停下的地方继续，也可以从某个保存点重来</text>
-            <text x="670" y="602" font-size="10" fill="#64748B">谁改了什么、还剩哪些待审，都会留下记录</text>
+            <text x="670" y="564" font-size="12.5" font-weight="700" fill="#0B1324">审核停住后，进度、提案与批次历史都会保存</text>
+            <text x="670" y="584" font-size="10.5" fill="#475569">关掉再打开，可从停下的地方继续、重放保存点，或查看待审提案与 V2 人工修订清单</text>
+            <text x="670" y="602" font-size="10" fill="#64748B">谁改了什么、每格原图坐标、AI 规则批改快照全部落盘可追溯</text>
 
             <g class="d-node" data-step="14">
               <rect class="n-pulse" x="1164" y="530" width="160" height="96" rx="12" stroke="#059669" />
@@ -1662,7 +1838,7 @@
               <rect x="1180" y="545" width="32" height="32" rx="8" fill="#A7F3D0" />
               <g transform="translate(1184, 549)" color="#065F46"><svg width="24" height="24"><use href="#wf-14" /></svg></g>
               <text x="1220" y="560" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#065F46">STEP 14</text>
-              <text x="1220" y="574" font-size="10" fill="#059669">保存到结果目录</text>
+              <text x="1220" y="574" font-size="10" fill="#059669">双轨落盘</text>
               <text x="1180" y="596" font-size="12.5" font-weight="700" fill="#0B1324">写出两个 Excel</text>
               <text x="1180" y="612" font-size="10.5" fill="#475569">标准版 + 复核版</text>
             </g>
@@ -1673,9 +1849,9 @@
               <rect x="1180" y="49" width="32" height="32" rx="8" fill="#A7F3D0" />
               <g transform="translate(1184, 53)" color="#065F46"><svg width="24" height="24"><use href="#wf-15" /></svg></g>
               <text x="1220" y="64" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#065F46">STEP 15</text>
-              <text x="1220" y="78" font-size="10" fill="#059669">闭环交付</text>
-              <text x="1180" y="100" font-size="12.5" font-weight="700" fill="#064E3B">下载两个 Excel</text>
-              <text x="1180" y="116" font-size="10.5" fill="#047857">衔接物资与造价评审</text>
+              <text x="1220" y="78" font-size="10" fill="#059669">交付沉淀</text>
+              <text x="1180" y="100" font-size="12.5" font-weight="700" fill="#064E3B">下载并沉淀记忆</text>
+              <text x="1180" y="116" font-size="10.5" fill="#047857">中文+日期 · 4类记忆</text>
             </g>
 
             <circle id="wfPacket" r="6" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" filter="url(#wfGlow)" opacity="0" pointer-events="none" />
@@ -1703,10 +1879,11 @@
 
       <div class="stage-foot">
         <div class="legend-row">
-          <span class="leg-item"><span class="leg-dot" style="background:#2563EB"></span>人工确认</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#2563EB"></span>人工确认与表内AI精修</span>
           <span class="leg-item"><span class="leg-dot" style="background:#0F766E"></span>程序按规则处理</span>
-          <span class="leg-item"><span class="leg-dash"></span>视觉模型只提建议（第 4、6、9 步）</span>
-          <span class="leg-item"><span class="leg-dot" style="background:#334155"></span>底稿与进度会保存</span>
+          <span class="leg-item"><span class="leg-dash"></span>双引擎模型受控介入（Text LLM：03/05/07/11；VLM：04/06/09）</span>
+          <span class="leg-item"><span class="leg-model-badge">调用大模型</span>橙色高亮 = 模型介入步骤</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#334155"></span>底稿、提案与批次快照会保存</span>
         </div>
         <div>提示：开启上方「关键点气泡」开关可在演示步骤旁显示气泡卡片</div>
       </div>
@@ -1718,24 +1895,24 @@
         <div class="sec-num">PART 03 · Source Code Verification &amp; Reference</div>
         <h2>和代码对过的规则、9 张表、8 条核对</h2>
         <p>
-          这一节给要核对实现的人看：流程怎么连、9 张表分别是什么、8 条对账规则卡什么。口头讲解用上面两张图就够，不必念文件名。
+          这一节给要核对实现的人看：双引擎工具怎么配、对话改表如何守卫、9 张表分别是什么、8 条对账规则卡什么。口头讲解用上面两张图就够，不必念文件名。
         </p>
       </div>
       <div class="sec-intro-points">
         <div class="intro-mini">
-          <strong>和当前程序一致的上限</strong>
-          表头对不上时，最多看 4 处图来认；一轮补图最多 12 处；没审过就退回审核；通过后导出 13 个工作表。
+          <strong>和当前程序一致的上限与实测</strong>
+          Text LLM 默认上限 40 次（带 SHA-256 缓存）；表头认列 ≤4 处；详图补图 ≤2 轮、每轮 ≤12 处、总 ≤24 张；22 个注册工具、14 份提示词、26 项单测全通。
         </div>
         <div class="intro-mini">
           <strong>导出前要同时满足两件事</strong>
-          9 张表的名字以程序清单为准。严重冲突必须清掉，待确认项也要人点过头，才能出标准版。
+          9 张表的名字以 <code>SHEET_ORDER</code> 为准。P0 严重冲突必须清零，所有未人工确认的模型项（含 <code>*_pending</code> 与 <code>*_verified</code>）必须点头确认，才允许出标准版。
         </div>
       </div>
     </section>
 
     <section class="ref-card" aria-label="代码核对与参考标签页">
       <div class="ref-tabs" role="tablist">
-        <button class="ref-tab active" data-ref="audit" type="button">代码算法一致性核对（10项）</button>
+        <button class="ref-tab active" data-ref="audit" type="button">代码算法一致性核对（12项）</button>
         <button class="ref-tab" data-ref="sheets" type="button">9 张业务提资表（源码对齐）</button>
         <button class="ref-tab" data-ref="chk" type="button">8 条对账规则（含允许误差）</button>
         <button class="ref-tab" data-ref="icons" type="button">扁平工程图标集（点击联动）</button>
@@ -1756,26 +1933,38 @@
             <tr>
               <td><strong>L3 图拓扑与编排</strong></td>
               <td class="mono">tizi/harness/graph.py</td>
-              <td><code>N1→N2→N3→N3-V→N4</code>；<code>route_after_n4</code> 判未收敛 &amp; VLM 就绪 &amp; <code>round&lt;2</code> &amp; <code>crops&lt;24</code> 进 <code>N5</code>；<code>N5</code> 用 <code>Send</code> 扇出 <code>N6</code> 回边 <code>N4</code>；<code>N8</code> 未过门禁回退 <code>N7</code>；支持 <code>replay_from_checkpoint()</code> 时间旅行重放。</td>
-              <td class="status-fixed">✓ 已补齐 N8→N7 回边</td>
+              <td><code>N1(+N1-L)→N2→N3(S/D/F)→N3-V→N4(+N4-D)</code>；<code>route_after_n4</code> 判未收敛 &amp; VLM 就绪 &amp; <code>round&lt;2</code> &amp; <code>crops&lt;24</code> 进 <code>N5</code>；<code>N5</code> 用 <code>Send</code> 扇出 <code>N6</code> 回边 <code>N4</code>；<code>N8</code> 未过门禁回退 <code>N7</code>；支持 <code>replay_from_checkpoint()</code> 时间旅行重放。</td>
+              <td class="status-ok">✓ 完全一致</td>
+            </tr>
+            <tr>
+              <td><strong>N1 / N1-L 建档与语义地图</strong></td>
+              <td class="mono">tizi/nodes/n1_ingest.py<br/>tizi/tools/llm_semantic.py</td>
+              <td>先做零 <code>get_drawings()</code> 载体分级（T0~T3）；再调用 <code>llm_build_project_map</code> 生成全册角色、多段 π 接与主从口径语义地图，落盘 <code>02_semantic/project_semantic_map.json</code>，自动补齐漏检分册并在前后端双视角透出。</td>
+              <td class="status-fixed">✓ 已落地双视角透出</td>
             </tr>
             <tr>
               <td><strong>N2 路由与视觉索引</strong></td>
               <td class="mono">tizi/nodes/n2_route_schema.py<br/>tizi/tools/vlm_schema.py</td>
-              <td>同时构建 T3 图框级 <code>visual_index.json</code>；表头路由依次查企业记忆 → 同义词 <code>&gt;=0.85</code>+5行自检 → VLM 学习（<code>max_vlm_schema_crops=4</code>，失败附违规反馈最多重试 2 次）。</td>
-              <td class="status-fixed">✓ 已补齐索引与 ≤4 预算</td>
+              <td>同时构建 T3 图框级 <code>visual_index.json</code>；表头路由依次查企业记忆 → 同义词 <code>&gt;=0.85</code>+5行自检 → VLM 学习（<code>max_vlm_schema_crops=4</code>，最多尝试 2 次：首次 + 自检失败附违规反馈重试 1 次）。</td>
+              <td class="status-ok">✓ 完全一致</td>
+            </tr>
+            <tr>
+              <td><strong>N3 协同填表与引文锚定</strong></td>
+              <td class="mono">tizi/nodes/n3_extract_det.py<br/>tizi/tools/llm_semantic.py<br/>tizi/harness/grounding.py</td>
+              <td><strong>三层分级</strong>：Tier 1 正文（基本信息/勘测土质/交叉跨越）由 Text LLM 直填；Tier 2 规范大表（材料/串型）由 LLM 去重归类、确定性引擎无损搬运；Tier 3 无框线/自检失败异形页走 N3-F 逐页提取（含 2 行滚动上下文 + <code>check_row_alignment</code> 行数校验）。全部走 <code>verify_quote_in_text</code> + <code>locate_quote_bbox</code> 引文锚定，支持 <code>llm_hybrid</code> / <code>llm_full_pages</code> / <code>deterministic_only</code>。</td>
+              <td class="status-fixed">✓ 三层融合已落地</td>
             </tr>
             <tr>
               <td><strong>N3-V 扫描补读</strong></td>
               <td class="mono">tizi/nodes/n3v_extract_vis.py</td>
-              <td>与 N3 串行，仅处理 <code>T0</code>/<code>scan</code>；上限 <code>min(budget_left, 6)</code> 裁图、每份 ≤2 页（220 DPI）；经 <code>calibrate_confidence</code> 压至 <code>&lt;=0.78</code> (<code>vlm_pending</code>)。</td>
-              <td class="status-ok">✓ 完全一致</td>
+              <td>与 N3 串行，仅处理 <code>T0</code>/<code>scan</code>；上限 <code>min(budget_left, 6)</code> 裁图、每份 ≤2 页（220 DPI）；已补齐非空保护、占位词/区间过滤与 <code>verify_physical_range</code> 物理值域守卫，置信度压至 <code>&lt;=0.78</code> (<code>vlm_pending</code>)。</td>
+              <td class="status-fixed">✓ 已补齐守卫与过滤</td>
             </tr>
             <tr>
-              <td><strong>N4 校验与分流</strong></td>
+              <td><strong>N4 对账、收敛与 N4-D 归因</strong></td>
               <td class="mono">tizi/nodes/n4_validate.py<br/>tizi/tools/validator.py</td>
-              <td>运行 <code>CHK-01~08</code>；<code>status=="conflict"</code> 标为 P0 (<code>revisitable=False</code>) 禁送模型；仅 <code>CHK-08</code> 基础缺口（按引用腿数降序）与 <code>CHK-04</code> 塔重/全高缺口且存在对应 <code>doc_role</code> 详图才可重访。</td>
-              <td class="status-ok">✓ 完全一致</td>
+              <td>运行 <code>CHK-01~08</code>（兼容布尔 <code>ok</code> 字段）；<code>status=="conflict"</code> 标为 P0 (<code>revisitable=False</code>) 禁送模型；守恒通过后自动将对应项升级为 <code>llm_verified</code>/<code>vlm_verified</code>（0.88~0.93）；差异项由 <code>llm_diagnose_discrepancies</code> 输出 N4-D 专家归因诊断与建议，并在中右双视角展示。</td>
+              <td class="status-fixed">✓ 已落地收敛与 N4-D</td>
             </tr>
             <tr>
               <td><strong>N5 确定性规划</strong></td>
@@ -1786,32 +1975,32 @@
             <tr>
               <td><strong>N6 局部精裁</strong></td>
               <td class="mono">tizi/nodes/n6_visual_revisit.py<br/>tizi/tools/vlm_reader.py</td>
-              <td>240 DPI 裁切；<code>need_expand_crop=True</code> 时按方向外扩 +20% 重裁 1 次；拦截占位词与区间值（<code>~</code>/<code>-</code>）；<code>UnitConverter</code> 确定性换算；仅填空位（非空跳过）经 <code>workbook_store_patch</code> 写回。</td>
-              <td class="status-ok">✓ 完全一致</td>
+              <td>240 DPI 裁切；<code>need_expand_crop=True</code> 时按方向外扩 +20% 重裁 1 次；拦截占位词与区间值（<code>~</code>/<code>-</code>）+ <code>verify_physical_range</code> 物理值域守卫；<code>UnitConverter</code> 确定性换算；仅填空位（非空跳过）经 <code>workbook_store_patch</code> 写回。</td>
+              <td class="status-fixed">✓ 已补齐物理值域守卫</td>
             </tr>
             <tr>
-              <td><strong>N7 / N8 闸门与重算</strong></td>
+              <td><strong>AI 对话规则改表与重提</strong></td>
+              <td class="mono">tizi/tools/chat_table_edit.py<br/>tizi/api/chat_driver.py<br/>static/tizi/sheet-grid.js</td>
+              <td>表内右侧滑出 AI 修改抽屉（<code>✦ AI修改</code>/<code>Ctrl+K</code>/点表头锁列/4 档范围/宽屏并排推开与同屏原图右浮层自适应）+ <code>/api/tizi/proposal/{apply,discard,revert}</code>；受限声明式 DSL（零 <code>eval</code>，支持 <code>decimals=0</code> 取整与离线 <code>@表名</code> 兜底）→ 抽屉逐项 Diff 定位 + 表格绿虚线原地预览 → 人工勾选写入，支持按 <code>batch_id</code> 一键整批撤销。</td>
+              <td class="status-fixed">✓ 一期全闭环落地</td>
+            </tr>
+            <tr>
+              <td><strong>N7 / N8 闸门与人工格保护</strong></td>
               <td class="mono">tizi/nodes/n7_hitl_gate.py<br/>tizi/nodes/n8_post_hitl.py<br/>tizi/harness/store.py</td>
-              <td>N7 经 <code>interrupt()</code> 存 SQLite；N8 写决策并保护已人工确认格，若改过《基础库》触发 <code>recalc_foundation_links()</code> 4 腿重算；<code>evaluate_export_gate()</code> 拦截 P0 及未确认 P1（除非显式 <code>allow_draft_skip</code>），未通过则回退 N7。</td>
-              <td class="status-fixed">✓ 已修正 P0+P1 双重门禁</td>
+              <td>N7 经 <code>interrupt()</code> 存 SQLite；N8 写决策并由 <code>is_human_protected</code> 保护人工与已批 AI 格（<code>manual</code>/<code>drawing_select</code>/<code>ai_chat_rule</code>/<code>ai_chat_extract</code>/<code>confirm</code>）；改《基础库》触发四腿重算；<code>evaluate_export_gate()</code> 严禁 P0 及全部未确认模型态（<code>vlm/llm_pending</code> 与 <code>vlm/llm_verified</code>）绕过人审，未过回退 N7。</td>
+              <td class="status-fixed">✓ 已覆盖全模型态门禁</td>
             </tr>
             <tr>
-              <td><strong>N9 导出与记忆沉淀</strong></td>
-              <td class="mono">tizi/nodes/n9_export.py</td>
-              <td>导出设计院统一模板双轨包：<code>tizi_standard.xlsx</code>（标准导入版）+ <code>tizi_audit.xlsx</code>（复核溯源版），落在 <code>11_exports/</code> 并同步 <code>out/</code>；仅 <code>promote_memory=True</code> 且经人工确认 / 自检通过才写入 <code>enterprise_memory/</code>。界面按钮文案为「导出提资单」。</td>
-              <td class="status-fixed">✓ 已对齐 13-Sheet 与沉淀条件</td>
+              <td><strong>N9 双轨导出与 4 类记忆</strong></td>
+              <td class="mono">tizi/nodes/n9_export.py<br/>tizi/harness/memory.py<br/>tizi/job.py</td>
+              <td>双轨导出 <code>tizi_standard.xlsx</code>（13-Sheet 标准导入版）+ <code>tizi_audit.xlsx</code>（复核溯源版），下载自动输出「中文名+日期」；仅 <code>human_confirmed=True</code> 才写入 4 类企业记忆（基础库、非标塔型 <code>promote_tower_param</code>、表头版式、自定义提取规则 <code>extraction_rules_custom.jsonl</code>）。</td>
+              <td class="status-fixed">✓ 已挂载 4 类企业记忆</td>
             </tr>
             <tr>
-              <td><strong>L1 网关与 L2 工具</strong></td>
-              <td class="mono">tizi/harness/gateway.py<br/>tizi/tools/__init__.py</td>
-              <td>L1：双向脱敏、<code>MAX_CROPS_PER_CALL=3</code>、<code>MAX_IMAGE_EDGE_PX=1568</code>、并发=4；L2：12 个工具模块共注册 <strong>13 个</strong> <code>@register_tool</code> 工具（<code>pdf_catalog.py</code> 含 2 个），仅 <code>workbook_store_patch</code> 可写底稿。</td>
-              <td class="status-ok">✓ 完全一致</td>
-            </tr>
-            <tr>
-              <td><strong>9 表清单与 CHK 定义</strong></td>
-              <td class="mono">tizi/store.py<br/>tizi/pipeline.py</td>
-              <td>已将 9 张表名称与 <code>CHK-01~08</code> 逐条对照 <code>SHEET_ORDER</code> 及 <code>recompute_workbook_checks()</code> 源码完全校正。</td>
-              <td class="status-fixed">✓ 已 100% 源码校正</td>
+              <td><strong>L1 网关、L2 工具与回归</strong></td>
+              <td class="mono">tizi/harness/gateway.py<br/>tizi/tools/__init__.py<br/>tests/tizi/*</td>
+              <td>L1 <code>LlmGateway</code>：Text+VLM 双引擎、双向脱敏、SHA-256 磁盘缓存、Text≤40 次 / VLM≤24 图（3 图/次、≤1568px、并发=4）；L2 共注册 <strong>22 个</strong> <code>@register_tool</code> 工具（13 基础/VLM + 7 语义 + 2 改表），仅 <code>workbook_store_patch</code> 可写底稿；<strong>14 份</strong>版本化提示词；<strong>26 项</strong>回归测试全通。</td>
+              <td class="status-fixed">✓ 22 工具 / 26 单测全通</td>
             </tr>
           </tbody>
         </table>
@@ -1820,15 +2009,15 @@
       <!-- Tab 2: Exact 9 Sheets from tizi/store.py SHEET_ORDER -->
       <div class="ref-panel" id="panel-sheets">
         <div class="sheets-grid">
-          <div class="sheet-box"><span class="s-idx">SHEET 01 · tizi/store.py</span><h4>基本信息</h4><p>工程名称、电压等级、设计阶段、各线路段导线/地线型号、亘长、人力/汽车运距与地形比例。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 02 · tizi/store.py</span><h4>杆塔明细表</h4><p>线路段、杆塔号、杆塔型号、基数、转角、全高(m)、全重(t)、地脚螺栓、接地装置与交叉跨越。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 03 · tizi/store.py</span><h4>基础明细表</h4><p>逐塔 A/B/C/D 四腿基础型号与联动汇总的砼量、HRB400/HPB300 钢筋及土石方工程量。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 04 · tizi/store.py</span><h4>基础库</h4><p>各类标准与非标基础型号的单腿参数（砼量、钢筋量、标号）。人改过之后，四条腿会跟着重算。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 05 · tizi/store.py</span><h4>串型汇总表</h4><p>各线路段悬垂串、耐张串、跳线串等绝缘子串型及金具配置汇总。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 06 · tizi/store.py</span><h4>勘测信息一览表</h4><p>逐塔岩土名称、地质描述、土壤电阻率（推荐值/设计值）与勘测参数。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 07 · tizi/store.py</span><h4>结构设备材料表</h4><p>铁塔钢材、地脚螺栓、基础砼/钢筋等结构类清册汇总，也用来和明细表核对钢材、基础量。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 08 · tizi/store.py</span><h4>电气设备材料表</h4><p>导线、地线、绝缘子、金具、接地材料等电气设备清册（统一单位换算与分章小计自平衡）。</p></div>
-          <div class="sheet-box"><span class="s-idx">SHEET 09 · tizi/store.py</span><h4>光缆设备材料表</h4><p>OPGW/ADSS 光缆、光缆金具、接续盒及附件清册明细；连同模板辅助页共 13 个工作表，导出为正式提资单。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 01 · Tier 1 正文 LLM</span><h4>基本信息</h4><p>Text LLM 通读说明书全量文本块直填工程名、电压、回路、亘长、导地线、地形比例与运距；引文锚定反查页码与 bbox。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 02 · Tier 2（异形升 Tier 3）</span><h4>杆塔明细表</h4><p>规范页坐标直取 200+ 行塔型/呼高/塔重/接地；Text LLM 解析交叉跨越与异形页（N3-F）；VLM 补读缺重塔型详图。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 03 · Tier 2（异形升 Tier 3）</span><h4>基础明细表</h4><p>逐塔 A/B/C/D 四腿基础型号与联动汇总的砼量、HRB400/HPB300 钢筋及土石方工程量；异形四腿表可升 Tier 3 拆解。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 04 · Tier 3 详图 + 文本</span><h4>基础库</h4><p>标准与非标基础型号的单腿参数（砼量、钢筋量、标号）。物理值域守卫；人改过后四条腿自动联动重算并可沉淀记忆。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 05 · Tier 2 归类 LLM</span><h4>串型汇总表</h4><p>Text LLM 按名称与组装说明精准分类悬垂/耐张/跳线串与防振锤归属，程序按线路段无损聚合计数并绑定证据页。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 06 · Tier 1 正文 LLM</span><h4>勘测信息一览表</h4><p>支持 PDF 与 .docx 逐塔分层表；Text LLM 将复杂地质描述精准归一至模板 10 项标准土质枚举与土壤电阻率参数。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 07 · Tier 2（异形升 Tier 3）</span><h4>结构设备材料表</h4><p>Text LLM 审阅去重清册物资与表注精准路由至固定 26 行（R03–R28），程序无损取数累加并作为 CHK-03/05/08 基准。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 08 · Tier 2（异形升 Tier 3）</span><h4>电气设备材料表</h4><p>Text LLM 区分设计净量/损耗/备用与甲乙供口径，确定性引擎完成 m→km / kg→t 换算与 CHK-06 分章小计自平衡。</p></div>
+          <div class="sheet-box"><span class="s-idx">SHEET 09 · Tier 2 归类 LLM</span><h4>光缆设备材料表</h4><p>Text LLM 精准分流 OPGW/ADSS 光缆、光缆金具与接续盒；连同模板辅助页共 13 个工作表，按中文+日期命名双轨导出。</p></div>
         </div>
       </div>
 
@@ -1844,15 +2033,15 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td class="mono"><strong>CHK-01</strong></td><td class="mono">0.0%</td><td>杆塔总基数对得上（门型构架不计入）</td><td>对不上就标出来，等人核对</td></tr>
-            <tr><td class="mono"><strong>CHK-02</strong></td><td class="mono">±0.5%</td><td>分段亘长之和与工程总亘长守恒校验</td><td>偏差告警，留人工核对</td></tr>
-            <tr><td class="mono"><strong>CHK-03</strong></td><td class="mono">±2.0%</td><td>角钢塔耗钢量（明细汇总 vs《结构设备材料表》实提基准）</td><td>跨表对账偏差告警</td></tr>
-            <tr><td class="mono"><strong>CHK-04</strong></td><td class="mono">±2.0%</td><td>钢管杆耗钢量 + 杆塔全重/全高缺失检查</td><td style="color:var(--tech-amber-deep);font-weight:600">缺重量或缺高度，并且有杆塔详图时，才再看局部图补数</td></tr>
-            <tr><td class="mono"><strong>CHK-05</strong></td><td class="mono">±3.0%</td><td>接地钢材总重跨表守恒校验</td><td>跨表对账偏差告警</td></tr>
-            <tr><td class="mono"><strong>CHK-06</strong></td><td class="mono">内生平衡</td><td>材料清册提取覆盖率与分章小计/合计自平衡校验</td><td>防漏行/错行，异常入核查队列</td></tr>
+            <tr><td class="mono"><strong>CHK-01</strong></td><td class="mono">0.0%</td><td>杆塔总基数对得上（门型构架不计入）</td><td>对不上即标红并由 N4-D 归因，留人工核对</td></tr>
+            <tr><td class="mono"><strong>CHK-02</strong></td><td class="mono">±0.5%</td><td>分段亘长之和与工程总亘长守恒校验</td><td>偏差告警 + N4-D 诊断，留人工核对</td></tr>
+            <tr><td class="mono"><strong>CHK-03</strong></td><td class="mono">±2.0%</td><td>角钢塔耗钢量（明细汇总 vs《结构设备材料表》实提基准）</td><td>跨表对账偏差告警 + N4-D 归因</td></tr>
+            <tr><td class="mono"><strong>CHK-04</strong></td><td class="mono">±2.0%</td><td>钢管杆耗钢量 + 杆塔全重/全高缺失检查</td><td style="color:var(--tech-amber-deep);font-weight:600">缺重量/高度且有杆塔详图时看局部图；收敛后升 *_verified</td></tr>
+            <tr><td class="mono"><strong>CHK-05</strong></td><td class="mono">±3.0%</td><td>接地钢材总重跨表守恒校验</td><td>跨表对账偏差告警 + N4-D 归因</td></tr>
+            <tr><td class="mono"><strong>CHK-06</strong></td><td class="mono">内生平衡</td><td>材料清册提取覆盖率与分章小计/合计自平衡校验</td><td>防漏行/错行；异常页可触发 N3-F 逐页提取或入核查队列</td></tr>
             <tr><td class="mono"><strong>CHK-07</strong></td><td class="mono">物理完整</td><td>塔型与基础四腿物理完整性（角钢塔必有 4 腿，钢管杆 ≥1 独桩）</td><td>结构缺失提示，确保基础不漏腿</td></tr>
-            <tr><td class="mono"><strong>CHK-08</strong></td><td class="mono">±5.0%</td><td>基础砼/钢筋跨表守恒（《基础明细表》汇总 vs 材料表 R11 基准）</td><td style="color:var(--tech-amber-deep);font-weight:600">缺得越多的塔优先补；有基础详图时才再看局部图</td></tr>
-            <tr><td class="mono"><strong>放行条件</strong></td><td class="mono">零容忍</td><td>同一项数字互相打架，或看图补上的数还没人确认</td><td style="color:#B91C1C;font-weight:600">不交给视觉模型判断；没处理完就退回审核，不能出正式表</td></tr>
+            <tr><td class="mono"><strong>CHK-08</strong></td><td class="mono">±5.0%</td><td>基础砼/钢筋跨表守恒（《基础明细表》汇总 vs 材料表 R11 基准）</td><td style="color:var(--tech-amber-deep);font-weight:600">按引用腿数降序补缺；有基础详图时看局部图，收敛升 *_verified</td></tr>
+            <tr><td class="mono"><strong>放行条件</strong></td><td class="mono">零容忍</td><td>P0 冲突未清零，或任一模型项（<code>vlm/llm_pending</code> 与 <code>vlm/llm_verified</code>）未经人工确认</td><td style="color:#B91C1C;font-weight:600">严禁交模型裁决；未过门禁自动退回 N7（仅显式草稿例外）</td></tr>
           </tbody>
         </table>
       </div>
@@ -1860,6 +2049,215 @@
       <!-- Tab 4: Flat Icon Catalog -->
       <div class="ref-panel" id="panel-icons">
         <div class="icon-grid" id="iconCatalogGrid"></div>
+      </div>
+    </section>
+  
+    <!-- ==================== PART 4: LLM HALLUCINATION GOVERNANCE ==================== -->
+    <section class="sec-intro" id="sec-halluc" aria-label="第四部分大模型幻觉解决方案">
+      <div class="sec-intro-left">
+        <div class="sec-num">PART 04 · LLM Hallucination Governance</div>
+        <h2>大模型幻觉怎么管：双引擎充分赋能，五道防线兜底</h2>
+        <p>
+          客户最关心的问题：<strong>深度接入 Text LLM + VLM 及对话改表后，会不会编数或误改？</strong>系统的底线不是指望模型“不犯错”，而是<strong>分级用模、引文锚定、受限 DSL、对账印证、人审门禁</strong>：即使模型给出错误建议，也绝不可能静默进入正式提资单。
+        </p>
+      </div>
+      <div class="sec-intro-points">
+        <div class="intro-mini">
+          <strong>分级用模 + 强制锚定</strong>
+          规范大表数值由坐标引擎无损搬运；Text LLM 正文/重提输出必须通过 <code>grounding.py</code> 原文引文反查与物理值域守卫；全部模型产出均标 <code>llm/vlm_pending</code>（对账印证后升 <code>*_verified</code> 仍需人点确认）。
+        </div>
+        <div class="intro-mini">
+          <strong>受控写库 + 对话改表可整批撤销</strong>
+          22 个内部工具里仅 <code>workbook_store_patch</code> 具备写底稿权限；N3-V/N6 已全面补齐非空与物理值域守卫；表内 AI 改表走受限 DSL（零 <code>eval</code>）+ 绿虚线原地 Diff 预览 + <code>batch_id</code> 一键整批回滚。
+        </div>
+      </div>
+    </section>
+
+    <section class="ref-card hl-card" aria-label="大模型幻觉解决方案">
+      <div class="hl-block">
+        <div class="hl-quote">
+          <span class="hl-q-tag">一句话回答客户</span>
+          “我们既充分用大模型理解说明书、归类物资、诊断差异、按规则精修，又用五道铁律锁死幻觉：<strong>规范大表绝不让模型抄数</strong>、<strong>文本抽取必过原文引文锚定与物理值域守卫</strong>、<strong>AI 改表先在表内绿虚线 Diff 预览且可一键整批撤销</strong>、<strong>所有模型产出必须过八项对账且经人点头才放行标准版</strong>。”
+        </div>
+      </div>
+
+      <div class="hl-block">
+        <h3 class="hl-h">① 五道防线（由外到内）</h3>
+        <div class="hl-flow">
+          <div class="hl-step">
+            <div class="hl-no">防线 1</div>
+            <strong>分级用模：不乱抄表</strong>
+            <p>规范大表坐标直取；Text LLM 专攻正文、去重归类、异形页与归因；VLM 严控在认表头/扫描/详图 3 处。</p>
+          </div>
+          <div class="hl-arrow">→</div>
+          <div class="hl-step">
+            <div class="hl-no">防线 2</div>
+            <strong>限用隔离：预算与 DSL</strong>
+            <p>Text≤40次/VLM≤24图 + 双向脱敏 + 缓存；对话改表限定白名单 DSL（零 <code>eval</code>）；人工与已批 AI 格禁覆盖。</p>
+          </div>
+          <div class="hl-arrow">→</div>
+          <div class="hl-step">
+            <div class="hl-no">防线 3</div>
+            <strong>不信：锚定与值域拦截</strong>
+            <p><code>grounding.py</code> 反查 <code>raw_quote</code> 与 bbox；异形页查行数对齐；物理值域守卫 + 禁占位词/区间 + 程序换算。</p>
+          </div>
+          <div class="hl-arrow">→</div>
+          <div class="hl-step">
+            <div class="hl-no">防线 4</div>
+            <strong>对账：守恒与归因</strong>
+            <p>CHK-01~08 跨表验证；收敛升级 <code>*_verified</code> 便捷批审但不绕过人；N4-D 只解释原因不改数；P0 冲突禁送模型。</p>
+          </div>
+          <div class="hl-arrow">→</div>
+          <div class="hl-step hl-step-last">
+            <div class="hl-no">防线 5</div>
+            <strong>人审 + 批撤销 + 门禁</strong>
+            <p>表内绿虚线 Diff 勾选 + <code>batch_id</code> 整批撤销；格级原图红框溯源；P0/P1 双重硬门禁不过不出标准版。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="hl-block">
+        <h3 class="hl-h">② 幻觉风险 → 对应措施（源码逐项核对）</h3>
+        <table class="audit-table">
+          <thead>
+            <tr><th>可能出现的幻觉 / 错误</th><th>系统当前实际怎么管（与源码对齐）</th><th>对应实现</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>模型“编”出一个数，直接当最终数进了表</strong></td>
+              <td>Text LLM 与 VLM 读数默认压至 <code>&lt;=0.78</code>（<code>llm_pending</code> / <code>vlm_pending</code>）；仅在 N4 守恒收敛通过后自动升级为 <code>*_verified</code>（<code>0.88~0.93</code>）方便人工批量确认，<strong><code>evaluate_export_gate</code> 仍强制拦截所有未人工确认态</strong>。</td>
+              <td class="mono">harness/confidence.py<br/>harness/store.py</td>
+            </tr>
+            <tr>
+              <td><strong>Text LLM 正文编造、页码失真或异形页漏行</strong></td>
+              <td>强制输出 <code>{value, chunk_id, raw_quote}</code>；<code>verify_quote_in_text</code> 反查原文真实存在并由 <code>locate_quote_bbox</code> 回填页码与坐标，查无依据直接拒收；N3-F 异形页逐页提取带 2 行滚动上下文并由 <code>check_row_alignment</code> 校验行数防漏行。</td>
+              <td class="mono">harness/grounding.py<br/>tools/llm_semantic.py</td>
+            </tr>
+            <tr>
+              <td><strong>AI 对话改表误改大面积数据或执行危险代码</strong></td>
+              <td>严禁 <code>eval/exec</code>，仅映射到 4 类受限声明式算子（含 <code>decimals=0</code> 整数取整）；先在沙箱试算 CHK 变化，并在表格单元格内以绿色虚线原地展示 <code>原值 → 新值</code> 由人勾选确认；写入后分配 <code>batch_id</code> 支持一键整批无损撤销。</td>
+              <td class="mono">tools/chat_table_edit.py<br/>store.py (revert_batch)<br/>static/tizi/sheet-grid.js</td>
+            </tr>
+            <tr>
+              <td><strong>表头认错列（把 A 列当成 B 列）</strong></td>
+              <td>先查企业记忆、再算本地同义词匹配分（<code>&gt;=0.85</code> 且过自检直通）；认不出才裁“表头+前 3 行”看图。返回映射必须过前 5 行数据<strong>物理值域自检</strong>（呼高 <code>6~120m</code>、全重 <code>0.3~220t</code>、电阻率 <code>1~50000</code> 等 + 非空率 <code>&gt;=60%</code>）；最多尝试 2 次，仍不过则拦截由 N3 丢弃。</td>
+              <td class="mono">vlm_schema.py<br/>n3_extract_det.py</td>
+            </tr>
+            <tr>
+              <td><strong>读到含糊值（区间/占位词）或超物理常识值</strong></td>
+              <td>Pydantic 结构校验 + 拦截占位词（<code>未标注/未知/无/缺</code>）与区间值（<code>~</code>、<code>～</code>、<code>数字-数字</code>）；N3-V、N6 与对话重提统一接入 <code>verify_physical_range</code> 物理值域守卫（如单腿砼量 <code>0.2~500m³</code>、塔重 <code>0.3~220t</code>）。</td>
+              <td class="mono">schemas/vlm.py<br/>harness/grounding.py<br/>n3v / n6</td>
+            </tr>
+            <tr>
+              <td><strong>覆盖了原本正确的数据或人工修订值</strong></td>
+              <td>① <code>is_human_protected</code> 全局强制保护人工手改、框选、确认及已批 AI 批改（<code>manual</code>/<code>drawing_select</code>/<code>ai_chat_rule</code>/<code>ai_chat_extract</code>/<code>confirm</code>）；② N3-V 与 N6 均已补齐非空跳过保护，绝不覆盖已有矢量值。</td>
+              <td class="mono">harness/store.py<br/>n3v_extract_vis.py<br/>n6_visual_revisit.py</td>
+            </tr>
+            <tr>
+              <td><strong>单位换算错（kg/t、m/km）</strong></td>
+              <td>Prompt 强制模型只报图纸原文数值与原单位（<code>raw_value</code> / <code>raw_unit</code>），统一由确定性 <code>UnitConverter</code> 换算并留存算式轨迹。</td>
+              <td class="mono">provenance.py<br/>n6_visual_revisit.py</td>
+            </tr>
+            <tr>
+              <td><strong>图被裁断导致读漏或猜数</strong></td>
+              <td>N6 按 240 DPI 高清裁切；当模型返回 <code>need_expand_crop=True</code> 时，按指定方向自动外扩 20% 重裁重读 1 次；仍截断且无有效提议则标 <code>CROP_TRUNCATED</code> 留空。</td>
+              <td class="mono">vlm_reader.py<br/>pdf_render.py</td>
+            </tr>
+            <tr>
+              <td><strong>多个来源的数互相矛盾</strong></td>
+              <td>N4 运行 CHK-01~08 跨表对账；<code>status=="conflict"</code> 标为 P0（<code>revisitable=False</code>）严禁送模型；N4-D 仅输出可解释的归因诊断卡辅助人审，最终裁决权归造价师。</td>
+              <td class="mono">n4_validate.py<br/>tools/validator.py</td>
+            </tr>
+            <tr>
+              <td><strong>敏感内容外泄 / 调用失控</strong></td>
+              <td><code>DesensitizeGateway</code> 对工程名与本地路径做双向脱敏；SHA-256 内容指纹磁盘缓存避免重复计费；Text LLM 上限 40 次/工程，VLM 上限 24 图（单次 ≤3 图、≤1568px、并发=4）。</td>
+              <td class="mono">harness/gateway.py<br/>n5_plan_revisit.py</td>
+            </tr>
+            <tr>
+              <td><strong>错误结果污染后续工程</strong></td>
+              <td><code>EnterpriseMemory</code> 四类持久化接口（基础库、非标塔型 <code>promote_tower_param</code>、跨院表头版式、自定义提取规则 <code>extraction_rules_custom.jsonl</code>）全部强制要求 <code>human_confirmed=True</code>。</td>
+              <td class="mono">harness/memory.py<br/>n9_export.py</td>
+            </tr>
+            <tr>
+              <td><strong>带着问题导出交付</strong></td>
+              <td><code>evaluate_export_gate</code> 双重硬门禁：P0 冲突未清零一律阻断；所有未人工确认的 P1 模型态（<code>vlm_pending</code>、<code>llm_pending</code>、<code>vlm_verified</code>、<code>llm_verified</code>）默认阻断（仅显式草稿放行时例外）。</td>
+              <td class="mono">harness/store.py<br/>tools/excel_export.py</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="hl-block">
+        <h3 class="hl-h">③ 双引擎模型调用清单与预算（顶部可一键开启高亮标记）</h3>
+        <table class="audit-table">
+          <thead>
+            <tr><th>引擎 / 通道</th><th>什么时候用</th><th>硬性上限（源码阈值）</th><th>结果去向与守卫</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Text LLM · 全貌与正文</strong>（N1-L / N3-S Tier 1）</td>
+              <td>构建工程全貌语义地图；提取《基本信息》《勘测土质》《交叉跨越》非结构化正文</td>
+              <td>共用 <code>max_text_calls=40</code>；单次分块 ≤14~15K 字符；SHA-256 磁盘缓存（热运行 0 Token）</td>
+              <td><code>grounding.py</code> 原文引文反查 + bbox 回填 + 模板枚举校验；标 <code>llm_pending</code>（收敛可升 <code>llm_verified</code>）</td>
+            </tr>
+            <tr>
+              <td><strong>Text LLM · 归类与异形页</strong>（N3-S Tier 2 / N3-F Tier 3）</td>
+              <td>去重物资清单（50~150 条）与串型归类；无框线/自检失败异形页逐页提取</td>
+              <td>同上预算池；N3-F 携带上页末尾 2 行滚动上下文，逐页分块提交</td>
+              <td>规范大表由程序无损搬运数值；异形页强制 <code>check_row_alignment</code> 行数对齐校验</td>
+            </tr>
+            <tr>
+              <td><strong>Text LLM · 诊断与对话精修</strong>（N4-D / 右侧 AI 抽屉）</td>
+              <td>对账异常生成专家归因卡；造价师下达自然语言批量修改或按规则重提 PDF</td>
+              <td><code>llm_plan_table_edit</code> + <code>llm_rule_reextract</code>（无模型自动走离线规则兜底）</td>
+              <td>受限 DSL（零 <code>eval</code>）→ 表格绿虚线原地 Diff 预览 → 人工勾选写入 → <code>batch_id</code> 整批可撤</td>
+            </tr>
+            <tr>
+              <td><strong>VLM ① 看图认表头</strong>（N2）</td>
+              <td>企业记忆未命中，且本地同义词匹配分 <code>&lt;0.85</code> 或未过 5 行自检</td>
+              <td>每次裁 1 张（200 DPI）；全流程最多 4 处（<code>max_vlm_schema_crops=4</code>）；最多尝试 2 次</td>
+              <td>通过 5 行物理值域自检才在 N3 生效，否则拦截转人工映射</td>
+            </tr>
+            <tr>
+              <td><strong>VLM ② 读扫描件</strong>（N3-V）</td>
+              <td>目录中存在无文字层的 <code>T0 / scan</code> 扫描件</td>
+              <td>220 DPI；每份扫描件最多前 2 页；全流程最多 6 张图（共用 24 张总预算）</td>
+              <td>非空保护 + 区间/占位词过滤 + 物理值域守卫；全部标 <code>vlm_pending</code> 强制人审</td>
+            </tr>
+            <tr>
+              <td><strong>VLM ③ 看详图局部</strong>（N5/N6）</td>
+              <td>N4 对账后 CHK-08（基础缺参）或 CHK-04（塔重/全高缺失）仍空且有详图</td>
+              <td>240 DPI；最多 2 轮、每轮 ≤12 处、总计 ≤24 张图；同型号合并；截断外扩 +20% 重裁 1 次</td>
+              <td>物理值域守卫 + 确定性换算 + 只填空格，回 N4 复算；仍需人确认</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="hl-note"><strong>模型绝不参与：</strong>规范 T2 矢量大表逐行数值抄写、单位换算与汇总计算、P0 冲突裁决、N5 补图任务规划、未经确认直接落表、覆盖人工/已批 AI 格、基础库四腿联动重算。</p>
+      </div>
+
+      <div class="hl-block">
+        <h3 class="hl-h">④ 已落地补强与后续演进方向</h3>
+        <p class="hl-note" style="margin-top:0;margin-bottom:12px;border-left:3.5px solid #059669;background:#ECFDF5;">
+          <strong>✓ 四项关键治理补强已全面落地并通过 26 项回归单测：</strong>① N3-V 已补齐非空保护、区间/占位词过滤与物理值域守卫；② N6 详图读数已接入 <code>verify_physical_range</code> 物理值域守卫；③ N4 守恒收敛后已打通 <code>llm_verified</code>/<code>vlm_verified</code> 自动升级（且导出门禁仍严控人工确认）；④ N9 已挂载 <code>promote_tower_param</code> 与 <code>extraction_rules_custom.jsonl</code> 四类人工确认企业记忆沉淀。
+        </p>
+        <div class="hl-roadmap">
+          <div class="hl-rm-item">
+            <div class="hl-rm-head"><span class="hl-rm-tag">演进 1 · 对话看图重提</span><strong>二期扩展 <code>reextract_pdf_vision</code> 视觉定向重提</strong></div>
+            <p>在一期文本重提（<code>reextract_pdf_text</code>）基础上，支持造价师通过表内右侧滑出 AI 修改抽屉针对特定基础/塔型详图发起高清裁切看图重提，复用 <code>VlmGateway</code> 预算、物理值域守卫与表格原地 Diff 勾选闭环。</p>
+          </div>
+          <div class="hl-rm-item">
+            <div class="hl-rm-head"><span class="hl-rm-tag">演进 2 · Schema 自修复</span><strong>VLM Pydantic 校验失败升级为附错自修复重问</strong></div>
+            <p>将 <code>vlm_reader.py</code> 中 Pydantic <code>ValidationError</code> 从静默丢弃升级为附带精确字段错误提示自动重问 1 次，减少有效详图局部因格式轻微偏差而留空。</p>
+          </div>
+          <div class="hl-rm-item">
+            <div class="hl-rm-head"><span class="hl-rm-tag">演进 3 · 双模态交叉印证</span><strong>本地离线 OCR 数字 Token 与 VLM 读数交叉比对</strong></div>
+            <p>对 T0 扫描件与 T3 详图局部裁切图，同步运行本地 OCR（<code>ocr_local.py</code>）提取候选数字集合，规定 VLM 输出数值必须在 OCR 候选数字或原文引述中出现，不一致时自动标红预警。</p>
+          </div>
+          <div class="hl-rm-item">
+            <div class="hl-rm-head"><span class="hl-rm-tag">演进 4 · 评测基准集</span><strong>建立跨设计院对抗回归集与幻觉零放行 CI 门禁</strong></div>
+            <p>扩充 2~3 家设计院真实“施工图 + 人工提资单”样本，把错位表头、截断详图、区间标注、<code>kg/t</code> 混用及异形清册固化到 <code>tests/tizi/</code>，持续跟踪冷/热耗时并守住“未确认幻觉进入标准版 = 0”。</p>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -1913,121 +2311,121 @@
           points: [
             "<strong>从对话开始</strong>：发送「开始提资」后，后面的步骤会自动往下走。",
             "<strong>进度能看见</strong>：对话里会显示做到哪一步、补看了几次图、还剩哪些要审。",
-            "<strong>旧入口分开</strong>：以前那种手动运行还在，但不走这张图，两边不会混在一起。"
+            "<strong>断点续跑</strong>：通过对话发起自动提资后，进度实时保存，中断或关闭后可从断点继续。"
           ],
           guard: "提资会话和物资评审分开存放",
           anchor: { x: 316, y: 102, pos: "below" },
           nodes: ["ui-start"], related: ["n1"], edges: ["ae-ui-n1"], packet: "ae-ui-n1", color: "#2563EB"
         },
         "n1": {
-          tag: "PHASE 01 · N1 建档体检",
+          tag: "PHASE 01 · N1 建档 + N1-L 语义地图",
           theme: "teal",
-          title: "先点清每份图纸是什么",
-          summary: "先把文件夹里的 PDF 点清：文字表、扫描件还是详图，后面才不会乱裁图。",
+          title: "点清图纸类型并构建工程语义地图",
+          summary: "先做确定性载体分级（扫描/文字表/详图），再由 Text LLM 生成工程全貌语义地图（N1-L），补齐分册角色与多段 π 接关系。",
           points: [
-            "<strong>分清图纸</strong>：扫出来的图、带文字的表、两种都有的、以及单独的详图册。",
-            "<strong>记下用途</strong>：哪本是基础详图、哪本是杆塔外形，避免后面拿错页去裁。",
-            "<strong>不调用模型</strong>：把图纸清单存下来，后面的步骤按这份清单往下做。"
+            "<strong>确定性建档</strong>：零矢量重绘快速区分扫描件、坐标表与详图册，避免后面拿错页去裁。",
+            "<strong>N1-L 工程语义地图</strong>：Text LLM 通读目录与前页摘要，自动识别分册角色、电压回路与主从口径。",
+            "<strong>双视角透出</strong>：成果落盘 02_semantic，中栏可折叠速览，右栏「资料与探查」看完整地图。"
           ],
-          guard: "这一步只按规则判断，不调用模型",
+          guard: "无模型时自动降级为确定性建档",
           anchor: { x: 220, y: 274, pos: "below" },
           nodes: ["n1"], related: ["ui-start", "n2"], edges: ["ae-ui-n1", "ae-n1-n2"], packet: "ae-n1-n2", color: "#0F766E"
         },
         "n2": {
           tag: "PHASE 01 · N2 路由 + 视觉索引",
           theme: "model",
-          title: "表头对不上时才看图认（第 1 处）",
+          title: "表头对不上时才看图认（VLM 通道 ①）",
           summary: "先记下详图在第几页。表头见过或叫法很像就直接用；认不出才让视觉模型看，最多 4 处，并用前 5 行检查学得对不对。",
           points: [
             "<strong>先记下详图在哪一页</strong>：后面缺基础或塔重时，能直接翻到对应页。",
             "<strong>先用旧经验</strong>：以前认过、或列名很像，就直接用；对不上才看图。",
-            "<strong>看图有上限</strong>：最多看 4 处；用前 5 行检查，不对可以再试一次，再不对就停。"
+            "<strong>看图有上限</strong>：最多看 4 处；用前 5 行物理值域检查，不对可以再试一次，再不对就停。"
           ],
           guard: "最多看 4 处，并用前 5 行检查",
           anchor: { x: 446, y: 226, pos: "right" },
           nodes: ["n2", "m1"], related: ["n1", "n3"], edges: ["ae-n1-n2", "ae-n2-m1", "ae-n2-n3"], packet: "ae-n2-m1", color: "#EA580C"
         },
         "n3": {
-          tag: "PHASE 02 · N3 确定性主引擎",
+          tag: "PHASE 02 · N3 规则 + Text LLM 三层协同",
           theme: "teal",
-          title: "按坐标把 9 张表填上",
-          summary: "这一步不看视觉模型，按图纸坐标把数填进 9 张业务表。",
+          title: "三层分级协同填满 9 张表（N3-S/D/F）",
+          summary: "规范大表按坐标直取保证 0 漏行 0 算错；正文、物资归类与异形页由 Text LLM 经引文锚定与行数校验协同补齐。",
           points: [
-            "<strong>不调用模型</strong>：按坐标取数、对上列、套上规则，同一份图可以再算一遍。",
-            "<strong>单位和关联一起处理</strong>：公斤换成吨，并把塔号、段号对到对应的行。",
-            "<strong>只有一个入口能改底稿</strong>：13 个内部工具里，仅这一个可以把数写进表。"
+            "<strong>Tier 1 正文直填</strong>：说明书/勘测/跨越由 Text LLM 语义提取，经 grounding.py 反查原文与页码 bbox。",
+            "<strong>Tier 2 规范大表</strong>：LLM 对去重物资/串型定归类口径，确定性引擎按坐标无损搬运数值与换算。",
+            "<strong>Tier 3 异形页兜底（N3-F）</strong>：无框线/自检失败页整页分块交 LLM 逐页提取，带 2 行滚动上下文与行数对齐校验。"
           ],
-          guard: "这一步不调用模型，结果可以复查",
+          guard: "22 个工具中仅 workbook_store_patch 可写底稿",
           anchor: { x: 535, y: 274, pos: "below" },
           nodes: ["n3", "l4"], related: ["n2", "n3v"], edges: ["ae-n2-n3", "ae-bus-l4"], packet: "ae-n2-n3", color: "#059669"
         },
         "n3v": {
-          tag: "PHASE 02 · N3-V + Model 通道 ②",
+          tag: "PHASE 02 · N3-V + VLM 通道 ②",
           theme: "model",
-          title: "只补读没有文字的扫描件",
-          summary: "没有扫描件就跳过。有扫描件时最多裁 6 张图来认，结果标成待人工确认，不能当最终数。",
+          title: "只补读没有文字的扫描件（已补齐守卫）",
+          summary: "没有扫描件就跳过。有扫描件时最多裁 6 张图来认，已补齐非空保护、区间/占位词过滤与物理值域守卫，结果标 vlm_pending 等人确认。",
           points: [
-            "<strong>没有就跳过</strong>：普通带文字的图纸不走这一步，不影响按坐标填表。",
-            "<strong>张数有上限</strong>：整个工程最多看 6 张扫描图，每份不超过 2 页。",
-            "<strong>必须等人确认</strong>：看图认出来的数不能直接当最终结果，要进审核队列。"
+            "<strong>没有就跳过</strong>：普通带文字的图纸不走这一步，不影响主路径。",
+            "<strong>张数与守卫双保险</strong>：最多看 6 张扫描图（每份 ≤2 页），非空不覆盖且过物理值域检查。",
+            "<strong>必须等人确认</strong>：看图认出来的数置信度压至 ≤0.78，进审核队列等人点头。"
           ],
-          guard: "最多 6 张图，认出的数要人确认",
-          anchor: { x: 690, y: 178, pos: "above" },
+          guard: "最多 6 张图 · 非空保护 · 物理值域守卫",
+          anchor: { x: 690, y: 274, pos: "below" },
           nodes: ["n3v", "m2"], related: ["n3", "n4"], edges: ["ae-n3-n3v", "ae-n3v-m2", "ae-n3v-n4"], packet: "ae-n3v-m2", color: "#EA580C"
         },
         "n4-loop": {
-          tag: "对账之后，缺数才再看图",
+          tag: "八项对账、N4-D 归因与详图补缺",
           theme: "model",
-          title: "对账之后：缺数才安排再看图",
-          summary: "先做 8 项对账。数字打架的留给人判。只有基础或塔重还空、并且有详图时，才再看局部图，只填空格，然后重新对账。",
+          title: "对账收敛升级 + N4-D 归因 + 缺数再看详图",
+          summary: "先做 8 项对账，收敛通过项升级为 *_verified；差异由 Text LLM 输出 N4-D 专家归因；基础或塔重缺口且有详图时，由 N5/N6 看局部图只填空。",
           points: [
-            "<strong>先分清能不能补</strong>：数字互相打架的留给人；只有基础或塔重还空、并且有详图，才再看图。",
-            "<strong>先排任务再看图</strong>：同一种型号合并着看，一轮最多 12 处，已经看过的不再重复看。",
-            "<strong>只填空格</strong>：图被切掉就放大一圈再看一次；含糊的数字不收，已有的数不覆盖。"
+            "<strong>对账收敛与 N4-D 归因</strong>：CHK-01~08 守恒验证；冲突标 P0 禁送模型，Text LLM 仅输出归因与修订建议卡。",
+            "<strong>先排任务再看图</strong>：N5 不调模型，按同型号合并，一轮最多 12 处，已看过的跨轮去重。",
+            "<strong>物理守卫 + 只填空</strong>：N6 截断外扩 +20% 重裁，经物理值域守卫与确定性换算，绝不覆盖已有数。"
           ],
-          guard: "最多 2 轮，一轮 12 处，总共不超过 24 张图",
+          guard: "最多 2 轮 · 一轮 12 处 · 总 ≤24 图",
           anchor: { x: 936, y: 368, pos: "right" },
           nodes: ["n4", "n5", "n6", "m3"], related: ["l6"], edges: ["ae-n4-n5", "ae-n5-n6", "ae-n6-m3", "ae-n6-n4"], packet: "ae-n6-m3", color: "#EA580C"
         },
         "n7-review": {
-          tag: "PHASE 04 · N7 闸门 + 人工审单",
+          tag: "PHASE 04 · N7 闸门 + 右侧 AI 抽屉精修",
           theme: "human",
-          title: "导出前先停住，等人核对",
-          summary: "导出前先停住，把必须处理的问题列出来。人在对话里改，或在右侧对照原图红框。",
+          title: "导出前停住核对 · 右侧滑出 AI 抽屉按规则精修",
+          summary: "导出前先停住，人在对话或右侧三页签对照原图红框与 N4-D 诊断核对；并可滑出明细表右侧 AI 修改抽屉（Ctrl+K）按规则批改/重提，抽屉内逐项 Diff 定位 + 表格绿虚线原地预览，且可一键整批撤销。",
           points: [
-            "<strong>三类待办</strong>：数字打架必须处理；看图补上的数要确认；缺资料的只作提示。",
-            "<strong>关掉也能接着审</strong>：进度会保存，重新打开可以从停下的地方继续。",
-            "<strong>人改过的格子受保护</strong>：已经确认的数，后面自动步骤不会悄悄盖掉。"
+            "<strong>右侧滑出 AI 抽屉</strong>：点击 ✦ AI修改 / Ctrl+K 或点表头锁列，宽屏并排推开、开同屏原图时自动右浮层；经受限 DSL 试算 → 绿虚线原地 Diff → 勾选确认写入。",
+            "<strong>三类待办 + 诊断联动</strong>：P0 冲突必清，P1 模型态（含 *_verified）需确认；N4-D 诊断卡支持一键滑出抽屉并预填 AI 补提。",
+            "<strong>人工格保护 + 批撤销</strong>：人改、框选及已批 AI 格受 is_human_protected 保护，每个 batch_id 支持随时一键整批回滚。"
           ],
-          guard: "可以从保存点重看某一步",
+          guard: "绝不静默写表 · 支持 batch_id 一键整批撤销",
           anchor: { x: 996, y: 274, pos: "below" },
           nodes: ["n7", "ui-review"], related: ["n4", "n8"], edges: ["ae-n4-n7", "ae-n7-ui"], packet: "ae-n7-ui", color: "#2563EB"
         },
         "n8-n9": {
-          tag: "审完之后：重算，再决定能不能出表",
+          tag: "审完重算 · 双重硬门禁 · 双轨交付",
           theme: "teal",
-          title: "改过基础就重算，过了才导出两个 Excel",
-          summary: "人确认后继续算。改过基础库会重算四条腿。还有问题就退回审核；通过后才导出标准版和复核版。",
+          title: "四腿重算、P0+P1 双重门禁与双轨 Excel 交付",
+          summary: "人确认后继续算，改过基础库自动重算四条腿。P0 冲突或任一未人工确认的 P1 模型项（含 *_verified）未过就退回 N7；通过后导出双轨 Excel（中文+日期）并沉淀 4 类记忆。",
           points: [
-            "<strong>改了基础就重算</strong>：四条腿会跟着更新；冲突没清、补上的数没确认，就退回审核。",
-            "<strong>一次出两个文件</strong>：标准导入版给下游用，复核溯源版给人对照出处。",
-            "<strong>经验不随便记</strong>：只有明确要求、并且已经人工确认的内容，才留到下次复用。"
+            "<strong>改基础就重算 + 严守门禁</strong>：四腿自动更新；evaluate_export_gate 同时拦截 P0 冲突与所有未确认模型态。",
+            "<strong>一次出两个文件</strong>：标准导入版（13-Sheet）+ 复核溯源版，下载名自动带中文与日期。",
+            "<strong>4 类企业记忆严控沉淀</strong>：仅人工确认后写入基础库、非标塔型参数、表头版式与自定义提取规则。"
           ],
-          guard: "冲突要清掉，看图补的数要点头",
+          guard: "P0 清零 + P1 全部人审确认才放行标准版",
           anchor: { x: 1142, y: 274, pos: "below" },
           nodes: ["n8", "n9", "ui-deliver"], related: ["ui-review", "l6"], edges: ["ae-ui-n8", "ae-n7-n8", "ae-n8-n7", "ae-n8-n9", "ae-n9-ui"], packet: "ae-n9-ui", color: "#059669"
         },
         "foundation": {
           tag: "底层保障",
           theme: "slate",
-          title: "限流、改表入口、底稿、对账和记录",
-          summary: "调用模型前会限制图片张数和大小。13 个内部工具里只有 1 个能改底稿。没过人工确认不能导出正式表。",
+          title: "双引擎网关、22 工具、底稿批撤销、锚定与门禁",
+          summary: "LlmGateway 统一管理 Text+VLM 脱敏、SHA-256 缓存与预算；22 个强契约工具里仅 1 个能改底稿；26 项回归测试全通，样例热缓存 15.7 秒。",
           points: [
-            "<strong>调用模型前先设限</strong>：敏感内容会处理；一次最多 3 张图，同时最多 4 路。13 个工具里只有 1 个能改表。",
-            "<strong>底稿只有一份</strong>：进度会保存，人确认过的格子不会被悄悄改掉。",
-            "<strong>过程能回看</strong>：每一步都有记录。样例工程核对满分，9 份图纸、214 基塔约 16.8 秒。"
+            "<strong>LlmGateway + 22 工具</strong>：双向脱敏与缓存（Text≤40次/VLM≤24图），14 份版本化提示词；仅 workbook_store_patch 可写表。",
+            "<strong>底稿、断点与 4 类记忆</strong>：支持跨重启续跑、checkpoint 重放与 batch_id 整批撤销；人工与已批 AI 格严禁覆盖。",
+            "<strong>实测与回归验证</strong>：26 项单测全通过；样例 9 册 214 基核对满分，命中缓存约 15.7 秒（冷启动 85.1 秒）。"
           ],
-          guard: "能回看、能重来、能从停下的地方继续",
+          guard: "可溯源、可回放、可批撤销、可无模型降级",
           anchor: { x: 743, y: 620, pos: "above" },
           nodes: ["l1", "l2", "l4", "l5", "l6"], related: [], edges: ["ae-bus-l4"], packet: "ae-bus-l4", color: "#334155"
         }
@@ -2041,16 +2439,16 @@
 
       const ARCH_ROUTES = {
         full: [
-          { key: "ui-start", short: "01 发起" }, { key: "n1", short: "02 N1" }, { key: "n2", short: "03 N2" },
-          { key: "n3", short: "04 N3" }, { key: "n3v", short: "05 N3-V" }, { key: "n4-loop", short: "06 重访" },
-          { key: "n7-review", short: "07 N7审" }, { key: "n8-n9", short: "08 交付" }, { key: "foundation", short: "09 底座" }
+          { key: "ui-start", short: "01 发起" }, { key: "n1", short: "02 N1+L" }, { key: "n2", short: "03 N2" },
+          { key: "n3", short: "04 N3协同" }, { key: "n3v", short: "05 N3-V" }, { key: "n4-loop", short: "06 对账补图" },
+          { key: "n7-review", short: "07 N7精修" }, { key: "n8-n9", short: "08 交付" }, { key: "foundation", short: "09 底座" }
         ],
         fast: [
           { key: "ui-start", short: "01 发起" }, { key: "n1", short: "02 N1" }, { key: "n3", short: "03 N3主力" },
-          { key: "n7-review", short: "04 确认" }, { key: "n8-n9", short: "05 16.8s交付" }
+          { key: "n7-review", short: "04 确认" }, { key: "n8-n9", short: "05 15.7s交付" }
         ],
         revisit: [
-          { key: "n4-loop", short: "01 N4→N5→N6" }, { key: "n7-review", short: "02 红框复核" },
+          { key: "n4-loop", short: "01 N4→N5→N6" }, { key: "n7-review", short: "02 红框+AI精修" },
           { key: "n8-n9", short: "03 重算放行" }, { key: "foundation", short: "04 底座" }
         ]
       };
@@ -2090,22 +2488,62 @@
         }
       }
 
+      function placeBubble(bubble, xPct, yPct, dir, theme, nodeHpct) {
+        const wrap = bubble.parentElement;
+        const W = wrap.clientWidth, H = wrap.clientHeight;
+        // 用布局尺寸（offset*）而非 getBoundingClientRect：后者会受 transform 过渡动画影响而读到旧位置
+        const bw = bubble.offsetWidth || 344, bh = bubble.offsetHeight || 260;
+        const M = 6, GAP_V = 14, GAP_H = 16;
+        const ax0 = xPct / 100 * W, ay0 = yPct / 100 * H, nodeH = nodeHpct / 100 * H;
+        const clampX = (x) => Math.max(bw / 2 + M, Math.min(W - bw / 2 - M, x));
+        const clampY = (y) => Math.max(bh / 2 + M, Math.min(H - bh / 2 - M, y));
+        const opp = { above: "below", below: "above", left: "right", right: "left" };
+        // 候选：首选方向 → 对侧（锚点移到节点另一边）→ 左右侧
+        const cand = [];
+        const mk = (d, ax, ay) => {
+          let left, top, cx = ax, cy = ay;
+          if (d === "above" || d === "below") {
+            cx = clampX(ax);
+            left = cx - bw / 2;
+            top = d === "above" ? ay - GAP_V - bh : ay + GAP_V;
+          } else {
+            cy = clampY(ay);
+            top = cy - bh / 2;
+            left = d === "right" ? ax + GAP_H : ax - GAP_H - bw;
+          }
+          const fits = top >= M && top + bh <= H - M && left >= M && left + bw <= W - M;
+          return { d, cx, cy, fits, top, left };
+        };
+        const flipY = dir === "above" ? ay0 + nodeH : (dir === "below" ? ay0 - nodeH : ay0);
+        cand.push(mk(dir, ax0, ay0));
+        if (dir === "above" || dir === "below") {
+          cand.push(mk(opp[dir], ax0, flipY));
+          cand.push(mk(ax0 > W / 2 ? "left" : "right", ax0 + (ax0 > W / 2 ? -nodeH * 0.4 : nodeH * 0.4), ay0 + (dir === "above" ? nodeH * 0.5 : -nodeH * 0.5)));
+        } else {
+          cand.push(mk(opp[dir], ax0, ay0));
+        }
+        let pick = cand.find(c => c.fits);
+        if (!pick) {                       // 都放不下：取首选方向，并把整体拉回画布内
+          pick = cand[0];
+          if (pick.d === "above" || pick.d === "below") {
+            const wantTop = Math.max(M, Math.min(H - bh - M, pick.top));
+            pick.cy = pick.d === "above" ? wantTop + bh + GAP_V : wantTop - GAP_V;
+          }
+        }
+        let leftPx = pick.cx, topPx = pick.cy;
+        bubble.style.left = (leftPx / W * 100).toFixed(2) + "%";
+        bubble.style.top = (topPx / H * 100).toFixed(2) + "%";
+        bubble.className = "callout-bubble is-open pos-" + pick.d + " theme-" + theme;
+      }
       function renderArchBubble(card, label) {
         abTag.textContent = label || card.tag;
         abTitle.textContent = card.title;
         abPoints.innerHTML = card.points.map(p => `<li>${p}</li>`).join("");
         abGuard.textContent = card.guard;
 
-        let xPct = (card.anchor.x / 1360) * 100;
+        const xPct = (card.anchor.x / 1445) * 100;
         const yPct = (card.anchor.y / 760) * 100;
-        let dir = card.anchor.pos || "below";
-        if ((dir === "below" || dir === "above") && xPct < 15) xPct = 16;
-        if ((dir === "below" || dir === "above") && xPct > 85) xPct = 84;
-        if (dir === "right" && xPct > 72) dir = "left";
-
-        archBubble.style.left = xPct.toFixed(2) + "%";
-        archBubble.style.top = yPct.toFixed(2) + "%";
-        archBubble.className = "callout-bubble is-open pos-" + dir + " theme-" + card.theme;
+        placeBubble(archBubble, xPct, yPct, card.anchor.pos || "below", card.theme, 12.6);
       }
 
       function renderArchRail() {
@@ -2278,20 +2716,25 @@
           anchor: { x: 384, y: 126, pos: "below" }, edge: "fe-1-2", color: "#2563EB"
         },
         {
-          step: 3, icon: "wf-03", short: "N1 建档", code: "N1 Ingest", theme: "teal",
-          title: "03 · 点清图纸类型",
-          summary: "点清目录里每份 PDF 是文字表、扫描件还是详图，并记下各自用途。",
+          step: 3, icon: "wf-03", short: "N1+L建档", code: "N1 + N1-L Map", theme: "teal",
+          title: "03 · 建档体检 + N1-L 工程语义地图",
+          summary: "点清每份 PDF 是文字表、扫描件还是详图；再由 Text LLM 生成工程全貌语义地图（分册角色/多段π接），无模型时自动降级。",
           points: [
-            "<strong>分清图纸</strong>：扫出来的图、带文字的表、两种都有的、以及单独的详图册。",
-            "<strong>记下用途</strong>：哪本是基础详图、哪本是杆塔外形，避免后面拿错页去裁。"
+            "<strong>载体分级</strong>：区分扫描件、坐标表、混合页与详图册，记下各自用途。",
+            "<strong>N1-L 语义地图</strong>：Text LLM 自动补齐漏检分册角色，中栏折叠速览、右栏看完整地图。"
           ],
-          guard: "这一步只按规则判断，不调用模型",
+          fastSummary: "离线快车道仅运行确定性载体分级与分册规则识别，不调用 Text LLM。",
+          fastPoints: [
+            "<strong>纯规则建档</strong>：零矢量重绘快速区分 T0~T3 载体并登记基础/杆塔详图。",
+            "<strong>0 模型直通</strong>：跳过 N1-L 大模型调用，直接进入表头匹配。"
+          ],
+          guard: "Text LLM 可选介入 · 无模型自动降级",
           anchor: { x: 212, y: 276, pos: "below" }, edge: "fe-2-3", color: "#0F766E"
         },
         {
           step: 4, icon: "wf-04", short: "N2 路由", code: "N2 Router", theme: "model",
-          title: "04 · 认表头，必要时才看图",
-          summary: "表头能对上以往经验就直接用；对不上才让视觉模型学，并用前几行数据检查。",
+          title: "04 · 认表头，必要时才看图（VLM ①）",
+          summary: "表头能对上以往经验就直接用；对不上才让视觉模型学，并用前 5 行物理值域检查。",
           points: [
             "<strong>先记下详图在哪一页</strong>：后面缺数时能直接翻到对应页。",
             "<strong>表头对不上才看图</strong>：最多看 4 处，并用前 5 行检查；不对还可以再试一次。"
@@ -2305,41 +2748,46 @@
           anchor: { x: 460, y: 232, pos: "right" }, edge: "fe-3-4", extraEdges: ["fe-4-m1"], color: "#EA580C"
         },
         {
-          step: 5, icon: "wf-05", short: "N3 提九表", code: "N3 Vector Grid", theme: "teal",
-          title: "05 · 按坐标填 9 张表",
-          summary: "不调用视觉模型，按坐标把 9 张业务表填出来并保存。",
+          step: 5, icon: "wf-05", short: "N3 协同", code: "N3 S/D/F Hybrid", theme: "teal",
+          title: "05 · 三层协同填满 9 张表（N3-S/D/F）",
+          summary: "规范大表由确定性引擎按坐标无损提取；正文与去重物资归类由 Text LLM 带引文锚定协同；无框线异形页走 N3-F 逐页提取。",
           points: [
-            "<strong>按坐标取数</strong>：杆塔、基础和材料清册都从文字层直接读，同一份图可以再算一遍。样例工程是 214 基塔。",
-            "<strong>写入同一份底稿</strong>：公斤换成吨，塔号和段号对到对应行，只从一个入口写入。"
+            "<strong>规范大表坐标直取</strong>：200+ 行塔表/清册无损搬运与确定性换算，保证 0 漏行 0 算错。",
+            "<strong>Text LLM 三层赋能</strong>：正文直填 + 物资/串型归类 + 异形页逐页提取，强制原文引文与 bbox 锚定。"
           ],
-          guard: "不调用模型，结果可以复查",
+          fastSummary: "纯规则快车道关闭 Text LLM，按坐标网格与同义词规则直接填满 9 张业务表。",
+          fastPoints: [
+            "<strong>确定性直取</strong>：按坐标取数、套规则与单位换算，样例 214 基塔秒级落表。",
+            "<strong>唯一写库入口</strong>：全部经统一底稿写入，结果可复查。"
+          ],
+          guard: "规范大表 0 模型抄数 · 正文/异形页必过引文锚定",
           anchor: { x: 556, y: 188, pos: "above" }, edge: "fe-4-5", extraEdges: ["fe-5-store"], color: "#059669"
         },
         {
           step: 6, icon: "wf-06", short: "N3-V 扫描", code: "N3-V Optical", theme: "model",
-          title: "06 · 扫描件补认（要人确认）",
-          summary: "没有扫描件就跳过。有的话最多看 6 张图，认出的数必须等人确认。",
+          title: "06 · 扫描件补认（VLM ② · 已补齐守卫）",
+          summary: "没有扫描件就跳过。有的话最多看 6 张图，已补齐非空保护、区间过滤与物理值域守卫，结果标 vlm_pending 等人确认。",
           points: [
             "<strong>只看扫描件</strong>：整个工程最多 6 张图，每份不超过 2 页。",
-            "<strong>不能当最终数</strong>：看图认出来的结果必须进审核，等人确认。"
+            "<strong>严守非空与值域</strong>：不覆盖已有数，剔除含糊/超物理常识值，强制进 N7 待确认队列。"
           ],
-          guard: "最多 6 张图，认出的数要人确认",
+          guard: "最多 6 张图 · 非空保护 · 物理值域守卫",
           anchor: { x: 556, y: 386, pos: "above" }, edge: "fe-5-6", color: "#EA580C"
         },
         {
-          step: 7, icon: "wf-07", short: "N4 校验", code: "N4 Validator", theme: "teal",
-          title: "07 · 八项对账",
-          summary: "做 8 项对账。互相打架的数不交给模型。只有基础或塔重还空、并且有详图，才安排再看图。",
+          step: 7, icon: "wf-07", short: "N4+D对账", code: "N4 + N4-D", theme: "teal",
+          title: "07 · 八项对账、收敛升级与 N4-D 归因",
+          summary: "做 CHK-01~08 对账，收敛通过项升级 *_verified；冲突标 P0 禁送模型；Text LLM 输出 N4-D 专家归因与建议；缺口且有详图才再看图。",
           points: [
-            "<strong>8 项守恒规则</strong>：核对基数、亘长、钢材、清册小计、四腿完整与基础砼量。",
-            "<strong>先分清能不能补</strong>：数字互相打架的留给人审；基础缺得越多的塔，优先安排再看图。"
+            "<strong>守恒对账 + 收敛升级</strong>：核对基数、亘长、钢材、四腿与基础砼量；通过守恒的项升为 *_verified 便捷批审。",
+            "<strong>N4-D 专家归因诊断</strong>：Text LLM 结合备注解释偏差原因并给修订建议，最终裁决权仍归人类。"
           ],
           fastSummary: "没有扫描件、对账也没有要补的空格时，跳过看图，直接进入人工审核。",
           fastPoints: [
             "<strong>没有要补的就跳过</strong>：没有扫描件，基础和塔重也不缺，就不再看图。",
-            "<strong>直接去审核</strong>：全程不调用视觉模型，进入导出前的人工审核。"
+            "<strong>直接去审核</strong>：进入导出前的人工审核闸门。"
           ],
-          guard: "严禁拿封面/说明书冒充详图",
+          guard: "冲突禁送模型 · N4-D 仅诊断不改数",
           anchor: { x: 728, y: 188, pos: "above" }, edge: "fe-6-7", fastEdge: "fe-5-7-fast", color: "#0F766E"
         },
         {
@@ -2355,79 +2803,79 @@
         },
         {
           step: 9, icon: "wf-09", short: "N6 精裁", code: "N6 Visual Crop", theme: "model",
-          title: "09 · 看局部图，只填空格",
-          summary: "只裁详图局部来读空着的格子，不覆盖已有数。读完回到对账再查一遍。",
+          title: "09 · 看局部图，物理守卫 + 只填空（VLM ③）",
+          summary: "只裁详图局部来读空着的格子，过物理值域守卫与确定性换算，不覆盖已有数。读完回到 N4 重新对账。",
           points: [
-            "<strong>图被切掉就再看一次</strong>：按切掉的方向把范围放大一圈，只重裁一次。",
-            "<strong>只填空着的格</strong>：单位按规则换算，已有的数跳过，含糊的数字不收。"
+            "<strong>截断重裁 + 值域守卫</strong>：图被切掉外扩 +20% 重裁 1 次，超物理常识或含糊区间直接拦截。",
+            "<strong>只填空着的格</strong>：单位按 UnitConverter 换算，非空跳过，绝不覆盖既有矢量或人工值。"
           ],
-          guard: "绝不覆盖既有矢量或人工值",
+          guard: "物理值域守卫 · 绝不覆盖既有值",
           anchor: { x: 900, y: 386, pos: "above" }, edge: "fe-8-9", extraEdges: ["fe-9-7"], color: "#EA580C"
         },
         {
           step: 10, icon: "wf-10", short: "N7 挂起", code: "N7 HITL Gate", theme: "human",
           title: "10 · 导出前先停下来等人审",
-          summary: "导出前先停住，把严重冲突、待确认和提示分成队列，进度会保存，关掉也能接着审。",
+          summary: "导出前先停住，把严重冲突、待确认项、N1-L 语义地图与 N4-D 诊断卡集中透出，进度与待审提案持久化保存。",
           points: [
-            "<strong>三类待办</strong>：数字打架必须处理；看图补上的数要确认；缺资料的只作提示。",
-            "<strong>关掉也能接着审</strong>：进度会保存，重新打开可以从停下的地方继续。"
+            "<strong>分级待办</strong>：P0 冲突必处理；P1 模型项（含 *_verified）需人确认；缺失资料仅作提示。",
+            "<strong>跨刷新续审</strong>：进度与待审提案均落盘保存，关掉重开从停下的地方无缝继续。"
           ],
-          guard: "可以从保存点重看某一步",
+          guard: "支持从保存点重放（replay）",
           anchor: { x: 1072, y: 276, pos: "below" }, edge: "fe-7-10", extraEdges: ["fe-10-store"], color: "#2563EB"
         },
         {
-          step: 11, icon: "wf-11", short: "审单对图", code: "PDF Red-Box", theme: "human",
-          title: "11 · 对话里改，右侧对照原图",
-          summary: "对话里处理阻断项；右侧「提资明细表」可同屏对照原图红框，改完在「校验与导出」点「导出提资单」。决策写入 human_decisions.jsonl。",
+          step: 11, icon: "wf-11", short: "审单精修", code: "HITL + AI Drawer", theme: "human",
+          title: "11 · 红框核对 + 右侧滑出 AI 抽屉按规则精修",
+          summary: "右侧「提资明细表」支持同屏对照原图红框，并可通过右侧滑出 AI 修改抽屉（✦ AI修改 / Ctrl+K / 点表头锁列）按自然语言规则批改或重提 PDF，先在抽屉与表格绿虚线原地 Diff 预览，确认写入后可按 batch_id 一键整批撤销。",
           points: [
-            "<strong>对话裁决</strong>：中间栏确认或修改待审项，操作可追溯。",
-            "<strong>右栏三页</strong>：资料与探查、提资明细表（同屏原图）、校验与导出。"
+            "<strong>右侧滑出 AI 抽屉</strong>：4 档范围切换 + 多轮对话 + 逐项 Diff 跳转定位 + 表格绿虚线原地预览，不遮挡表格底部滚动条。",
+            "<strong>全链路联动与批撤销</strong>：证据链/同屏原图均带「✦ AI按规则重提」，校验页「人工修订清单」支持整批撤销。"
           ],
-          guard: "人工拥有最终数值裁决权",
+          guard: "受限 DSL 零 eval · 人工拥有最终裁决权",
           anchor: { x: 1072, y: 126, pos: "below" }, edge: "fe-10-11", color: "#2563EB"
         },
         {
           step: 12, icon: "wf-12", short: "N8 重算", code: "N8 DAG Recalc", theme: "human",
           title: "12 · 写回修改并再查一遍",
-          summary: "把人工改过的数写回去。基础库变了会重算四条腿。还有问题就退回审核。",
+          summary: "把人工改过或批准的数写回去，基础库变了自动重算四条腿。还有 P0 冲突或未确认 P1 就退回 N7。",
           points: [
-            "<strong>改了基础就重算四条腿</strong>：基础库一改，相关表会跟着更新，不用整份重跑。",
-            "<strong>还有问题就退回</strong>：冲突没清、看图补上的数没确认，就回到审核，不能出正式表。"
+            "<strong>改基础就重算四条腿</strong>：基础库一改，关联表与 CHK-08 自动更新，无需整份重跑。",
+            "<strong>保护人工与已批 AI 格</strong>：manual / drawing_select / ai_chat_* 均受 is_human_protected 保护。"
           ],
-          guard: "无需整轮重跑 · 自动保护人工格",
+          guard: "无需整轮重跑 · 自动保护人工与已批 AI 格",
           anchor: { x: 1168, y: 213, pos: "left" }, edge: "fe-11-12", extraEdges: ["fe-12-10"], color: "#2563EB"
         },
         {
           step: 13, icon: "wf-13", short: "N9 门控", code: "N9 Export Gate", theme: "teal",
-          title: "13 · 确认能不能出正式表",
-          summary: "严重冲突必须清零，待确认项要人点过头，才允许出标准版。明确选择出草稿时可以例外。",
+          title: "13 · P0 + P1 双重硬门禁把关",
+          summary: "P0 严重冲突必须清零，所有未人工确认的模型项（vlm/llm_pending 与 vlm/llm_verified）均须人点头确认，才允许出标准版（显式草稿除外）。",
           points: [
-            "<strong>两条都要过</strong>：数字互相打架必须处理完；看图补上的数要人确认后，才能进标准版。",
-            "<strong>没过就不出表</strong>：检查不通过就停在审核，不会悄悄导出一份有问题的正式表。"
+            "<strong>全模型态严控</strong>：即使已过对账印证升级为 *_verified，仍须经人点击确认才放行标准版。",
+            "<strong>没过就不出表</strong>：检查不通过自动退回 N7，杜绝静默导出带错正式表。"
           ],
-          guard: "导出前再查一遍",
+          guard: "P0 零容忍 + P1 全人工确认",
           anchor: { x: 1168, y: 300, pos: "left" }, edge: "fe-12-13", color: "#059669"
         },
         {
           step: 14, icon: "wf-14", short: "双轨落盘", code: "13-Sheet Dual", theme: "slate",
           title: "14 · 正式提资单双轨落盘",
-          summary: "生成 tizi_standard.xlsx（标准导入版）和 tizi_audit.xlsx（复核溯源版），写入 11_exports/ 并同步 out/。",
+          summary: "生成 tizi_standard.xlsx（标准导入版）和 tizi_audit.xlsx（复核溯源版），写入 11_exports/ 并同步 out/，下载自动输出中文+日期名。",
           points: [
-            "<strong>标准导入版</strong>：9 张业务表加模板辅助页，共 13 个工作表，给下游导入。",
-            "<strong>复核溯源版</strong>：底色、出处批注和修订记录，给人核对。"
+            "<strong>标准导入版</strong>：9 张业务表加 4 张模板辅助页，共 13 个工作表，保留公式与下拉给下游导入。",
+            "<strong>复核溯源版</strong>：状态底色、原文引述与页码坐标批注、人工/AI 修订栈，给人审计核对。"
           ],
-          guard: "结果保存在导出目录，并同步一份到输出目录",
+          guard: "磁盘兼容寻址 · HTTP 下载自动中文+日期命名",
           anchor: { x: 1168, y: 578, pos: "left" }, edge: "fe-13-14", color: "#059669"
         },
         {
-          step: 15, icon: "wf-15", short: "交付沉淀", code: "Handoff", theme: "teal",
-          title: "15 · 下载两个 Excel",
-          summary: "对话里提供两个 Excel 下载。只有明确要求沉淀、并且内容已经人工确认时，才记入以后可复用的经验。",
+          step: 15, icon: "wf-15", short: "交付沉淀", code: "Handoff & Mem", theme: "teal",
+          title: "15 · 下载两个 Excel 并沉淀 4 类企业记忆",
+          summary: "前端带进度条一键下载双轨 Excel（中文名+日期）；仅经人工确认的内容才沉淀至 4 类企业长期记忆供同院后续工程复用。",
           points: [
-            "<strong>业务闭环</strong>：一键下载双轨 Excel 或直接带入下游「物资智能评审」流程。",
-            "<strong>经验不随便记</strong>：只有人工确认过的基础，以及检查通过的表头对应关系，才留到下次复用。"
+            "<strong>业务闭环</strong>：一键下载「提资单_标准导入版/复核溯源版_YYYYMMDD.xlsx」衔接下游计价评审。",
+            "<strong>4 类企业记忆严控沉淀</strong>：基础库、非标塔型参数、表头版式与自定义提取规则，全部强制 human_confirmed=True。"
           ],
-          guard: "样例：核对满分，约 16.8 秒",
+          guard: "样例：核对满分 · 热缓存 15.7s（冷启动 85.1s）",
           anchor: { x: 1168, y: 82, pos: "left" }, edge: "fe-14-15", color: "#059669"
         }
       ];
@@ -2486,14 +2934,9 @@
         wbPoints.innerHTML = pts.map(p => `<li>${p}</li>`).join("");
         wbGuard.textContent = guardTxt;
 
-        let xPct = (st.anchor.x / 1360) * 100;
+        const xPct = (st.anchor.x / 1360) * 100;
         const yPct = (st.anchor.y / 660) * 100;
-        const dir = st.anchor.pos || "below";
-        if ((dir === "below" || dir === "above") && xPct < 15) xPct = 15.5;
-        if ((dir === "below" || dir === "above") && xPct > 85) xPct = 84.5;
-        wfBubble.style.left = xPct.toFixed(2) + "%";
-        wfBubble.style.top = yPct.toFixed(2) + "%";
-        wfBubble.className = "callout-bubble is-open pos-" + dir + " theme-" + st.theme;
+        placeBubble(wfBubble, xPct, yPct, st.anchor.pos || "below", st.theme, 13.5);
       }
 
       function buildWfScrubber() {
@@ -2523,7 +2966,7 @@
         wfBadge.className = "rail-badge";
         wfTitle.textContent = "点击任意步骤卡片或启动「自动演示 15 步」，跟随光点走完全链路";
         wfSub.textContent = "四泳道职责清晰，默认仅高亮节点与状态栏说明；开启「关键点气泡」可在节点旁弹出要点卡。";
-        wfGuardMeta.textContent = "模型仅在 04 / 06 / 09 受控介入";
+        wfGuardMeta.textContent = "Text LLM(03/05/07/11) + VLM(04/06/09) 受控介入";
       }
 
       function showWfPos(idx) {
@@ -2686,6 +3129,94 @@
       buildWfScrubber();
       syncArchBubbleSwitch();
       syncWfBubbleSwitch();
+    })();
+  </script>
+
+  <script>
+    /* 模型调用步骤高亮标记（架构图 + 15 步流程图，区分 Text LLM 与 VLM 双引擎） */
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      const ARCH_MODEL = {
+        "n1": { label: "Text LLM 地图", solid: false },
+        "n2": { label: "VLM 通道 ①", solid: false },
+        "n3": { label: "Text LLM 协同", solid: true },
+        "n3v": { label: "VLM 通道 ②", solid: true },
+        "n4": { label: "Text LLM 归因", solid: false },
+        "n6": { label: "VLM 通道 ③", solid: true },
+        "ui-review": { label: "右侧 AI 抽屉", solid: false },
+        "m1": { label: "VLM 视觉", solid: true },
+        "m2": { label: "VLM 视觉", solid: true },
+        "m3": { label: "VLM 视觉", solid: true }
+      };
+      const WF_MODEL = {
+        "3": { label: "Text LLM 地图", solid: false },
+        "4": { label: "VLM 通道 ①", solid: false },
+        "5": { label: "Text LLM 协同", solid: true },
+        "6": { label: "VLM 通道 ②", solid: true },
+        "7": { label: "Text LLM 归因", solid: false },
+        "9": { label: "VLM 通道 ③", solid: true },
+        "11": { label: "右侧 AI 抽屉", solid: false }
+      };
+
+      function badge(node, text, solid) {
+        const box = node.querySelector(".n-box");
+        if (!box) return;
+        const x = parseFloat(box.getAttribute("x")), y = parseFloat(box.getAttribute("y"));
+        const w = parseFloat(box.getAttribute("width"));
+        const bw = Math.ceil(Array.from(text).reduce((acc, ch) => acc + (ch.charCodeAt(0) > 127 ? 10.5 : 6.0), 16));
+        const bh = 17;
+        const g = document.createElementNS(NS, "g");
+        g.setAttribute("class", "model-badge");
+        const r = document.createElementNS(NS, "rect");
+        r.setAttribute("x", (x + w - bw + 6).toFixed(1));
+        r.setAttribute("y", (y - bh / 2 - 1).toFixed(1));
+        r.setAttribute("width", bw);
+        r.setAttribute("height", bh);
+        r.setAttribute("rx", 8.5);
+        r.setAttribute("fill", solid ? "#EA580C" : "#FFF7ED");
+        r.setAttribute("stroke", "#EA580C");
+        r.setAttribute("stroke-width", 1.3);
+        const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", (x + w - bw / 2 + 6).toFixed(1));
+        t.setAttribute("y", (y + 3.5).toFixed(1));
+        t.setAttribute("font-size", 9.5);
+        t.setAttribute("font-weight", 700);
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("fill", solid ? "#FFFFFF" : "#C2410C");
+        t.textContent = text;
+        g.appendChild(r);
+        g.appendChild(t);
+        node.appendChild(g);
+      }
+
+      function mark(node, cfg) {
+        const box = node.querySelector(".n-box");
+        const dashed = box && box.hasAttribute("stroke-dasharray");
+        node.classList.add("model-call");
+        badge(node, cfg.label, !!(cfg.solid || dashed));
+      }
+
+      const arch = document.getElementById("archSvg");
+      if (arch) Object.keys(ARCH_MODEL).forEach(id => {
+        const n = arch.querySelector('.d-node[data-nid="' + id + '"]');
+        if (n) mark(n, ARCH_MODEL[id]);
+      });
+      const wf = document.getElementById("wfSvg");
+      if (wf) Object.keys(WF_MODEL).forEach(s => wf.querySelectorAll('.d-node[data-step="' + s + '"]').forEach(n => mark(n, WF_MODEL[s])));
+
+      const body = document.body;
+      const btn = document.getElementById("topModelBtn");
+      function sync() {
+        const on = body.classList.contains("model-marks");
+        if (btn) {
+          btn.classList.toggle("is-playing", on);
+          btn.textContent = on ? "◉ 模型调用标记：开" : "○ 模型调用标记：关";
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+      }
+      // 默认关闭，点击顶部「模型调用标记」按钮后高亮显示模型调用步骤
+      sync();
+      if (btn) btn.addEventListener("click", () => { body.classList.toggle("model-marks"); sync(); });
     })();
   </script>
 </body>

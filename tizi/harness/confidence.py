@@ -37,4 +37,12 @@ def calibrate_confidence(
         score = round(min(0.78, 0.55 + 0.23 * clamped), 3)
         return score, "vlm_pending"
 
+    if src in ("llm", "llm_semantic", "llm_page_extract"):
+        clamped = max(0.0, min(1.0, float(model_self_conf or 0.75)))
+        if chk_corroborated:
+            score = round(0.88 + 0.05 * clamped, 3)
+            return min(0.93, score), "llm_verified"
+        score = round(min(0.78, 0.58 + 0.20 * clamped), 3)
+        return score, "llm_pending"
+
     return 0.65, "pending"

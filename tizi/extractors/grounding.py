@@ -14,7 +14,38 @@ from ..provenance import UnitConverter, make_evidence, make_prov
 
 _MOD_CODE_RE = re.compile(r"\b([12][DS]-[ZN]\d{2,3})-[FX]\d\b")
 _TOK_RE = re.compile(r"[-\d.]+|>3000")
-_TENSION_RE = re.compile(r"(-J\d|-JG|-JD|GFJ|GJD)", re.IGNORECASE)
+_TENSION_RE = re.compile(
+    r"(-J[A-Z0-9]*|-SJ[A-Z0-9]*|-DJ[A-Z0-9]*|-ZJM[A-Z0-9]*|-FDJ[A-Z0-9]*|-N\d|GFJ|GJD)",
+    re.IGNORECASE,
+)
+_PAIR_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*[\(（]\s*(\d+(?:\.\d+)?)\s*[\)）]\s*$")
+
+
+def lookup_ground_spec(ground_lib: dict, model: str):
+    """按完整接地型号查《防雷接地装置图》材料表（沟通 4.11–4.12）。
+
+    - 长度取「接地体Φ12镀锌圆钢 · 长度（m）」行；
+    - 重量取「总重（kg）」行：型号带 A 后缀（双引下线）取括号内值，否则取括号外值。
+    返回 dict 或 None（型号不在图册中）。
+    """
+    m = re.fullmatch(r"([12][DS]-[ZN]\d{2,3})-([FX])(\d)(A?)", str(model or "").strip().upper())
+    if not m:
+        return None
+    entry = (ground_lib or {}).get(m.group(1))
+    if not entry:
+        return None
+    band = int(m.group(3))
+    with_a = bool(m.group(4))
+    lens = entry.get("len") or []
+    wts = (entry.get("wt_kg_a") if with_a else entry.get("wt_kg")) or []
+    if with_a and not entry.get("wt_kg_a"):
+        wts = []
+    return {
+        "module": m.group(1), "band": band, "with_a": with_a,
+        "length_m": float(lens[band - 1]) if len(lens) >= band else None,
+        "weight_kg": float(wts[band - 1]) if len(wts) >= band else None,
+        "page": entry.get("page"), "bbox": entry.get("bbox"),
+    }
 
 
 def _grab_nums(text: str, label: str, n: int = 7):
@@ -66,7 +97,7 @@ def _extract_grounding_by_grid(path: str, page_idx: int, mod: str, cache_dir=Non
         return None
 
     rows = gres.get("rows") or []
-    lens, wts = [], []
+    lens, wts, wts_a = [], [], []
     hit_boxes = []
     seen_mod = False
     for r in rows:
@@ -87,13 +118,19 @@ def _extract_grounding_by_grid(path: str, page_idx: int, mod: str, cache_dir=Non
                 if r.get("bbox"):
                     hit_boxes.append(r["bbox"])
         elif "总重" in joined and "单重" not in joined:
-            nums = []
+            nums, nums_a = [], []
             for t in texts[1:]:
+                m2 = _PAIR_RE.match(t)
+                if m2:
+                    nums.append(float(m2.group(1)))
+                    nums_a.append(float(m2.group(2)))
+                    continue
                 m = re.search(r"^\s*(\d+(?:\.\d+)?)\s*$", t)
                 if m:
                     nums.append(float(m.group(1)))
             if len(nums) >= 3:
                 wts = nums[:7]
+                wts_a = nums_a[:7] if len(nums_a) == len(nums) else []
                 if r.get("bbox"):
                     hit_boxes.append(r["bbox"])
 
@@ -107,7 +144,7 @@ def _extract_grounding_by_grid(path: str, page_idx: int, mod: str, cache_dir=Non
             round(max(b[2] for b in hit_boxes), 1),
             round(max(b[3] for b in hit_boxes), 1),
         ]
-    return lens, wts, bbox
+    return lens, wts, bbox, wts_a
 
 
 def parse_grounding_pdf(path, cache_dir=None):
@@ -129,11 +166,13 @@ def parse_grounding_pdf(path, cache_dir=None):
             )
             grid_hit = _extract_grounding_by_grid(path, pg["page"], mod, cache_dir=cache_dir)
             if grid_hit is not None:
-                lens, wts, grid_bbox = grid_hit
+                lens, wts, grid_bbox, wts_a = grid_hit
             else:
                 lens = _grab_nums(txt, "长度 （m）", 7) or _grab_nums(txt, "长度（m）", 7) or _grab_nums(txt, "长度(m)", 7)
                 raw_wt = _grab_nums(txt, "总重", 14)
                 wts = raw_wt[0::2][:7] if len(raw_wt) >= 14 else raw_wt[:7]
+                # 「64.3(76.4)」括号内为 A 后缀（双引下线）型号的总重
+                wts_a = raw_wt[1::2][:7] if len(raw_wt) >= 14 else []
                 grid_bbox = None
             if not models and not lens and not wts:
                 continue
@@ -145,6 +184,7 @@ def parse_grounding_pdf(path, cache_dir=None):
                 "models": models,
                 "len": lens[:7],
                 "wt_kg": wts[:7],
+                "wt_kg_a": list(wts_a[:7]),
                 "page": pg["page"] + 1,
                 "bbox": grid_bbox or _table_bbox(pg["words"], mod),
             }
@@ -263,15 +303,19 @@ def derive_grounding_for_tower(
         ))
 
     base_trace = f"塔型={ttype}, 呼高={h_num:g}m → 模块 {mod}；ρ={rv:g}Ω·m(第{band}档) → {model_name}"
-    st_model = "confirmed" if entry else "pending"
-    high_rho_tip = "（高阻区 ρ>2000Ω·m，建议同步核对清册生态/降阻接地装置）" if rv > 2000 else ""
-    note_model = (f"三源关联查表（结构册+电阻率+防雷接地图）{high_rho_tip}" if entry else "防雷接地图未匹配到该模块，待核")
+    high_rho_tip = "（高阻区 ρ>2000Ω·m，请核对清册生态/降阻接地装置）" if rv > 2000 else ""
+    note_model = (
+        f"备选反推（结构册+电阻率+防雷接地图，未经电气塔位表主资料核实）{high_rho_tip}"
+        if entry
+        else "防雷接地图未匹配到该模块，待人工核对"
+    )
 
+    # Q14：缺电气杆塔明细表主资料时，按电阻率反推的接地 4 列（含埋深 0.8m）一律标 pending，绝不静默写 confirmed
     return {
         "接地装置.型号": (
             model_name,
             make_prov(
-                "multi_join_lookup", conf=0.96 if entry else 0.6, status=st_model,
+                "multi_join_lookup", conf=0.82 if entry else 0.5, status="pending",
                 note=note_model, machine_value=model_name,
                 formula_trace=base_trace, evidences=evs,
             ),
@@ -279,9 +323,9 @@ def derive_grounding_for_tower(
         "接地装置.长度（m）": (
             g_len,
             make_prov(
-                "multi_join_lookup", conf=0.96 if g_len is not None else 0.0,
-                status="confirmed" if g_len is not None else "pending",
-                note="来自防雷接地装置图模块表" if g_len is not None else "未查到模块长度",
+                "multi_join_lookup", conf=0.82 if g_len is not None else 0.0,
+                status="pending",
+                note="按备选反推型号查防雷接地装置图模块表，待核实" if g_len is not None else "未查到模块长度",
                 machine_value=g_len, unit="m",
                 formula_trace=f"{base_trace} → 长度 {g_len} m" if g_len is not None else base_trace,
                 evidences=evs,
@@ -290,19 +334,19 @@ def derive_grounding_for_tower(
         "接地装置.埋深（m）": (
             0.8,
             make_prov(
-                "constant", conf=0.95, status="confirmed",
-                note="防雷接地装置图常规埋深 0.8m",
+                "constant", conf=0.78, status="pending",
+                note="按防雷接地装置图常规埋深 0.8m 候选（缺电气塔位表逐基埋深核实），待人工确认",
                 machine_value=0.8, unit="m",
-                formula_trace="设计通用标准埋深 = 0.8 m",
+                formula_trace="常规标准埋深候选 = 0.8 m（待核）",
                 evidences=evs[-1:] if entry else evs,
             ),
         ),
         "接地装置.常规接地镀锌接地材料重量（t）": (
             g_wt_t,
             make_prov(
-                "multi_join_lookup", conf=0.96 if g_wt_t is not None else 0.0,
-                status="confirmed" if g_wt_t is not None else "pending",
-                note="防雷接地图 kg 显式换算为 t" if g_wt_t is not None else "未查到模块重量",
+                "multi_join_lookup", conf=0.82 if g_wt_t is not None else 0.0,
+                status="pending",
+                note="按备选反推型号查防雷接地图 kg→t 换算，待核实" if g_wt_t is not None else "未查到模块重量",
                 machine_value=g_wt_t, unit="t",
                 formula_trace=f"{base_trace}；{wt_trace}" if wt_trace else base_trace,
                 evidences=evs,

@@ -269,41 +269,46 @@ def vlm_learn_layout_schema(
                     summary=f"本地高分同义词匹配通过 5 行自检：{target_sheet} (score={local_score:.2f})，零 VLM 调用",
                 )
 
-    if gateway is None or not gateway.configured:
+    use_vision = bool(gateway is not None and gateway.configured)
+    use_text = bool(not use_vision and gateway is not None and gateway.text_configured and fp.header_tokens)
+    if not use_vision and not use_text:
         return ToolResult(
             ok=False,
             code=ErrorCode.VLM_UNAVAILABLE,
-            summary="未配置视觉模型，无法对陌生设计院表头执行 VLM 学习（将继续使用本地默认规则）",
+            summary="当前未配置视觉/在线对话模型，跳过跨院表头学习（将继续使用本地确定性规则）",
             recoverable=True,
         )
 
-    # 3) 裁剪“表头 + 前 3 行样例”局部高清图发往 VLM（仅 1 张图）
-    crop_bbox = None
-    if data_rows:
-        top_rows = data_rows[: min(4, len(data_rows))]
-        bboxes = [r["bbox"] for r in top_rows if r.get("bbox")]
-        if bboxes:
-            crop_bbox = [
-                min(b[0] for b in bboxes),
-                min(b[1] for b in bboxes),
-                max(b[2] for b in bboxes),
-                max(b[3] for b in bboxes),
-            ]
-    crop_res = pdf_crop_render(
-        workspace=workspace,
-        pdf_path=pdf_path,
-        doc_id=f"{doc_id}_hdr",
-        page=int(page),
-        bbox=crop_bbox,
-        dpi=200,
-    )
-    if not crop_res.ok or not crop_res.data:
-        return ToolResult(ok=False, code=crop_res.code, summary=f"表头裁图失败：{crop_res.summary}", recoverable=True)
+    crop_abs = ""
+    crop_uri = None
+    if use_vision:
+        # 3) 裁剪“表头 + 前 3 行样例”局部高清图发往 VLM（仅 1 张图）
+        crop_bbox = None
+        if data_rows:
+            top_rows = data_rows[: min(4, len(data_rows))]
+            bboxes = [r["bbox"] for r in top_rows if r.get("bbox")]
+            if bboxes:
+                crop_bbox = [
+                    min(b[0] for b in bboxes),
+                    min(b[1] for b in bboxes),
+                    max(b[2] for b in bboxes),
+                    max(b[3] for b in bboxes),
+                ]
+        crop_res = pdf_crop_render(
+            workspace=workspace,
+            pdf_path=pdf_path,
+            doc_id=f"{doc_id}_hdr",
+            page=int(page),
+            bbox=crop_bbox,
+            dpi=200,
+        )
+        if not crop_res.ok or not crop_res.data:
+            return ToolResult(ok=False, code=crop_res.code, summary=f"表头裁图失败：{crop_res.summary}", recoverable=True)
+        crop_abs = crop_res.data["abs_path"]
+        crop_uri = crop_res.data["png_uri"]
 
-    crop_abs = crop_res.data["abs_path"]
-    crop_uri = crop_res.data["png_uri"]
-    prompt_ver = "vlm_layout_schema_v1"
-    sys_prompt, user_tmpl = load_prompt(prompt_ver)
+    prompt_ver = "vlm_layout_schema_v1" if use_vision else "llm_layout_schema_v1"
+    sys_prompt, user_tmpl = load_prompt("vlm_layout_schema_v1")
     cands = _CANDIDATE_FIELDS_BY_SHEET.get(target_sheet, ["字段1", "字段2", "备注"])
     user_prompt = user_tmpl.format(
         target_sheet=target_sheet,
@@ -311,6 +316,9 @@ def vlm_learn_layout_schema(
         col_count=fp.col_count,
         header_tokens=fp.header_tokens[:25],
     )
+    if use_text and sample_rows:
+        sample_preview_txt = "\n".join(f"行{i + 1}: {r[:15]}" for i, r in enumerate(sample_rows[:3]))
+        user_prompt += f"\n\n前 3 行表格文本样例：\n{sample_preview_txt}"
 
     # 最多尝试 2 次（首次 + 抽样自检失败后附带违规样例复核 1 次）
     last_profile: Optional[LayoutProfile] = None
@@ -318,12 +326,21 @@ def vlm_learn_layout_schema(
         call_prompt = user_prompt
         if attempt == 1 and last_profile and last_profile.sanity_report:
             call_prompt += f"\n\n上轮列映射未通过 5 行抽样物理值域自检，违规项：{last_profile.sanity_report.violations}，请修正列序号映射。"
-        raw, usage = gateway.call_vision_json(
-            system_prompt=sys_prompt,
-            user_prompt=call_prompt,
-            image_paths=[crop_abs],
-            prompt_version=prompt_ver,
-        )
+        if use_vision:
+            raw, usage = gateway.call_vision_json(
+                system_prompt=sys_prompt,
+                user_prompt=call_prompt,
+                image_paths=[crop_abs],
+                prompt_version=prompt_ver,
+            )
+        else:
+            raw, usage = gateway.call_text_json(
+                system_prompt=sys_prompt,
+                user_prompt=call_prompt,
+                prompt_version=prompt_ver,
+                max_tokens=1024,
+                cache_dir=cache_dir,
+            )
         col_map: dict[int, str] = {}
         for k, v in (raw.get("column_mapping") or {}).items():
             try:

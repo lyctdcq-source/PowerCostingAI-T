@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ReviewQueueItem(BaseModel):
@@ -23,6 +23,23 @@ class ReviewQueueItem(BaseModel):
     crop_uri: Optional[str] = None
     evidence_uri: Optional[str] = None
     conflict_candidates: list[dict[str, Any]] = Field(default_factory=list)
+
+    @field_validator("conflict_candidates", mode="before")
+    @classmethod
+    def _normalize_conflict_candidates(cls, v: Any) -> list[dict[str, Any]]:
+        if not v:
+            return []
+        if isinstance(v, dict):
+            return [dict(v)]
+        if not isinstance(v, (list, tuple)):
+            return [{"label": str(v), "value": v}]
+        out: list[dict[str, Any]] = []
+        for item in v:
+            if isinstance(item, dict):
+                out.append(dict(item))
+            elif item is not None:
+                out.append({"label": str(item), "value": item})
+        return out
 
 
 class HumanDecision(BaseModel):

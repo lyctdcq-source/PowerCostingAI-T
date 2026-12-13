@@ -28,6 +28,23 @@ def _cluster(words, tol):
     return lines
 
 
+_FIELD_TARGET_UNITS = {
+    "全重": "t",
+    "杆塔.全重(t)": "t",
+    "塔重": "t",
+    "呼称高": "m",
+    "杆塔.全高（m）": "m",
+    "基础正面根开（m）": "m",
+    "接地装置.长度（m）": "m",
+    "接地装置.埋深（m）": "m",
+    "接地装置.常规接地镀锌接地材料重量（t）": "t",
+    "地脚螺栓（kg）": "kg",
+    "线路亘长（km）": "km",
+    "人力运距（km）": "km",
+    "汽车运距（km）": "km",
+}
+
+
 def _col_of(xc, columns):
     for c in columns:
         if c["x0"] <= xc < c["x1"]:
@@ -35,6 +52,22 @@ def _col_of(xc, columns):
     return None
 
 
+def _apply_unit_override(cname: str, val_txt: str, unit_overrides: dict) -> str:
+    """ERR-3.2：全字段打通 UnitConverter 显式量纲换算（mm/cm/m/km、g/kg/t）。"""
+    if not val_txt or cname not in unit_overrides:
+        return val_txt
+    src_u = UnitConverter.norm_unit(str(unit_overrides[cname]))
+    dst_u = UnitConverter.norm_unit(_FIELD_TARGET_UNITS.get(cname, ""))
+    if not src_u or not dst_u or src_u == dst_u:
+        return val_txt
+    m_num = re.search(r"-?\d+(?:\.\d+)?", val_txt.replace(",", ""))
+    if not m_num:
+        return val_txt
+    try:
+        conv, _ = UnitConverter.convert(float(m_num.group()), src_u, dst_u, decimals=4)
+        return f"{conv:g}"
+    except ValueError:
+        return val_txt
 def _parse_with_grid(path, layout, layout_profile, cache_dir=None):
     """按 GridCellExtractor 框线网格 + LayoutProfile 动态列映射与单位覆盖无损提取（支持跨院与多行折行）。"""
     col_map: dict[int, str] = {}
@@ -83,12 +116,7 @@ def _parse_with_grid(path, layout, layout_profile, cache_dir=None):
                 if ci < 0 or ci >= len(texts):
                     continue
                 val_txt = str(texts[ci] or "").strip()
-                if cname in unit_overrides and val_txt:
-                    src_u = UnitConverter.norm_unit(str(unit_overrides[cname]))
-                    m_num = re.search(r"-?\d+(?:\.\d+)?", val_txt)
-                    if m_num and cname in ("全重", "杆塔.全重(t)", "塔重") and src_u == "kg":
-                        conv, _ = UnitConverter.convert(float(m_num.group()), "kg", "t", decimals=3)
-                        val_txt = f"{conv:g}"
+                val_txt = _apply_unit_override(cname, val_txt, unit_overrides)
                 cells[cname] = val_txt
                 cells[f"c{ci + 1}"] = val_txt
                 if ci < len(gcells):
@@ -128,15 +156,23 @@ def parse(path, layout, layout_profile=None, cache_dir=None):
     doc = pymupdf.open(path)
     rows = []
     for pno, page in enumerate(doc):
-        words = [w for w in page.get_text("words") if w[1] > top]
+        # ERR-2.3：续表页（pno >= 1）表头位置常高于首页大标题页，放宽上沿阈值防止误裁切续表顶部有效塔行
+        eff_top = top if pno == 0 else min(top, 36.0)
+        words = [w for w in page.get_text("words") if w[1] > eff_top]
         for line in _cluster(words, tol):
-            cells, cbox = {}, {}
+            cells, cbox, last_x1 = {}, {}, {}
             xs, ys, xe, ye = [], [], [], []
             for _, w in sorted(line, key=lambda t: t[1][0]):
                 k = _col_of((w[0] + w[2]) / 2, layout["columns"])
                 if not k:
                     continue
-                cells[k] = (cells.get(k, "") + w[4]).strip()
+                tok = str(w[4])
+                prev_txt = cells.get(k, "")
+                if prev_txt and k in last_x1 and (w[0] - last_x1[k]) > 2.2 and prev_txt[-1].isascii() and tok[:1].isascii():
+                    cells[k] = f"{prev_txt} {tok}".strip()
+                else:
+                    cells[k] = (prev_txt + tok).strip()
+                last_x1[k] = w[2]
                 b = cbox.get(k)
                 cbox[k] = [w[0], w[1], w[2], w[3]] if not b else [
                     min(b[0], w[0]), min(b[1], w[1]), max(b[2], w[2]), max(b[3], w[3])]

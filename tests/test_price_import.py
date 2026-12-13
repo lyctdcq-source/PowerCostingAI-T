@@ -40,6 +40,12 @@ class PriceLibraryHttpTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        cls._orig_data = server.DATA
+        cls._orig_price_file = server.PRICE_FILE
+        cls._orig_state = {k: server.STATE.get(k) for k in server.PRICE_KEYS}
+        cls._data_dir = tempfile.TemporaryDirectory()
+        server.DATA = Path(cls._data_dir.name)
+        server.PRICE_FILE = server.DATA / 'price_library.json'
         cls.httpd = server.LocalServer(('127.0.0.1', 0), server.Handler)
         cls.base = f'http://127.0.0.1:{cls.httpd.server_port}'
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
@@ -48,6 +54,10 @@ class PriceLibraryHttpTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.httpd.shutdown()
         cls.httpd.server_close()
+        server.DATA = cls._orig_data
+        server.PRICE_FILE = cls._orig_price_file
+        server.STATE.update(cls._orig_state)
+        cls._data_dir.cleanup()
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -57,7 +67,7 @@ class PriceLibraryHttpTests(unittest.TestCase):
             book.active.append(row)
         book.save(self.path)
         server.STATE.update(prices=[], versions=[], price_blocks=[], price_duplicates=[], price_rejected=[],
-                            price_results=[], messages=[])
+                            price_results=[], price_picks={}, messages=[])
         server.AUTH.failures.clear()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         self.call('/api/auth/login', {'username': 'admin', 'password': 'admin123!@#'})
@@ -202,7 +212,7 @@ class PriceReviewWiringTests(unittest.TestCase):
                          price=3530000, tax='含税', tax_rate=13.0, composition=1.0, period='20261031',
                          region='XX公司', block=1, block_label='主网设备', source='信息价1031.xlsx', row=3,
                          key=PL.item_key(dict(name='110kV三相三绕组油浸式电力变压器', spec='SSZ-63000/110', unit='台')))],
-            price_results=[], rows=[], messages=[], threshold=10, cost_tax='', stage=1, scope='',
+            price_results=[], price_picks={}, rows=[], messages=[], threshold=10, cost_tax='', stage=1, scope='',
             dataset=dict(label='样例', origin='', sources=[
                 dict({'序号': 1, 'Estimation_Name': '110kV三相三绕组油浸式电力变压器', '型号及规范': 'SSZ-63000/110',
                       'Estimation_Unit': '台', 'Estimation_Quantity': '1', 'Estimation_Price': '3800000',
@@ -229,7 +239,9 @@ class PriceReviewWiringTests(unittest.TestCase):
         self.assertNotIn('除税价', results[0]['conversion'])
         text = server.STATE['messages'][-1]['text']
         self.assertIn('按期次 20261031 的信息价完成比较 1 条', text)
-        self.assertIn('偏高 1 条', text)
+        # 设备按 5% / 10% / 20% 分档：+7.65% 为基本一致，不计入需关注
+        self.assertEqual((results[0]['band'], results[0]['group']), ('基本一致', '设备'))
+        self.assertIn('需关注 0 条', text)
         self.assertIn('未使用数量评审的成套结论', text)
         self.assertIn('无对应条目 2 条', text)
 

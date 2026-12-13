@@ -226,7 +226,9 @@ function markFieldError(){
 [userEl,passEl].forEach(el=>el.addEventListener('input',()=>{el.classList.remove('invalid');if(errorEl.textContent)errorEl.textContent='';}));
 
 const saved=readSaved();
+const devDefault=window.__PCA_DEV_LOGIN__;
 if(saved&&saved.username){userEl.value=saved.username;passEl.value=saved.password||'';rememberEl.checked=true;}
+else if(devDefault&&devDefault.username){userEl.value=devDefault.username;passEl.value=devDefault.password||'';rememberEl.checked=true;}
 
 document.getElementById('togglePw').addEventListener('click',()=>{
   const show=passEl.type==='password';

@@ -20,7 +20,7 @@ CONTRACTS = {
  'folder_discovery': {'name':'数据清洗·工程选表','functions':{'discovery_rules':0,'include_estimation_table':2,'include_inventory_table':2,'is_estimation_detail':1,'inventory_exclusion':2},'effect':'本地规则识别造价表与设计清册（不调用模型），回溯设计用量明细，并按人工基准核查'},
  'data_cleaning': {'name':'数据清洗','functions':{'include_file':1,'include_sheet':3,'transform_record':2},'effect':'重新读取当前工程并清洗，数量匹配和报告失效'},
  'material_matching': {'name':'物资数量匹配','functions':{'matching_guidance':0,'quantity_tolerance':0},'effect':'修改真实LLM配对专家提示或离线数量容差，重新执行匹配'},
- 'price_review': {'name':'信息价核对','functions':{'classify_price':2},'effect':'使用新代码重算价格核对结果'},
+ 'price_review': {'name':'信息价核对','functions':{'classify_price':3},'effect':'使用新代码重算价格核对结果'},
  'drawing_review': {'name':'图纸字段校核','functions':{'validate_fields':1},'effect':'重新执行提资字段工程校核'},
  'price_database': {'name':'价格库异常预警','functions':{'is_anomaly':3},'effect':'使用新代码重算变动预警'}
 }
@@ -106,7 +106,7 @@ def contract_tests(skill_id, code):
     elif skill_id=='material_matching':
         if not isinstance(run('matching_guidance'),str) or not 0<=run('quantity_tolerance')<=.5: raise ValueError('专家提示须为文本，离线容差应在0～0.5之间')
     elif skill_id=='price_review':
-        if any(run('classify_price',x,10) not in ('一致','基本一致','偏差','显著偏差') for x in (0,2,5,10,11,-15)): raise ValueError('价格档位不符合约定')
+        if any(run('classify_price',x,10,g) not in ('一致','基本一致','偏差','显著偏差') for x in (0,2,5,10,11,-15) for g in ('大宗金属材料','一般材料','设备')): raise ValueError('价格档位不符合约定')
     elif skill_id=='drawing_review':
         if not isinstance(run('validate_fields',[{'field':'杆塔总基数','value':'48'},{'field':'接地装置套数','value':'46'}]),list): raise ValueError('校核须返回冲突列表')
     elif skill_id=='price_database':
@@ -117,6 +117,7 @@ def contract_tests(skill_id, code):
 # 已发布过的内置模板摘要：数据目录中的技能与其中之一完全相同，说明用户没有改过，可随新模板升级
 SUPERSEDED_TEMPLATES={
     'folder_discovery':{'5a6d7ac2d28a50d995b4647aed8b513f01d91e504b27c12c8f0dbc9639df455a'},
+    'price_review':{'05272be8ebc8172e0002685e6d181fef3e956790021a415b76dfb767c5a44435'},
 }
 
 

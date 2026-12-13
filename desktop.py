@@ -89,7 +89,7 @@ def main():
     menus = [
         Menu('文件', [MenuAction('添加工程文件夹  Ctrl+O', action('folder')), MenuAction('导出审计包', action('export')), MenuSeparator(), MenuAction('退出登录', action('logout')), MenuAction('退出平台', window.destroy)]),
         Menu('编辑', [MenuAction('撤销  Ctrl+Z',action('undo')), MenuAction('重做  Ctrl+Y',action('redo')), MenuSeparator(), MenuAction('剪切  Ctrl+X',action('cut')), MenuAction('复制  Ctrl+C',action('copy')), MenuAction('粘贴  Ctrl+V',action('paste')), MenuAction('全选  Ctrl+A',action('selectAll')), MenuSeparator(), MenuAction('模型与连接',action('settings'))]),
-        Menu('视图', [MenuAction('当前对话',action('conversation')), MenuAction('侧栏  Ctrl+B',action('sidebar')), MenuAction('结果面板  Ctrl+J',action('panel')), MenuSeparator(), MenuAction('物资智能评审',action('quantity')), MenuAction('图纸识别与提资',action('drawing')), MenuAction('物资价格数据库',action('database')), MenuAction('电力知识库',action('knowledge')), MenuAction('土石方数智化算量',action('earthwork')), MenuAction('技能开发与管理',action('skills')), MenuSeparator(), MenuAction('全屏切换',window.toggle_fullscreen)]),
+        Menu('视图', [MenuAction('当前对话',action('conversation')), MenuAction('侧栏  Ctrl+B',action('sidebar')), MenuAction('结果面板  Ctrl+J',action('panel')), MenuSeparator(), MenuAction('物资智能评审',action('quantity')), MenuAction('图纸识别与提资',action('drawing')), MenuAction('物资价格数据库',action('database')), MenuAction('电力知识库',action('knowledge')), MenuAction('土石方数智化算量',action('earthwork')), MenuAction('本地脱敏工具',action('redact')), MenuAction('技能开发与管理',action('skills')), MenuSeparator(), MenuAction('全屏切换',window.toggle_fullscreen)]),
         Menu('帮助', [MenuAction('使用帮助  F1',action('help')), MenuAction('关于平台',action('about'))]),
     ]
     if httpd:
@@ -97,7 +97,7 @@ def main():
             selected=window.create_file_dialog(webview.FileDialog.FOLDER)
             return selected[0] if selected else ''
         def choose_file():
-            selected=window.create_file_dialog(webview.FileDialog.OPEN,file_types=('Excel 工作簿 (*.xlsx;*.xlsm)','所有文件 (*.*)'))
+            selected=window.create_file_dialog(webview.FileDialog.OPEN,file_types=('信息价文件 (*.xlsx;*.xlsm;*.pdf)','Excel 工作簿 (*.xlsx;*.xlsm)','价格信息凭据 PDF (*.pdf)','所有文件 (*.*)'))
             return selected[0] if selected else ''
         server.FOLDER_PICKER=choose_folder
         server.FILE_PICKER=choose_file
@@ -109,7 +109,13 @@ def main():
     def closing():
         log_close_request()
         if server.STATE.get('running'):
-            return window.create_confirmation_dialog('任务正在执行','关闭客户端将中断当前执行，已保存的检查点会保留。确定关闭？')
+            if not window.create_confirmation_dialog('任务正在执行','关闭客户端将中断当前执行，已保存的检查点会保留。确定关闭？'):
+                return False
+        try:
+            import local_llm_runtime
+            local_llm_runtime.stop()
+        except Exception:
+            pass
         return True
     window.events.closing += closing
 

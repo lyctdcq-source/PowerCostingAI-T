@@ -1,0 +1,31 @@
+{
+  "version": "2026.12.1",
+  "mcp_server": "powercosting_domain",
+  "playbooks": [
+    {
+      "chk_codes": ["CHK-03", "CHK-04", "CHK-06"],
+      "symptom": "塔材/导地线/光缆重量偏差或单重自校超过 ±2%",
+      "recommended_tools": [
+        "mcp__powercosting_domain__kg_calc_unit_weight"
+      ],
+      "action": "校验导地线 kg/km 与计件 kg/件量纲，排查 m↔km 或 kg↔t 千倍差。"
+    },
+    {
+      "chk_codes": ["CHK-08", "CHK-10", "CHK-14", "CHK-15"],
+      "symptom": "砼量/钢筋/导地线/OPGW 实际提取量较理论值高出 1.5%~6%",
+      "recommended_tools": [
+        "mcp__powercosting_domain__quota_lookup_loss_rate",
+        "mcp__powercosting_domain__aux_rules_get"
+      ],
+      "action": "核查清册是否已叠加定额施工操作损耗率、灌注桩充盈量或光缆整盘裕度。"
+    },
+    {
+      "chk_codes": ["CHK-13", "CHK-16", "CHK-17"],
+      "symptom": "串型归类、云南2021占地封顶或枚举口径争议",
+      "recommended_tools": [
+        "mcp__powercosting_domain__aux_rules_get"
+      ],
+      "action": "读取 rules.aux_20261208.yaml 最新生效开关与 CHK 权威口径，输出可溯源归因说明。"
+    }
+  ]
+}

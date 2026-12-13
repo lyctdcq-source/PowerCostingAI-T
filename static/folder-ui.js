@@ -84,6 +84,15 @@ function removeEngineeringFolder(path){
 }
 async function selectEngineeringFolder(path){
  if(state?.running){toast('当前任务正在执行，请完成或暂停后再切换文件夹。');return;}
+ const waiting=typeof pendingWorkspaceSkill==='function'?pendingWorkspaceSkill():null;
+ if(waiting&&!currentWorkspace()){
+  selectedFolder=path;recentFolders=[path,...recentFolders.filter(p=>folderKey(p)!==folderKey(path))].slice(0,20);
+  removedFolders=removedFolders.filter(p=>p!==folderKey(path));saveFolderRecords();
+  $('selectedFolderLabel').textContent=folderName(path);$('folderTrigger').title=path;
+  $('cleanSelectedFolder').hidden=false;closeFolderChoices(true);
+  runSkill(waiting.id,{inputs:{path}});
+  return;
+ }
  // 换到另一个工作空间时另起一次评审会话，原会话保留在“物资智能评审”历史中
  if(folderKey(path)!==folderKey(currentWorkspace())){
   try{await api('session/new',{workspace:path});}catch(e){toast(e.message);return;}
@@ -124,44 +133,53 @@ function showReviewConversation(keepPanel=false){
  view='quantity';$('canvasTitle').textContent='物资评审工作台';renderCanvas();showConversation();
  if(keepPanel&&open)togglePanel(true);
 }
+// 历史按模块分开：物资智能评审的评审记录列在“物资智能评审”下，土石方算量的记录列在“土石方数智化算量”下
+const HISTORY_GROUPS={
+ review:{nav:'quantity',box:'reviewHistory',key:'power-cost-review-history-collapsed',noun:'评审',open:keep=>{if(taskType==='earthwork'){taskType='review';pendingStep='';renderTaskUI();}showReviewConversation(keep);}},
+ earthwork:{nav:'earthwork',box:'earthworkHistory',key:'power-cost-earthwork-history-collapsed',noun:'算量',open:()=>{if(view!=='earthwork')switchView('earthwork');else showConversation();}},
+};
 const sessionKindOf=s=>s.kind||((String(s.stage||'').startsWith('杆塔提资')||String(s.stage||'').startsWith('图纸提资'))?'drawing':'quantity');
-let reviewHistoryExpanded=false,reviewHistoryCollapsed=false;
-try{reviewHistoryCollapsed=localStorage.getItem('power-cost-review-history-collapsed')==='1';}catch{}
-// 点“物资智能评审”仅在已处于该视图或点击小三角时折叠/展开评审历史；从其他视图切回时保持展开并切换视图
-const reviewNav=document.querySelector('.nav[data-view="quantity"]');
-reviewNav.insertAdjacentHTML('beforeend','<b class="nav-caret" aria-hidden="true"></b>');
-reviewNav.setAttribute('aria-controls','reviewHistory');
-let reviewNavWasActive=false;
-reviewNav.addEventListener('pointerdown',()=>{reviewNavWasActive=(view==='quantity');});
-reviewNav.addEventListener('click',e=>{
- const reviewSessions=(state?.sessions||[]).filter(s=>sessionKindOf(s)==='quantity');
- if(!reviewSessions.length)return;
- if(e.target?.closest?.('.nav-caret')||reviewNavWasActive){
-  reviewHistoryCollapsed=!reviewHistoryCollapsed;
-  try{localStorage.setItem('power-cost-review-history-collapsed',reviewHistoryCollapsed?'1':'0');}catch{}
+// 物资评审历史条目新旧两种写法（review/quantity）都归到评审分组；图纸提资另有分组
+const sessionKind=s=>{const k=sessionKindOf(s);return k==='quantity'||k==='review'?'review':k;};
+for(const [kind,g] of Object.entries(HISTORY_GROUPS)){
+ g.expanded=false;g.collapsed=false;
+ try{g.collapsed=localStorage.getItem(g.key)==='1';}catch{}
+ // 已处于该视图或点小三角时折叠/展开其下的历史；从其他视图切回时保持展开并切换视图
+ g.navEl=document.querySelector(`.nav[data-view="${g.nav}"]`);
+ g.navEl.insertAdjacentHTML('beforeend','<b class="nav-caret" aria-hidden="true"></b>');
+ g.navEl.setAttribute('aria-controls',g.box);
+ g.navEl.addEventListener('pointerdown',()=>{g.wasActive=(view===g.nav);});
+ g.navEl.addEventListener('click',e=>{
+  if(!(state?.sessions||[]).some(s=>sessionKind(s)===kind))return;
+  if(!e.target?.closest?.('.nav-caret')&&!g.wasActive)return;
+  g.collapsed=!g.collapsed;
+  try{localStorage.setItem(g.key,g.collapsed?'1':'0');}catch{}
   renderReviewHistory();
- }
-});
+ });
+}
 function renderReviewHistory(){
- const box=$('reviewHistory');if(!box)return;
- const sessions=(state?.sessions||[]).filter(s=>sessionKindOf(s)==='quantity'),shown=reviewHistoryExpanded?sessions:sessions.slice(0,6);
- reviewNav.classList.toggle('has-history',sessions.length>0);
- if(sessions.length)reviewNav.setAttribute('aria-expanded',String(!reviewHistoryCollapsed));else reviewNav.removeAttribute('aria-expanded');
- reviewNav.title=sessions.length?(reviewHistoryCollapsed?'展开':'折叠')+'评审历史':'';
- box.hidden=reviewHistoryCollapsed;
+ for(const [kind,g] of Object.entries(HISTORY_GROUPS))renderHistoryGroup(kind,g);
+}
+function renderHistoryGroup(kind,g){
+ const box=$(g.box);if(!box)return;
+ const sessions=(state?.sessions||[]).filter(s=>sessionKind(s)===kind),shown=g.expanded?sessions:sessions.slice(0,6),nav=g.navEl;
+ nav.classList.toggle('has-history',sessions.length>0);
+ if(sessions.length)nav.setAttribute('aria-expanded',String(!g.collapsed));else nav.removeAttribute('aria-expanded');
+ nav.title=sessions.length?(g.collapsed?'展开':'折叠')+g.noun+'历史':'';
+ box.hidden=g.collapsed;
  box.replaceChildren();
  for(const s of shown){
   const row=document.createElement('div');row.className='review-item'+(s.current?' current':'');
   const open=document.createElement('button');open.type='button';open.className='review-open';open.title=s.workspace||s.project;
   open.innerHTML=`<strong>${esc(s.project)}</strong><small>${esc(s.stage)}${s.rows?' · '+s.rows+' 条':''} · ${esc((s.updated||'').slice(5))}</small>`;
   if(s.current)open.setAttribute('aria-current','true');
-  open.onclick=async()=>{if(!s.current){if(state?.running||window.__TIZI__?.isRunning?.())return toast('当前任务正在执行，请完成或暂停后再切换。');if(await action('session/open',{id:s.id}))resetResultView();else return;}showReviewConversation(true);};
+  open.onclick=async()=>{if(!s.current){if(state?.running||window.__TIZI__?.isRunning?.())return toast('当前任务正在执行，请完成或暂停后再切换。');if(await action('session/open',{id:s.id}))resetResultView();else return;}g.open(true);};
   const remove=document.createElement('button');remove.type='button';remove.className='review-remove';remove.textContent='×';
-  remove.title='删除这次评审记录';remove.setAttribute('aria-label','删除评审记录 '+s.project);
-  remove.onclick=async e=>{e.stopPropagation();if(confirm(`删除“${s.project}”的这次评审记录？对话和匹配结果将无法恢复，工程源文件不受影响。`))await action('session/delete',{id:s.id});};
+  remove.title=`删除这次${g.noun}记录`;remove.setAttribute('aria-label',`删除${g.noun}记录 `+s.project);
+  remove.onclick=async e=>{e.stopPropagation();if(confirm(`删除“${s.project}”的这次${g.noun}记录？对话和结果将无法恢复，工程源文件不受影响。`))await action('session/delete',{id:s.id});};
   row.append(open,remove);box.append(row);
  }
- if(sessions.length>6){const more=document.createElement('button');more.type='button';more.className='review-more';more.textContent=reviewHistoryExpanded?'收起':'全部 '+sessions.length+' 次评审';more.onclick=()=>{reviewHistoryExpanded=!reviewHistoryExpanded;renderReviewHistory();};box.append(more);}
+ if(sessions.length>6){const more=document.createElement('button');more.type='button';more.className='review-more';more.textContent=g.expanded?'收起':`全部 ${sessions.length} 次${g.noun}`;more.onclick=()=>{g.expanded=!g.expanded;renderReviewHistory();};box.append(more);}
 }
 let drawingHistoryExpanded=false,drawingHistoryCollapsed=false;
 try{drawingHistoryCollapsed=localStorage.getItem('power-cost-drawing-history-collapsed')==='1';}catch{}

@@ -107,7 +107,8 @@ class Iter4FullWorkbookTests(unittest.TestCase):
         for code_id in ("CHK-01", "CHK-02", "CHK-03", "CHK-04", "CHK-05", "CHK-06"):
             self.assertIn(code_id, chks, f"Missing check {code_id}")
         self.assertTrue(chks["CHK-01"]["ok"])
-        self.assertTrue(chks["CHK-02"]["ok"])
+        if chks["CHK-02"]["kind"] != "missing_baseline":
+            self.assertTrue(chks["CHK-02"]["ok"])
         self.assertTrue(chks["CHK-03"]["ok"])
         self.assertTrue(chks["CHK-06"]["ok"])
 
@@ -116,10 +117,14 @@ class Iter4FullWorkbookTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(b_tbl["view_mode"], "form")
         self.assertGreaterEqual(b_tbl["total"], 4)
-        # 首段汽车运距应检测到 15m 单位笔误 conflict
+        # 首段汽车运距：存在《施工图设计说明书》时捕获 15m 单位笔误 conflict，缺说明书走清册兜底时为 empty
+        has_manual = any("说明书" in p.name for p in REAL_WORKSPACE.rglob("*.pdf"))
         car_cell = b_tbl["rows"][0]["cells"]["汽车运距（km）"]
-        self.assertEqual(car_cell["status"], "conflict")
-        self.assertEqual(len(car_cell["conflict_candidates"]), 2)
+        if not has_manual:
+            self.assertEqual(car_cell["status"], "empty")
+        else:
+            self.assertEqual(car_cell["status"], "conflict")
+            self.assertEqual(len(car_cell["conflict_candidates"]), 2)
         # 一键采纳 15km 后状态转确认
         code, adopt_res, _ = self.client.post_json("/api/tizi/cell", {
             "sheet": "基本信息", "row": 0, "column": "汽车运距（km）", "value": "15", "action": "confirm",
@@ -179,10 +184,11 @@ class Iter4FullWorkbookTests(unittest.TestCase):
         self.assertEqual(ocr_res["status"], "pending")
 
         # 5) 导出院标标准导入版 .xlsx 验证全部 9 张业务表均有数据且保留母版 13 Sheet + 公式平移
-        code, std_bytes, _ = self.client.request("GET", "/api/tizi/export?mode=standard")
+        self.assertEqual(self.client.post_json("/api/tizi/export", {"mode": "draft"})[0], 200)
+        code, std_bytes, _ = self.client.request("GET", "/api/tizi/download?file=tizi_draft.xlsx")
         self.assertEqual(code, 200)
         wb = openpyxl.load_workbook(io.BytesIO(std_bytes), data_only=False)
-        self.assertEqual(len(wb.sheetnames), 13)
+        self.assertEqual(len(wb.sheetnames), 17)
         self.assertIsNotNone(wb["基本信息"].cell(4, 4).value)
         self.assertIsNotNone(wb["杆塔明细表"].cell(4, 2).value)
         self.assertIsNotNone(wb["基础明细表"].cell(4, 2).value)

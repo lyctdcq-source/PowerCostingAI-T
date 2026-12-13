@@ -220,12 +220,12 @@ def _evict_lru(cdir: Path):
         _LOG.debug("page cache evict scan failed (%s): %s", cdir, exc)
 
 
-def render_page(path, page=0, dpi=110, clip=None, highlight=None, cache_dir=None):
+def render_page(path, page=0, dpi=110, clip=None, highlight=None, cache_dir=None, *, source_bytes=None):
     """渲染成 PNG 字节，支持磁盘 LRU 缓存（上限 200 张）。"""
     dpi = max(36, min(int(dpi), MAX_DPI))
     cdir = Path(cache_dir).resolve() if cache_dir else _RENDER_CACHE_DIR
     cache_file = None
-    if cdir:
+    if cdir and source_bytes is None:
         fp = feat_cache.file_fingerprint(path)
         key_parts = []
         if highlight:
@@ -244,7 +244,7 @@ def render_page(path, page=0, dpi=110, clip=None, highlight=None, cache_dir=None
             except OSError as exc:
                 _LOG.debug("page cache read failed (%s): %s", cache_file, exc)
 
-    doc = pymupdf.open(path)
+    doc = pymupdf.open(stream=source_bytes, filetype="pdf") if source_bytes is not None else pymupdf.open(path)
     try:
         if page < 0 or page >= len(doc):
             raise IndexError("页码超出范围")

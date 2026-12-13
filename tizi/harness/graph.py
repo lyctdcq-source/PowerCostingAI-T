@@ -145,7 +145,15 @@ class TiziGraphRunner:
             route_after_n8,
             {"n9_export": "n9_export", "n7_hitl_gate": "n7_hitl_gate"},
         )
-        builder.add_edge("n9_export", END)
+
+        def route_after_n9(state: GraphState) -> str:
+            return "n7_hitl_gate" if state.get("status") == "paused_hitl" else END
+
+        builder.add_conditional_edges(
+            "n9_export",
+            route_after_n9,
+            {"n7_hitl_gate": "n7_hitl_gate", END: END},
+        )
 
         return builder.compile(checkpointer=self._checkpointer)
 
@@ -174,7 +182,9 @@ class TiziGraphRunner:
             "max_vlm_schema_crops": int(max_vlm_schema_crops),
             "hitl_required": bool(hitl_required),
             "hitl_approved": False,
+            "approved_revision": "",
             "allow_draft_skip": False,
+            "signoff_note": "",
             "revisit_tasks": [],
             "revisit_results": [],
             "tried_crops": [],
@@ -193,16 +203,24 @@ class TiziGraphRunner:
         approve_export: bool = True,
         promote_memory: bool = False,
         allow_draft_skip: bool = False,
+        split_by_project: Optional[bool] = None,
+        include_aux_sheets: Optional[bool] = None,
+        signoff_note: str = "",
         on_stream: Optional[Callable[[str, Any], None]] = None,
     ) -> dict[str, Any]:
         """从 N7 持久化 Checkpoint 注入人工审核决策并恢复执行至 N8 -> N9（支持跨进程重启）。"""
         cfg = make_thread_config(self.session_id)
-        payload = {
+        payload: dict[str, Any] = {
             "decisions": list(decisions or []),
             "approve_export": bool(approve_export),
             "promote_memory": bool(promote_memory),
             "allow_draft_skip": bool(allow_draft_skip),
+            "signoff_note": str(signoff_note or "").strip(),
         }
+        if split_by_project is not None:
+            payload["split_by_project"] = bool(split_by_project)
+        if include_aux_sheets is not None:
+            payload["include_aux_sheets"] = bool(include_aux_sheets)
         for mode, chunk in self.graph.stream(Command(resume=payload), config=cfg, stream_mode=["updates", "custom"]):
             if on_stream is not None:
                 on_stream(mode, chunk)
@@ -228,6 +246,10 @@ class TiziGraphRunner:
     def replay_from_checkpoint(self, checkpoint_id: str, on_stream: Optional[Callable[[str, Any], None]] = None) -> dict[str, Any]:
         """节点级时间旅行重放（例如 VLM 502 后直接从 N4 检查点重跑，零重算 N1~N3）。"""
         cfg = make_thread_config(self.session_id, checkpoint_id=checkpoint_id)
+        snap = self.graph.get_state(cfg)
+        review_nodes = {"n7_hitl_gate", "n8_post_hitl", "n9_export"}
+        if review_nodes.intersection(snap.next or ()) or (snap.values or {}).get("current_node") in review_nodes:
+            raise ValueError("审核和导出节点请从当前作业继续，重放请选择抽取或校验检查点")
         for mode, chunk in self.graph.stream(None, config=cfg, stream_mode=["updates", "custom"]):
             if on_stream is not None:
                 on_stream(mode, chunk)
@@ -249,7 +271,11 @@ class TiziGraphRunner:
             "tried_crops": len(vals.get("tried_crops") or []),
             "revisit_results": list(vals.get("revisit_results") or []),
             "export_files": list(vals.get("export_files") or []),
+            "signoff_note": str(vals.get("signoff_note") or ""),
             "review_queue_uri": vals.get("review_queue_uri", ""),
+            "semantic_map_uri": vals.get("semantic_map_uri", ""),
+            "diagnosis_uri": vals.get("diagnosis_uri", ""),
+            "llm_mode": vals.get("llm_mode", getattr(self.gateway, "llm_mode", "")),
             "chk_report_uri": vals.get("chk_report_uri", ""),
             "layout_profiles_uri": vals.get("layout_profiles_uri", ""),
             "trace_summary": self.tracer.summarize(),

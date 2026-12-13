@@ -71,8 +71,17 @@ class DocumentTests(unittest.TestCase):
         self.assertIn('没有符合条件', tool_results(calls[1])[0]['error'])
         self.assertEqual(app.STATE['documents'], [])
 
+    def test_report_skill_from_chat_registers_the_same_document(self):
+        # 对话里说“生成成果报告”直接调用成果报告技能，不经过模型
+        calls = self.ask('生成成果报告')
+        self.assertEqual(calls, [])
+        card = next(m['skill'] for m in app.STATE['messages'] if m.get('skill'))
+        doc = app.STATE['material_artifacts'][0]
+        self.assertEqual((card['id'], card['status'], card['result']), ('review.report', 'done', doc['name']))
+        self.assertEqual((doc['kind'], app.STATE['stage'], app.STATE['messages'][-1]['open_file']), ('docx', 4, doc['id']))
+
     def test_report_tool_and_word_preview(self):
-        self.ask('生成成果报告', reply('', ('generate_report', {})), reply('报告已生成'))
+        self.ask('把评审结果写成 Word 报告', reply('', ('generate_report', {})), reply('报告已生成'))
         doc = app.STATE['material_artifacts'][0]
         self.assertEqual((doc['kind'], app.STATE['stage']), ('docx', 4))
         self.assertEqual(app.STATE['messages'][-1]['open_file'], doc['id'])

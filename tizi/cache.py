@@ -10,6 +10,7 @@
 import hashlib
 import json
 import os
+import re
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -21,7 +22,10 @@ _DOC_MEM = OrderedDict()       # fingerprint -> doc features dict
 _DRAW_MEM = OrderedDict()      # (fingerprint, page_idx) -> drawings summary dict
 _MAX_DOC_MEM = 48
 _MAX_DRAW_MEM = 256
-_CACHE_VERSION = 1
+_CACHE_VERSION = 2
+
+_BARCODE_WORD_RE = re.compile(r"^\*[A-Za-z0-9\-_:]+\*$")
+_GARBLED_CHAR_RE = re.compile(r"[\uE000-\uF8FF\uFFFD]")
 
 _DEFAULT_CACHE_ROOT = None
 
@@ -37,13 +41,17 @@ def get_cache_root():
 
 
 def file_fingerprint(path) -> str:
-    """计算 PDF 内容指纹：(size, mtime_ns, sha256_head64KB)。"""
+    """计算 PDF 全文件内容指纹：(size, mtime_ns, full_sha256)，消除仅读前 64KB 的碰撞盲区（ERR-1.6）。"""
     p = Path(path)
     st = p.stat()
     h = hashlib.sha256()
     h.update(f"{st.st_size}:{st.st_mtime_ns}:".encode("ascii"))
     with open(p, "rb") as f:
-        h.update(f.read(65536))
+        while True:
+            chunk = f.read(1 << 20)
+            if not chunk:
+                break
+            h.update(chunk)
     return h.hexdigest()[:24]
 
 
@@ -77,7 +85,7 @@ def get_doc_features(path, cache_dir=None, include_text=True):
 
     with _LOCK:
         hit = _DOC_MEM.get(fp)
-        if hit is not None:
+        if hit is not None and (not include_text or hit.get("has_text", True)):
             _DOC_MEM.move_to_end(fp)
             return hit
 
@@ -86,7 +94,11 @@ def get_doc_features(path, cache_dir=None, include_text=True):
     if cache_file and cache_file.is_file():
         try:
             data = json.loads(cache_file.read_text(encoding="utf-8"))
-            if data.get("version") == _CACHE_VERSION and data.get("fingerprint") == fp:
+            if (
+                data.get("version") == _CACHE_VERSION
+                and data.get("fingerprint") == fp
+                and (not include_text or data.get("has_text", True))
+            ):
                 data["path"] = abs_path
                 with _LOCK:
                     _put_lru(_DOC_MEM, fp, data, _MAX_DOC_MEM)
@@ -107,6 +119,11 @@ def get_doc_features(path, cache_dir=None, include_text=True):
                  w[4], int(w[5]), int(w[6]), int(w[7])]
                 for w in raw_words
             ]
+            eff_words = [
+                w for w in words
+                if not _BARCODE_WORD_RE.fullmatch(str(w[4]).strip())
+            ]
+            eff_n_words = len(eff_words)
             txt = ""
             if include_text:
                 try:
@@ -114,7 +131,12 @@ def get_doc_features(path, cache_dir=None, include_text=True):
                 except Exception:  # noqa: BLE001
                     txt = ""
             chars = len(txt) if include_text else sum(len(w[4]) for w in words)
+            sample_str = txt if include_text else " ".join(str(w[4]) for w in eff_words)
+            non_ws = sum(1 for ch in sample_str if not ch.isspace())
+            garbled_chars = len(_GARBLED_CHAR_RE.findall(sample_str)) if non_ws else 0
+            garbled_ratio = round(garbled_chars / max(non_ws, 1), 4) if non_ws else 0.0
             big_img, ink_bytes = _page_ink(pg, doc)
+            is_scanned = bool(eff_n_words <= 5 and int(big_img) >= 1_000_000)
             pages.append({
                 "page": i,
                 "width": round(float(pg.rect.width), 2),
@@ -123,6 +145,10 @@ def get_doc_features(path, cache_dir=None, include_text=True):
                 "text": txt,
                 "chars": chars,
                 "n_words": len(words),
+                "eff_n_words": eff_n_words,
+                "is_scanned": is_scanned,
+                "garbled_chars": garbled_chars,
+                "garbled_ratio": garbled_ratio,
                 "big_img_px": int(big_img),
                 "ink_bytes": int(ink_bytes),
             })
@@ -132,12 +158,14 @@ def get_doc_features(path, cache_dir=None, include_text=True):
     data = {
         "version": _CACHE_VERSION,
         "fingerprint": fp,
+        "has_text": bool(include_text),
         "path": abs_path,
         "n_pages": len(pages),
         "pages": pages,
     }
 
-    if cache_file:
+    # ERR-6.6：严禁将 include_text=False 的残缺特征写入磁盘缓存污染后续全文读取
+    if cache_file and include_text:
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             tmp = cache_file.with_suffix(".json.tmp")
@@ -147,7 +175,9 @@ def get_doc_features(path, cache_dir=None, include_text=True):
             pass
 
     with _LOCK:
-        _put_lru(_DOC_MEM, fp, data, _MAX_DOC_MEM)
+        existing = _DOC_MEM.get(fp)
+        if include_text or existing is None or not existing.get("has_text", True):
+            _put_lru(_DOC_MEM, fp, data, _MAX_DOC_MEM)
     return data
 
 

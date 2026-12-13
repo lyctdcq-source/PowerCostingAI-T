@@ -24,6 +24,9 @@ class ToolSpec:
     input_schema: Optional[Type[BaseModel]] = None
     artifact_subdir: str = "03_cv_segments"
     description: str = ""
+    source: str = "builtin"
+    annotations: Optional[dict[str, Any]] = None
+    input_json_schema: Optional[dict[str, Any]] = None
 
 
 class ToolRegistry:
@@ -52,6 +55,65 @@ class ToolRegistry:
 
         return _decorator
 
+    def register_mcp_tool(
+        self,
+        name: str,
+        side_effect: SideEffectLevel,
+        func: Callable[..., Any],
+        *,
+        source: str,
+        description: str = "",
+        artifact_subdir: str = "03_cv_segments",
+        input_json_schema: Optional[dict[str, Any]] = None,
+        annotations: Optional[dict[str, Any]] = None,
+    ) -> None:
+        """动态挂载受控 MCP 工具：严禁覆盖已有 builtin 内置核心工具（如 workbook_store_patch）。"""
+        existing = self._tools.get(name)
+        if existing is not None and existing.source == "builtin":
+            raise ValueError(f"禁止 MCP 工具覆盖内置工具：{name}")
+        if not str(source or "").startswith("mcp:"):
+            raise ValueError(f"MCP 工具 source 必须以 'mcp:' 开头：{source}")
+        self._tools[name] = ToolSpec(
+            name=name,
+            side_effect=side_effect,
+            func=func,
+            input_schema=None,
+            artifact_subdir=artifact_subdir,
+            description=description,
+            source=source,
+            annotations=dict(annotations) if isinstance(annotations, dict) else None,
+            input_json_schema=dict(input_json_schema) if isinstance(input_json_schema, dict) else None,
+        )
+
+    def unregister_prefix(self, prefix: str) -> list[str]:
+        """按名称前缀卸载非 builtin 工具，内置核心工具始终受保护。"""
+        removed: list[str] = []
+        if not prefix:
+            return removed
+        for name in list(self._tools.keys()):
+            spec = self._tools[name]
+            if spec.source != "builtin" and name.startswith(prefix):
+                del self._tools[name]
+                removed.append(name)
+        return removed
+
+    def unregister_by_source(self, source: str) -> list[str]:
+        """按 source 精确或前缀（如 'mcp:'）卸载 MCP 工具，严禁卸载 builtin。"""
+        removed: list[str] = []
+        if not source or source == "builtin":
+            return removed
+        for name in list(self._tools.keys()):
+            spec = self._tools[name]
+            if spec.source == "builtin":
+                continue
+            if spec.source == source or (source.endswith(":") and spec.source.startswith(source)):
+                del self._tools[name]
+                removed.append(name)
+        return removed
+
+    def builtin_names(self) -> set[str]:
+        return {name for name, spec in self._tools.items() if spec.source == "builtin"}
+
     def get(self, name: str) -> ToolSpec:
         if name not in self._tools:
             raise KeyError(f"未注册工具：{name}")
@@ -63,6 +125,7 @@ class ToolRegistry:
                 "name": spec.name,
                 "side_effect": spec.side_effect.value,
                 "description": spec.description,
+                "source": spec.source,
             }
             for spec in self._tools.values()
         ]
@@ -133,6 +196,8 @@ class ToolRegistry:
             msg = str(exc)
             if "越权" in msg:
                 code = ErrorCode.PATH_VIOLATION
+            elif "权限拒绝" in msg or "PERMISSION_DENIED" in msg:
+                code = ErrorCode.PERMISSION_DENIED
             elif "超时" in msg or "timeout" in msg.lower():
                 code = ErrorCode.VLM_TIMEOUT
             elif "限速" in msg or "429" in msg:

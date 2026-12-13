@@ -31,7 +31,9 @@ SEALED_MODULES = {'LLM_service'}  # 运行时按源码执行（每次匹配独�
 SKIP = {'conftest', 'knowledge_eval', 'package_payload', 'build_secure', 'installer'}
 EXCLUDES = ['pandas', 'numpy', 'matplotlib', 'scipy']
 APP_IMPORTS = ['webview', 'webview.platforms.winforms', 'webview.platforms.edgechromium', 'requests', 'openpyxl', 'xlrd',
-               'docx', 'pypdf', 'pypdfium2', 'PIL']
+               'docx', 'pypdf', 'pypdfium2', 'pymupdf', 'PIL', 'pdfplumber']
+TIZI_DATA_SUBDIRS = ('templates', 'config', 'prompts', 'skills', 'data')
+_TIZI_SKIP_DIRS = {'__pycache__', 'cache', 'defaults'}
 
 
 def log(text):
@@ -45,21 +47,86 @@ def run(args, **kwargs):
     return proc
 
 
+def _tizi_package_modules():
+    """递归扫描 tizi/**/*.py（排除 __pycache__/cache/defaults/test_*），返回 {模块名: 源码路径}。"""
+    tizi_root = ROOT / 'tizi'
+    if not tizi_root.is_dir():
+        return {}
+    mods = {}
+    for p in sorted(tizi_root.rglob('*.py')):
+        rel = p.relative_to(tizi_root)
+        if any(part in _TIZI_SKIP_DIRS or part.startswith('.') for part in rel.parts[:-1]):
+            continue
+        if p.stem.startswith('test_'):
+            continue
+        if p.name == '__init__.py':
+            mod_name = '.'.join(('tizi',) + rel.parts[:-1])
+        else:
+            mod_name = '.'.join(('tizi',) + rel.parts[:-1] + (p.stem,))
+        mods[mod_name] = p
+    return mods
+
+
+def _module_source_path(name):
+    pkg_init = ROOT / Path(*name.split('.')) / '__init__.py'
+    if pkg_init.is_file():
+        return pkg_init
+    return ROOT / Path(*name.split('.')).with_suffix('.py')
+
+
+def collect_tizi_defaults_datas():
+    """收集 tizi/defaults/ 下的纯文本与模板数据资产（严禁纳入任何 .py/.pyi/.pyc 源码文件）。"""
+    defaults_root = ROOT / 'tizi' / 'defaults'
+    if not defaults_root.is_dir():
+        return []
+    entries = []
+    for sub in TIZI_DATA_SUBDIRS:
+        sub_dir = defaults_root / sub
+        if not sub_dir.is_dir():
+            continue
+        for fp in sorted(sub_dir.rglob('*')):
+            if not fp.is_file():
+                continue
+            if any(part == '__pycache__' or part.startswith('.') for part in fp.relative_to(sub_dir).parts):
+                continue
+            if fp.suffix.lower() in ('.py', '.pyi', '.pyc', '.pyo'):
+                continue
+            dest_dir = str(Path('tizi') / 'defaults' / fp.relative_to(defaults_root).parent)
+            entries.append((str(fp), dest_dir))
+    for fp in sorted((ROOT / 'tizi' / 'prompts').glob('*.md')):
+        entries.append((str(fp), str(Path('tizi') / 'prompts')))
+    return entries
+
+
 def own_modules(roots):
-    """从入口出发，按 import 语句（含函数内导入）收集项目根目录下的模块。"""
-    local = {p.stem for p in ROOT.glob('*.py') if not p.stem.startswith('test_') and p.stem not in SKIP}
+    """从入口出发，按 import 语句（含函数内导入）收集根目录模块并递归纳入 tizi/**/*.py。"""
+    local = {p.stem: p for p in ROOT.glob('*.py') if not p.stem.startswith('test_') and p.stem not in SKIP}
+    tizi_mods = _tizi_package_modules()
+    all_local = dict(local)
+    all_local.update(tizi_mods)
     found, queue = set(), [Path(r).stem for r in roots]
+    tizi_expanded = False
     while queue:
         name = queue.pop()
-        if name in found or name not in local:
+        if name in found or name not in all_local:
             continue
         found.add(name)
-        tree = ast.parse((ROOT / f'{name}.py').read_text(encoding='utf-8'))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                queue += [a.name.split('.')[0] for a in node.names]
-            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
-                queue.append(node.module.split('.')[0])
+        if name == 'tizi' and not tizi_expanded:
+            tizi_expanded = True
+            queue.extend(tizi_mods.keys())
+        src_path = all_local[name]
+        src_text = src_path.read_text(encoding='utf-8')
+        try:
+            tree = ast.parse(src_text)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    queue += [a.name.split('.')[0] for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                    queue.append(node.module.split('.')[0])
+        except SyntaxError:
+            import re as _re
+            for _m in _re.finditer(r'^\s*(?:from\s+([A-Za-z_][A-Za-z0-9_]*)|import\s+([A-Za-z_][A-Za-z0-9_]*))', src_text, _re.M):
+                queue.append(_m.group(1) or _m.group(2))
     return found
 
 
@@ -74,21 +141,40 @@ def compile_modules(names):
     for folder in (src, out):
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
+    src_map = {}
     for name in names:
-        shutil.copy2(ROOT / f'{name}.py', src / f'{name}.py')
+        origin = _module_source_path(name)
+        rel = origin.relative_to(ROOT)
+        dst = src / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origin, dst)
+        src_map[name] = rel
     env = dict(os.environ, PYTHONPATH=str(TOOLS))
 
     def build(name):
-        run([sys.executable, '-m', 'nuitka', '--module', f'{name}.py', f'--output-dir={out}', '--remove-output',
+        rel = src_map[name]
+        out_dir = out / rel.parent if rel.parent != Path('.') else out
+        out_dir.mkdir(parents=True, exist_ok=True)
+        run([sys.executable, '-m', 'nuitka', '--module', str(rel), f'--output-dir={out_dir}', '--remove-output',
              '--assume-yes-for-downloads', '--mingw64', '--python-flag=no_docstrings', '--nofollow-imports', '--quiet',
              '--jobs=2'], cwd=src, env=env, stdout=subprocess.DEVNULL)
         return name
 
     log(f'编译 {len(names)} 个模块为本机代码：' + ', '.join(sorted(names)))
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 4) // 2))) as pool:
-        for name in pool.map(build, sorted(names, key=lambda n: -(ROOT / f'{n}.py').stat().st_size)):
+        for name in pool.map(build, sorted(names, key=lambda n: -_module_source_path(n).stat().st_size)):
             log('  已编译 ' + name)
-    built = {p.name.split('.')[0]: p for p in out.glob('*.pyd')}
+    built = {}
+    for p in out.rglob('*.pyd'):
+        rel_p = p.relative_to(out)
+        stem = p.name.split('.')[0]
+        if stem == '__init__' and rel_p.parent != Path('.'):
+            mod_key = '.'.join(rel_p.parent.parts)
+        elif rel_p.parent != Path('.'):
+            mod_key = '.'.join(rel_p.parent.parts + (stem,))
+        else:
+            mod_key = stem
+        built[mod_key] = p
     missing = set(names) - set(built)
     if missing:
         raise SystemExit('编译产物缺失：' + ', '.join(sorted(missing)))
@@ -117,11 +203,21 @@ def stub(name, code):
 
 def spec_text(script, compiled, analysed, datas, hidden, collect, exe):
     """Analysis 读取项目源码以收集依赖，随后从字节码归档中剔除项目模块，换成编译后的 .pyd。"""
+    bin_entries = []
+    pyd_root = WORK / 'pyd'
+    for mod_name, p in sorted(compiled.items()):
+        try:
+            rel_parent = p.relative_to(pyd_root).parent
+            dest = '.' if rel_parent == Path('.') else str(rel_parent)
+        except ValueError:
+            dest = '.'
+        bin_entries.append((str(p), dest))
+    own_roots = sorted({n.split('.')[0] for n in analysed})
     return f'''# 由 build_secure.py 生成
 from PyInstaller.utils.hooks import collect_all
-OWN = {sorted(analysed)!r}
+OWN = {own_roots!r}
 datas = {datas!r}
-binaries = [(p, '.') for p in {sorted(str(p) for p in compiled.values())!r}]
+binaries = {bin_entries!r}
 hiddenimports = {hidden!r}
 for package in {collect!r}:
     d, b, h = collect_all(package)
@@ -168,7 +264,10 @@ def build_app(compiled, sealed, analysed):
     icon = str(ROOT / 'assets' / 'app.ico')
     datas = [(str(ROOT / 'assets'), 'assets'), (str(ROOT / 'static'), 'static'), (str(ROOT / 'domain_knowledge'), 'domain_knowledge'), (str(ROOT / 'earthwork_data'), 'earthwork_data'),
              (str(ROOT / 'samples'), 'samples'), (str(ROOT / 'skills.json'), '.'), (str(ROOT / 'VERSION'), '.'),
-             (str(sealed / 'skill_templates'), 'skill_templates')] + [(str(sealed / f'{n}{protected.SEALED_SUFFIX}'), '.') for n in SEALED_MODULES]
+             (str(sealed / 'skill_templates'), 'skill_templates')] + [(str(sealed / f'{n}{protected.SEALED_SUFFIX}'), '.') for n in SEALED_MODULES] + collect_tizi_defaults_datas()
+    if (ROOT / 'local_llm').is_dir() and any((ROOT / 'local_llm').glob('*.gguf')):
+        datas.append((str(ROOT / 'local_llm'), 'local_llm'))
+        log('已随安装包内置本地小参数模型目录：local_llm/')
     # 加密引擎按源码执行，其依赖与技能允许导入的标准库模块须随包发布
     hidden = APP_IMPORTS + sorted(ALLOWED_IMPORTS) + sorted(SEALED_MODULES)
     exe = f'''exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='PowerCostAgent', debug=False, strip=False, upx=False,
@@ -194,7 +293,12 @@ def finish_app(compiled):
               and (p.parent in (app, internal) or (internal / 'skill_templates') in p.parents)]
     if leaked:
         raise SystemExit('安装目录中仍有项目源码：' + ', '.join(leaked))
-    protected_files = [internal / p.name for p in compiled.values()] + list(internal.rglob('*' + protected.SEALED_SUFFIX)) + \
+    pyd_root = WORK / 'pyd'
+    compiled_targets = [
+        (internal / p.relative_to(pyd_root)) if pyd_root in p.parents else (internal / p.name)
+        for p in compiled.values()
+    ]
+    protected_files = compiled_targets + list(internal.rglob('*' + protected.SEALED_SUFFIX)) + \
         [p for p in (internal / 'static').rglob('*') if p.is_file()] + [app / 'PowerCostSkillWorker.exe']
     count = protected.write_manifest(app, protected_files)
     log(f'完整性清单覆盖 {count} 个文件')

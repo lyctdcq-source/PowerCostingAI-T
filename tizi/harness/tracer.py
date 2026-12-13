@@ -44,10 +44,12 @@ class TraceWriter:
     def summarize(self) -> dict[str, Any]:
         rows = self.workspace.read_jsonl(self.rel_uri)
         vlm_calls = [r for r in rows if r.get("type") == "vlm"]
+        llm_calls = [r for r in rows if r.get("type") == "llm"]
         tool_calls = [r for r in rows if r.get("type") == "tool"]
         return {
             "total_events": len(rows),
             "tool_calls": len(tool_calls),
             "vlm_calls": len(vlm_calls),
-            "total_tokens": sum(int(r.get("total_tokens") or 0) for r in vlm_calls),
+            "llm_calls": len(llm_calls),
+            "total_tokens": sum(int(r.get("total_tokens") or 0) for r in (*vlm_calls, *llm_calls)),
         }

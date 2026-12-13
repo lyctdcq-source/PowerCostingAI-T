@@ -12,6 +12,8 @@ from pathlib import Path
 
 import openpyxl
 
+import price_attrs
+
 _DIGITS = '零一二三四五六七八九'
 # 只写需要改写的单位；表里的中文计量单位（台、套、面…）原样保留
 UNIT_ALIASES = {'t': '吨', '公吨': '吨', 'km': '千米', '公里': '千米', 'm': '米', '延米': '米', '米/根': '米',
@@ -27,7 +29,11 @@ _PERIOD_HINT = re.compile(r'(\d{4,8})\D*$')
 
 
 def text(value):
-    return '' if value is None else str(value).strip()
+    if value is None:
+        return ''
+    s = str(value).strip()
+    s = re.sub(r'(?<=\S)[\x01-\x08\x0b\x0c\x0e-\x1f]+(?=\S)', '-', s)
+    return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', s).strip()
 
 
 def number(value):
@@ -282,30 +288,137 @@ def label_blocks(items, blocks, labels):
 # 七千多条信息价不能整本塞进提示词，先由程序召回少量候选。型号是强标识符（SSZ-63000/110、
 # JL/LB1A-70/10），所以字母数字词加权；太常见的词（“电缆”“户外”）不参与召回。
 _WORD = re.compile(r'[A-Za-z0-9]+(?:[/×\-\.][A-Za-z0-9]+)*')
+_NOISE_WORDS = {'MM', 'CM', 'KG', 'KM', 'KV', 'KVA', 'MPA', 'PA', 'GB', 'DL', 'YB', 'JB', 'NB', 'TB', 'HG', '220V', '380V'}
+_CAT_PREFIX = re.compile(r'^[一二三四五六七八九十百零\d\.、\s（）()]+')
+DISCRETE_UNITS = {'个', '件', '只', '套', '台', '盏', '块', '片', '根', '支', '组', '座', '付', '副', '把', '扇', '面', '串', '条'}
 RECALL_MAX_DF = 0.08          # 出现在 8% 以上条目里的词太泛，跳过
 RECALL_MIN_DF = 30            # 但库很小时按比例会把所有词都滤掉，至少留到这个出现次数
-RECALL_LIMIT = 8              # 每条造价物资交给模型的候选数
+RECALL_LIMIT = 8              # 每条造价物资默认交给模型的候选数
+RECALL_LIMIT_LLM = 12         # LLM 语义召回后交给精排匹配的候选数
 MODEL_WORD_WEIGHT = 2.5       # 型号类词相对中文二元词的权重
 
 
+def clean_category_name(raw):
+    """去掉章节序号前缀（如“十七、电缆及光纤光缆”→“电缆及光纤光缆”，“17.3 电力电缆”→“电力电缆”）。"""
+    return _CAT_PREFIX.sub('', text(raw)).strip()
+
+
+def entry_category_label(entry):
+    return (clean_category_name(entry.get('subcategory'))
+            or clean_category_name(entry.get('category'))
+            or clean_category_name(entry.get('block_label'))
+            or '其他')
+
+
+def build_recall_catalog(prices):
+    """汇总信息价库的归一化分类目录，供大模型做类目路由：返回 (类目名 -> 条目下标列表, 目录说明文本)。"""
+    cat_map = {}
+    for pos, entry in enumerate(prices):
+        cat_map.setdefault(entry_category_label(entry), []).append(pos)
+    ordered = sorted(cat_map.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    catalog_text = '｜'.join(f'{name}({len(idxs)})' for name, idxs in ordered)
+    return cat_map, catalog_text
+
+
 def tokens(value):
-    """型号类词及其片段 + 中文二元词。
+    """型号类词及其片段 + 中文二元/三元词。
 
     这里不删空格：造价常写成“JL/LB20A 300/40”，删了空格就切不出“300/40”这个截面词。
     型号再按 / - × . 拆成片段，让“SSZ20-50000/110”和“SSZ-50000/110”能靠“50000”“110”互相召回。
-    没有分词器，中文按相邻两字切，够用来召回。
+    过滤纯单位/标准号缩写（MM、KG、GB），加入中文三元词提升核心品名（如“电线管”“投光灯”“伸缩节”）区分度。
     """
     flat = re.sub(r'[xX*×]', '×', unicodedata.normalize('NFKC', text(value))).upper()
     out = []
     for word in _WORD.findall(flat):
-        if len(word) >= 2:
+        if len(word) >= 2 and word not in _NOISE_WORDS:
             out.append(word)
         for part in re.split(r'[/×\-\.]', word):
-            if len(part) >= 2 and part != word:
+            if len(part) >= 2 and part != word and part not in _NOISE_WORDS:
                 out.append(part)
     chinese = re.sub(r'[^\u4e00-\u9fa5]', '', flat)
     out += [chinese[i:i + 2] for i in range(len(chinese) - 1)]
+    out += [chinese[i:i + 3] for i in range(len(chinese) - 2)]
     return out
+
+
+def _unit_rank_weight(entry_unit, cost_unit):
+    if unit_factor(entry_unit, cost_unit) is not None:
+        return 1.0
+    lu, ru = canonical_unit(entry_unit)[0], canonical_unit(cost_unit)[0]
+    if lu in DISCRETE_UNITS and ru in DISCRETE_UNITS:
+        return 0.92
+    return 0.6
+
+
+def semantic_recall(item, plan, prices, cat_map, postings, limit=RECALL_LIMIT_LLM):
+    """结合大模型给出的目标类目（categories）与同义改写词（queries）进行锁定类目 + 混合倒排召回。"""
+    if not prices:
+        return []
+    plan = plan or {}
+    if plan.get('in_scope') is False:
+        return []
+    queries = [text(q) for q in (plan.get('queries') or []) if text(q)]
+    chosen_cats = [text(c) for c in (plan.get('categories') or []) if text(c)]
+    locked_positions = set()
+    for c in chosen_cats:
+        if c in cat_map:
+            locked_positions.update(cat_map[c])
+        else:
+            # 容忍模型略写类目名（如“电缆套管”匹配“电线、电缆套管及其管件”）
+            for cname, idxs in cat_map.items():
+                if c in cname or cname in c:
+                    locked_positions.update(idxs)
+    base_toks = item_tokens(item)
+    syn_toks = set()
+    for q in queries:
+        syn_toks.update(tokens(q))
+    all_toks = base_toks | syn_toks
+    total = len(prices)
+    scores = {}
+    # 1. 在锁定类目内放宽词频上限，让类目内的规格词/品名词充分打分
+    if locked_positions:
+        for pos in locked_positions:
+            entry = prices[pos]
+            etoks = item_tokens(entry)
+            overlap = all_toks & etoks
+            if not overlap:
+                continue
+            sc = 0.0
+            for w in overlap:
+                df = len(postings.get(w) or ())
+                base_w = (MODEL_WORD_WEIGHT if _WORD.fullmatch(w) else (1.5 if len(w) == 3 else 1.0))
+                if w in syn_toks:
+                    base_w *= 1.25
+                sc += base_w / math.log(2 + max(1, df))
+            # 完整同义词子串命中加分（如“铜接线端子”“刚性阻燃管”“防火膨胀模块”）
+            efull = match_key(f'{entry.get("name") or ""} {entry.get("spec") or ""}')
+            for q in queries:
+                qk = match_key(q)
+                if len(qk) >= 3 and qk in efull:
+                    sc += 2.5
+            scores[pos] = sc * 2.2
+    # 2. 全局倒排兜底（防止少数物资分在“地区材料”或相邻类目被漏掉）
+    for word in all_toks:
+        hits = postings.get(word)
+        if not hits or len(hits) > max(total * RECALL_MAX_DF, RECALL_MIN_DF):
+            continue
+        weight = (MODEL_WORD_WEIGHT if _WORD.fullmatch(word) else (1.4 if len(word) == 3 else 1.0)) / math.log(2 + len(hits))
+        if word in syn_toks:
+            weight *= 1.2
+        for pos in hits:
+            if pos in locked_positions:
+                continue
+            scores[pos] = scores.get(pos, 0.0) + weight * (0.65 if locked_positions else 1.0)
+    if not scores:
+        return []
+    best = max(scores.values())
+    ranked = []
+    for pos, sc in scores.items():
+        entry = prices[pos]
+        val = (sc / best * 100) * _unit_rank_weight(entry.get('unit'), item.get('unit'))
+        ranked.append((entry, round(min(100.0, val), 1)))
+    ranked.sort(key=lambda pair: -pair[1])
+    return ranked[:limit]
 
 
 def item_tokens(item):
@@ -372,7 +485,29 @@ SUPPLY_TAX = {'甲设': '含税', '乙设': '除税', '甲材': '除税', '乙�
 MATERIAL_SUPPLIES = ('甲材', '乙材')
 MATERIAL_PENDING = '该条不在主材价差表中，表三甲单价是否已是市场价待确认'
 CALIBER_FIELDS = ('period', 'region', 'tax', 'basis')
+MATERIAL_VAT = 13.0           # 材料增值税率（%），除税信息价还原含税价时用
 BANDS_OK = ('一致', '基本一致')
+# 分档品类：大宗金属材料价格透明、档位最严；设备按供货方式（甲设/乙设）认定，档位最宽
+METALS = re.compile(r'导线|绞线|避雷线|地线|JL/|JLB|LGJ|钢筋|圆钢|角钢|槽钢|扁钢|工字钢|H型钢|型钢|钢板|钢管|塔材|铁塔|'
+                    r'铜母线|铜排|铝排|母线|TMY|LMY|紫铜|铜绞线|铝绞线', re.I)
+
+
+BANDS = {'大宗金属材料': (2, 5, 10), '一般材料': (3, 8, None), '设备': (5, 10, 20)}
+
+
+def default_band(delta, limit, group='一般材料'):
+    """内置档位，与可编辑技能 price_review 的默认版本相同；技能不可用时兜底。一般材料的显著偏差线取 limit。"""
+    consistent, basic, significant = BANDS.get(group, BANDS['一般材料'])
+    deviation = abs(delta)
+    return ('一致' if deviation <= consistent else '基本一致' if deviation <= basic
+            else '偏差' if deviation <= (significant or limit) else '显著偏差')
+
+
+def price_group(item):
+    """偏差分档用的品类：设备 / 大宗金属材料 / 一般材料。"""
+    if str(item.get('supply') or '').endswith('设'):
+        return '设备'
+    return '大宗金属材料' if METALS.search(f'{item.get("name") or ""} {item.get("spec") or ""}') else '一般材料'
 
 
 def unit_factor(info_unit, cost_unit):
@@ -401,6 +536,11 @@ def comparable_price(entry, cost_unit, cost_tax='除税'):
     if str(entry.get('tax') or '') == '含税' and rate > 0 and cost_tax == '除税':
         price /= 1 + rate / 100
         steps.append(f'÷(1+{rate:g}%) 得除税价 {money(round(price, 2))}')
+    elif str(entry.get('tax') or '') == '除税' and cost_tax == '含税':
+        # 甲供材料按含税价计列：除税信息价按材料增值税率还原为含税价再比
+        rate = rate or MATERIAL_VAT
+        price *= 1 + rate / 100
+        steps.append(f'×(1+{rate:g}%) 得含税价 {money(round(price, 2))}')
     composition = number(entry.get('composition')) or 1
     if composition != 1:
         price *= composition
@@ -463,8 +603,8 @@ def _caliber_conflict(item, entry):
     return ''
 
 
-def _settle(record, item, entry, cost_price, cost_tax, basis, threshold, classify, basis_note):
-    """对着一条信息价算偏差率并定档，证据链写明换算过程、口径与出处。"""
+def _settle(record, item, entry, cost_price, cost_tax, basis, threshold, classify, basis_note, factor=1.0):
+    """对着一条信息价算偏差率并定档，证据链写明换算过程、口径与出处。factor 为人工给近似物资定的换算系数。"""
     conflict = _caliber_conflict(item, entry)
     if conflict:
         record.update(status='口径不可比', reason=conflict)
@@ -476,21 +616,53 @@ def _settle(record, item, entry, cost_price, cost_tax, basis, threshold, classif
     if value is None:
         record.update(status='口径不可比', reason=why)
         return record
+    if factor != 1:
+        value *= factor
+        steps += f'；×近似系数 {factor:g} = {money(round(value, 2))}'
+    group = price_group(item)
+    audited = value
     delta = (cost_price - value) / value * 100
-    band = classify(delta, threshold)
-    source = f'{entry.get("source") or "信息价"} 第{entry.get("row") or entry.get("page")}行'
+    band = classify(delta, threshold, group)
+    spread = ''
+    low, high = number(entry.get('price_min')), number(entry.get('price_max'))
+    if low and high and high > low:
+        # 全省口径：参考价取各州市中位数；落在最低～最高之间的不超过“基本一致”，超出的按超出边界的幅度定档
+        scale = value / number(entry.get('price'))
+        low, high = low * scale, high * scale
+        record['range'] = [round(low, 2), round(high, 2)]
+        if low <= cost_price <= high:
+            if band not in BANDS_OK:
+                band = '基本一致'
+            spread = f'造价单价落在全省各州市区间 {money(round(low, 2))}～{money(round(high, 2))} 内，档位不超过基本一致'
+        else:
+            edge = high if cost_price > high else low
+            audited = edge                    # 审定单价取超出的那一侧边界：对造价最有利的全省价格
+            delta = (cost_price - edge) / edge * 100
+            band = classify(delta, threshold, group)
+            spread = (f'造价单价超出全省各州市区间 {money(round(low, 2))}～{money(round(high, 2))}，'
+                      f'按超出{"最高" if cost_price > high else "最低"}价的幅度 {delta:.2f}% 定档')
+        for name, extreme in (('最高', max), ('最低', min)):
+            regions = entry.get('regions') or {}
+            if regions:
+                where = extreme(regions, key=regions.get)
+                spread += f'；{name}价在{where}'
+    source = (f'{entry.get("source")} 第{entry.get("page")}页 序号{entry.get("row")}' if entry.get('sheet') == 'PDF'
+              else f'{entry.get("source") or "信息价"} 第{entry.get("row") or entry.get("page")}行')
     if entry.get('block'):
         source += f'（块{entry["block"]}{entry.get("block_label") or ""}）'
-    caliber = (f'造价未注明期次、区域等口径，按信息价 {entry.get("period") or ""} '
-               f'{entry.get("region") or ""} 参考比较' if item.get('loose') else
+    caliber = (f'按现价水平比较（信息价 {entry.get("period") or ""} {entry.get("region") or ""}），'
+               '差异含编制期以来的市场涨跌' if item.get('loose') else
                f'口径同为 {entry.get("period") or ""} {entry.get("region") or ""} '
                f'{entry.get("tax") or ""} {entry.get("basis") or ""}')
-    record.update(reference=entry, delta=delta, band=band, conversion=steps,
+    record.update(reference=entry, delta=delta, band=band, conversion=steps, group=group, ref_value=round(value, 2),
+                  audited=None if band in BANDS_OK else round(audited, 2),
                   direction='' if band in BANDS_OK else ('偏高' if delta > 0 else '偏低'),
                   status='已比较',
                   reason=f'{basis}；{steps}；偏差率 ({money(cost_price)} − {money(round(value, 2))}) '
                          f'÷ {money(round(value, 2))} × 100% '
-                         f'= {delta:.2f}%；造价单价按{cost_tax}价'
+                         f'= {(cost_price - value) / value * 100:.2f}%；按{group}分档'
+                         + (f'；{spread}' if spread else '')
+                         + f'；造价单价按{cost_tax}价'
                          + (f'；{basis_note}' if basis_note else '')
                          + f'；{caliber}；出处 {source}')
     return record
@@ -503,24 +675,26 @@ def compare(items, prices, options=None, classify=None):
     forced_tax = options.get('cost_tax') or ''      # 空＝按供货方式分口径，非空＝用户统一指定
     exclusions = {str(k): v for k, v in (options.get('exclusions') or {}).items()}
     picks = {str(k): v for k, v in (options.get('picks') or {}).items()}
+    web_refs = {str(k): v for k, v in (options.get('web_refs') or {}).items()}
     by_code = {e.get('code'): e for e in prices if e.get('code')}
-    classify = classify or (lambda delta, limit: ('一致' if abs(delta) <= 2 else '基本一致' if abs(delta) <= 5
-                                                  else '偏差' if abs(delta) <= limit else '显著偏差'))
+    classify = classify or default_band
     index = build_index(prices)
+    attr_index = price_attrs.build(prices)
     out = []
     for item in items:
         record = dict(item=item, reference=None, candidates=[], delta=None, band='不可比',
                       direction='', conversion='', reason='', status='')
         excluded = exclusions.get(str(item.get('source_id') or ''))
         supply = str(item.get('supply') or '')
-        cost_tax = forced_tax or SUPPLY_TAX.get(supply, '除税')
+        # 造价税口径：用户统一指定 > 价差表表头写明的口径 > 按供货方式的默认口径
+        cost_tax = forced_tax or item.get('cost_tax') or SUPPLY_TAX.get(supply, '除税')
         market = number(item.get('market_price'))
         material = supply in MATERIAL_SUPPLIES
         listed = number(item.get('price'))
         if material and market is not None:
             # 表三甲装材单价是基准期预算价，价差单列；比价要用价差表的市场价
-            cost_price, basis_note = market, ('造价侧取主材价差表的市场价（不含税），'
-                                              f'表三甲单价 {money(listed)} 为基准期预算价')
+            cost_price, basis_note = market, (f'造价侧取主材价差表的市场价（{"含税" if cost_tax == "含税" else "不含税"}）'
+                                              + ('' if listed == market else f'，表三甲单价 {money(listed)} 为基准期预算价'))
         else:
             cost_price, basis_note = listed, (MATERIAL_PENDING if material else '')
         record.update(cost_tax=cost_tax, cost_price=cost_price, basis_note=basis_note)
@@ -542,9 +716,26 @@ def compare(items, prices, options=None, classify=None):
                 basis = f'{who}指定参考条目' + (f'（置信度 {pick["confidence"]:g}）' if pick.get('confidence') else '')
                 if pick.get('reason'):
                     basis += f'：{pick["reason"]}'
-                _settle(record, item, entry, cost_price, cost_tax, basis, threshold, classify, basis_note)
+                factor = number(pick.get('factor')) or 1.0
+                if pick.get('approx'):
+                    basis += f'；近似物资作参考（系数 {factor:g}）'
+                eff_entry = entry
+                if (pick.get('unit_equiv')
+                        and unit_factor(entry.get('unit'), item.get('unit')) is None
+                        and canonical_unit(entry.get('unit'))[0] in DISCRETE_UNITS
+                        and canonical_unit(item.get('unit'))[0] in DISCRETE_UNITS):
+                    eff_entry = dict(entry, unit=item.get('unit'))
+                    basis += f'（单体计数单位 1{entry.get("unit")}=1{item.get("unit")}）'
+                _settle(record, item, eff_entry, cost_price, cost_tax, basis, threshold, classify, basis_note, factor)
+                if eff_entry is not entry:
+                    record['reference'] = entry
         else:
             found, basis, near = candidates(item, prices, index)
+            approx = []
+            if not found:
+                # 写法对不上时按属性判同：电缆型号电压芯数截面、导线结构截面、型钢品种规格
+                found, attr_basis, approx = price_attrs.lookup(item, attr_index)
+                basis = attr_basis or basis
             priced = []
             for entry in found:
                 conflict = _caliber_conflict(item, entry)
@@ -562,7 +753,23 @@ def compare(items, prices, options=None, classify=None):
                                          block_label=e.get('block_label'), notes=(e.get('notes') or '')[:60],
                                          comparable=v, reason=w) for v, _, w, e in priced]
             distinct = {round(v, 2) for v, _, _ in usable}
-            if not found and near:
+            if not found and approx:
+                shown = []
+                for entry, why in approx:
+                    value, _, unusable = comparable_price(entry, item.get('unit'), cost_tax)
+                    shown.append(dict(code=entry.get('code'), name=entry.get('name'), spec=entry.get('spec'),
+                                      unit=entry.get('unit'), price=entry.get('price'), block=entry.get('block'),
+                                      block_label=entry.get('block_label'), notes=(entry.get('notes') or '')[:60],
+                                      comparable=value, reason=why + (f'；{unusable}' if unusable else '')))
+                # 单位能换算的排前面，其余保持规格接近程度的顺序
+                shown = sorted(shown, key=lambda c: c['comparable'] is None)[:8]
+                values = [c['comparable'] for c in shown if c['comparable'] is not None]
+                span = (f'，换算后 {money(round(min(values), 2))}～{money(round(max(values), 2))}' if values else '')
+                record.update(status='近似物资', candidates=shown,
+                              reason=f'信息价没有同一物资，有本体相同、次要属性不同的近似物资 {len(approx)} 条'
+                                     f'（最接近：{shown[0]["reason"].split("；")[0]}{span}），只能作参考，不自动定档；'
+                                     '确认可比后可指定参考条目')
+            elif not found and near:
                 shown = '、'.join(f'{e.get("spec")}（{money(e.get("price"))} 元/{e.get("unit")}）' for e in near[:3])
                 record.update(status='型号不同', candidates=[dict(code=e.get('code'), name=e.get('name'),
                                                                spec=e.get('spec'), unit=e.get('unit'),
@@ -581,5 +788,67 @@ def compare(items, prices, options=None, classify=None):
                                                        '不自动取值，需人工指定参考条目')
             else:
                 _settle(record, item, usable[0][2], cost_price, cost_tax, basis, threshold, classify, basis_note)
-        out.append(record)
+        web_ref = web_refs.get(str(item.get('source_id') or ''))
+        if record['delta'] is None and web_ref and not excluded and cost_price is not None and cost_price > 0:
+            wprice = number(web_ref.get('price'))
+            if wprice is not None and wprice > 0:
+                wentry = dict(
+                    code=f'WEB-{item.get("source_id") or ""}',
+                    name=web_ref.get('name') or item.get('name') or '',
+                    spec=web_ref.get('spec') or item.get('spec') or '',
+                    unit=web_ref.get('unit') or item.get('unit') or '',
+                    price=wprice,
+                    tax=web_ref.get('tax') if web_ref.get('tax') in ('含税', '除税') else '含税',
+                    tax_rate=number(web_ref.get('tax_rate')) if number(web_ref.get('tax_rate')) is not None else 13.0,
+                    composition=1.0,
+                    period=web_ref.get('source_date') or '联网现价',
+                    region='联网检索',
+                    basis='联网市场参考价',
+                    source=web_ref.get('source_title') or '联网检索',
+                    url=web_ref.get('source_url') or '',
+                    notes=web_ref.get('reason') or '',
+                    web=True,
+                )
+                wbasis = f'信息价库无对应条目，联网检索参考价（{wentry["source"]}'
+                if web_ref.get('source_date'):
+                    wbasis += f'，{web_ref["source_date"]}'
+                wbasis += '）'
+                if web_ref.get('reason'):
+                    wbasis += f'：{web_ref["reason"]}'
+                _settle(record, item, wentry, cost_price, cost_tax, wbasis, threshold, classify, basis_note)
+                if record['status'] == '已比较':
+                    record['status'] = '联网比价'
+                    record['web_ref'] = web_ref
+        out.append(grade(record))
     return out
+
+
+GRADES = {'A': '同期信息价·同一物资', 'C': '近似物资·仅作参考', 'D': '联网市场价·仅供参考', 'E': '无参考价·建议询价'}
+INQUIRY = ('无对应条目', '型号不同', '候选多价', '指定条目已失效', '近似物资')
+
+
+def grade(record):
+    """参考价等级与核增减额。现价评审取最新一期信息价，同一物资即 A 级；近似物资（含按系数指定的）为 C 级，
+    只作参考、不作核增减依据；联网市场价为 D 级，仅供参考；找不到参考价的为 E 级，列入询价清单。
+    核增减额＝（审定单价 − 造价单价）× 数量，负数为核减；数量取造价设计用量，未含损耗。"""
+    pick = record.get('pick') or {}
+    status = record['status']
+    if status == '已比较':
+        record['grade'] = 'C' if pick.get('approx') else 'A'
+    elif status == '联网比价':
+        record['grade'] = 'D'
+    elif status in INQUIRY:
+        record['grade'] = 'C' if status == '近似物资' else 'E'
+    else:
+        record['grade'] = ''
+    record['inquiry'] = status in INQUIRY
+    if record['grade'] in ('C', 'D') and record.get('audited') is not None:
+        record['reason'] += '；联网市场价仅供参考，不作核增减依据' if record['grade'] == 'D' else '；近似参考，不作核增减依据'
+        record['audited'] = None
+    if record.get('basis_note') == MATERIAL_PENDING and record.get('audited') is not None:
+        record['reason'] += '；造价侧比价基准待确认（可能是预算价），暂不计核增减'
+        record['audited'] = None
+    qty = number(record['item'].get('quantity'))
+    record['adjust'] = (round((record['audited'] - record['cost_price']) * qty, 2)
+                        if record.get('audited') is not None and qty else None)
+    return record

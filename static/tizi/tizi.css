@@ -151,7 +151,7 @@
 
 /* 多表主工作区壳体：充满剩余视窗高度 */
 .tizi-wb-shell{display:flex;flex-direction:column;flex:1;min-height:0}
-.tizi-split{display:flex;flex:1;min-height:0;gap:0;overflow:hidden}
+.tizi-split{position:relative;display:flex;flex:1;min-height:0;gap:0;overflow:hidden;container-type:inline-size;container-name:tizi-split}
 .tizi-split-left{flex:1 1 56%;min-width:260px;display:flex;flex-direction:column;min-height:0}
 .tizi-split-resizer{width:8px;flex:0 0 8px;cursor:col-resize;position:relative;display:flex;align-items:center;justify-content:center}
 .tizi-split-resizer::after{content:'';width:2px;height:36px;border-radius:2px;background:#d6dbd8;transition:background .15s,height .15s}
@@ -161,6 +161,8 @@
   .tizi-split{flex-direction:column;overflow:auto}
   .tizi-split-resizer{display:none}
   .tizi-split-right{flex:none;max-width:100%;min-height:380px;margin-top:8px}
+  .tizi-ai-drawer{position:absolute;top:0;bottom:0;right:0;left:auto;margin-left:0;width:min(var(--tizi-ai-w,352px),calc(100% - 20px));z-index:30;box-shadow:-14px 0 36px rgba(15,42,32,.18),0 0 0 1px rgba(36,116,91,.16)}
+  .tizi-aid-edge-resizer{display:block}
 }
 
 /* 目标表卡片与单行紧凑头部（杜绝标题竖折成三行） */
@@ -171,8 +173,10 @@
 .tizi-toolbar .tizi-search{width:155px;min-width:110px;padding:4px 9px;font-size:12px;border-radius:7px}
 .tizi-toolbar-actions{display:flex;align-items:center;gap:5px;margin-left:auto;flex-wrap:wrap}
 
-.tizi-table-scroll{flex:1;min-height:180px;overflow:auto;border-bottom:1px solid #ececec;scrollbar-width:thin}
+.tizi-table-scroll{flex:1;min-height:180px;overflow:auto;border-bottom:1px solid #ececec;scrollbar-width:thin;contain:layout style}
+.tizi-table-scroll:focus{outline:none}
 .tizi-table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12.5px}
+.tizi-table tbody tr{content-visibility:auto;contain-intrinsic-size:30px}
 .tizi-table th{position:sticky;top:0;z-index:2;background:#f5f6f5;color:#4d5651;font-weight:600;padding:7px 10px;border-bottom:1px solid #e1e5e2;border-right:1px solid #ebeeec;white-space:nowrap}
 .tizi-table td{padding:6px 10px;border-bottom:1px solid #eff1ef;border-right:1px solid #f0f2f0;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis;cursor:cell;color:#26302b;transition:background .1s}
 .tizi-table td.tizi-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -186,28 +190,51 @@
 .tizi-table th.tizi-th-default{background:repeating-linear-gradient(-45deg,#f3f4f3,#f3f4f3 6px,#e9ecea 6px,#e9ecea 12px)!important;color:#6c7470}
 .tizi-table td.tizi-td-default{opacity:.88}
 
-/* 单元格语义状态色 */
+/* 单元格 6 态诚实语义视觉（严禁 AI/OCR 待审格披绿衣伪装确定性直提） */
 .tizi-st-extract{background:#f1f9f4}
 .tizi-st-rule{background:#eff5fc}
-.tizi-st-pending{background:#fef6e4;color:#7d4e08!important}
+.tizi-st-ai_pending{background:linear-gradient(135deg,#f8f0ff 0%,#fef6e6 100%);color:#572680!important;box-shadow:inset 3px 0 0 #8a42c8,inset 0 0 0 1px #e1caf5}
+.tizi-st-pending{background:#fef6e4;color:#7d4e08!important;box-shadow:inset 2.5px 0 0 #d48c1c}
 .tizi-st-conflict{background:#fdecea;color:#a52822!important;box-shadow:inset 0 0 0 1.5px #d94136}
 .tizi-st-manual{background:#eef4ff;box-shadow:inset 0 0 0 1.5px #2e6be6}
 .tizi-st-drawing{background:#e7f7f4;box-shadow:inset 0 0 0 1.5px #148a7a}
 .tizi-st-empty{background:#fafafa;color:#aeb5b0!important}
+.tizi-val-wrap{display:inline-flex;align-items:center;gap:5px;max-width:100%}
+.tizi-ai-badge{display:inline-flex;align-items:center;padding:0 5px;border-radius:4px;font-size:10px;font-weight:600;background:#efe0ff;color:#66289c;border:1px solid #d5b4f5;line-height:1.45;flex-shrink:0}
+.tizi-conflict-badge{display:inline-flex;align-items:center;padding:0 5px;border-radius:4px;font-size:10px;font-weight:600;background:#fde0dd;color:#a52822;border:1px solid #efb0aa;line-height:1.45;flex-shrink:0}
+.tizi-empty-pend{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:500;background:#fff8eb;color:#8c580a;border:1px dashed #dfae58}
+.tizi-empty-pend.ai{background:#faf2ff;color:#682b9e;border-color:#c89ef0}
+.badge.ai-pend{background:#f1e3ff;color:#622699;border:1px solid #d5b4f5}
+.tizi-th-virtual{background:linear-gradient(180deg,#eef5fa,#f5f8fb)!important;color:#395873!important}
+.tizi-td-virtual{background-image:linear-gradient(90deg,rgba(235,244,252,.45),rgba(235,244,252,.45))}
+.tizi-col-virt-tag{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;font-size:9.5px;font-weight:600;background:#dceaf7;color:#28557a;vertical-align:middle}
+.tizi-sheet-tier-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:600;vertical-align:middle}
+.tizi-sheet-tier-pill.core{background:#e5f4ec;color:#175943;border:1px solid #bddcce}
+.tizi-sheet-tier-pill.aux{background:#f2ecfb;color:#5c2d91;border:1px solid #d9c8f2}
+.tizi-resign-pulse{box-shadow:0 0 0 2px rgba(212,140,28,.28)!important}
 .tizi-table td.tizi-selected{outline:2px solid #24745b;outline-offset:-2px;z-index:2;position:relative}
 .tizi-inline-edit{width:100%;min-width:68px;padding:3px 6px!important;font-size:12.5px!important;border:1.5px solid #24745b!important;border-radius:4px!important;background:#fff!important}
 .tizi-unmapped-bar{margin:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;padding:6px 12px}
 
 /* 同屏右侧 PDF 聚焦对照面板（消灭大块灰洞） */
 .tizi-split-pdf{display:flex;flex-direction:column;flex:1;min-height:0;border:1px solid #d4ded9;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 4px 20px rgba(19,35,28,.06)}
-.tizi-split-pdf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-bottom:1px solid #e5ebe8;background:linear-gradient(180deg,#fafcfb,#f3f6f4);font-size:12px;flex-shrink:0}
+.tizi-split-pdf-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;border-bottom:1px solid #e5ebe8;background:linear-gradient(180deg,#fafcfb,#f3f6f4);font-size:12px;flex-shrink:0;flex-wrap:wrap}
+.tizi-split-file-sel{max-width:190px;min-width:96px;flex:1;padding:4px 7px!important;font-size:11.5px!important;border-radius:6px!important;border:1px solid #d2dcd6!important;background:#fff!important}
+.tizi-split-pg-nav{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#415049;font-variant-numeric:tabular-nums;flex-shrink:0}
 .tizi-split-pdf-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#152019;font-size:12px;font-weight:600;flex:1;min-width:0;padding-left:2px}
-.tizi-split-head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.tizi-split-icon-btn{border:1px solid #d3dbd6!important;background:#fff!important;color:#4a5650!important;font-size:11.5px!important;padding:5px 9px!important;border-radius:7px!important;transition:all .12s}
-.tizi-split-icon-btn:hover{border-color:#24745b!important;color:#1a5e47!important;background:#f4faf7!important}
-.tizi-split-pdf-stage{flex:1;min-height:170px;overflow:auto;background:repeating-conic-gradient(#e8ecea 0% 25%,#f2f4f3 0% 50%) 50%/16px 16px;display:flex;align-items:center;justify-content:center;padding:14px;scrollbar-width:thin}
-.tizi-split-paper{position:relative;display:inline-block;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04);border-radius:6px;overflow:hidden;width:100%;max-height:100%}
-.tizi-split-paper img{display:block;width:100%;height:auto}
+.tizi-split-head-actions{display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap}
+.tizi-split-icon-btn{border:1px solid #d3dbd6!important;background:#fff!important;color:#4a5650!important;font-size:11.5px!important;padding:4px 7px!important;border-radius:6px!important;transition:all .12s;cursor:pointer}
+.tizi-split-icon-btn:hover:not(:disabled){border-color:#24745b!important;color:#1a5e47!important;background:#f4faf7!important}
+.tizi-split-icon-btn:disabled{opacity:.42;cursor:not-allowed}
+.tizi-split-pdf-stage{flex:1;min-height:170px;overflow:auto;background:repeating-conic-gradient(#e8ecea 0% 25%,#f2f4f3 0% 50%) 50%/16px 16px;display:block;text-align:center;padding:12px;scrollbar-width:thin;user-select:none}
+.tizi-split-paper{position:relative;display:inline-block;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04);border-radius:6px;overflow:hidden;width:100%;cursor:grab;vertical-align:top}
+.tizi-split-paper.panning{cursor:grabbing}
+.tizi-split-paper.box-mode{cursor:crosshair}
+.tizi-split-paper img{display:block;width:100%;height:auto;pointer-events:none}
+.tizi-split-pick-bar{padding:7px 10px;background:#f2faf6;border-top:1px solid #cde4d8;display:flex;flex-direction:column;gap:5px;flex-shrink:0;font-size:11.5px}
+.tizi-split-pick-hint{color:#1b5541;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tizi-split-pick-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tizi-split-pick-controls input:not([type=checkbox]){flex:1;min-width:120px;padding:4px 8px!important;font-size:12px!important;border-radius:6px!important;border:1px solid #b8d8c8!important;background:#fff!important}
 .tizi-split-pdf-foot{padding:10px 12px 11px;border-top:1px solid #e5ebe8;background:linear-gradient(180deg,#fafcfb,#fff);font-size:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
 .tizi-split-meta-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;background:transparent;border:0;font-size:11.5px}
 .tizi-split-meta-card{padding:8px 10px;background:#fff;border:1px solid #e3eae6;border-radius:9px;box-shadow:0 1px 3px rgba(15,30,22,.04)}
@@ -249,8 +276,38 @@
 .tizi-sheet-dot.warn{background:#d48c1c}
 .tizi-sheet-dot.bad{background:#c93d33}
 .tizi-sheet-dot.muted{background:#c2c7c4}
+.tizi-sheet-dot.template{background:transparent;border:1.5px solid #5b8a7d;box-sizing:border-box}
+.tizi-sheet-tab.is-template-only .tizi-sheet-cnt{color:#557a70}
+.tizi-badge-skipped-lib{background:#eef3f7!important;color:#4a6173!important;border:1px solid #cedbe5!important;font-weight:500}
 .tizi-sheet-cnt{font-size:10.5px;color:#7b857f;font-variant-numeric:tabular-nums}
 .tizi-sheet-tab.active .tizi-sheet-cnt{color:#24745b}
+.tizi-sheet-tab.is-aux{opacity:.92}
+.tizi-sheet-tab.is-aux.active{border-color:#7442b8;color:#4d2487}
+.tizi-dock-grp{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:600;white-space:nowrap;flex-shrink:0}
+.tizi-dock-grp.core{background:#e4f3ec;color:#175943;border:1px solid #c3dfd1}
+.tizi-dock-grp.aux{background:#f0eaf9;color:#5a2f91;border:1px solid #d8cbf0}
+.tizi-dock-sep{width:1px;height:16px;background:#cfd6d2;margin:0 4px;flex-shrink:0}
+.tizi-dock-opt{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;background:#fff;border:1px solid #d8dfdb;font-size:11px;color:#44524b;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.tizi-dock-opt:hover{border-color:#24745b;color:#175943}
+
+/* 专项区块显性核对面板（在线监测） & 导出分级控制条 */
+.tizi-meta-panel{border:1px solid #d8e4dd;border-radius:10px;background:#fbfdfc;overflow:hidden}
+.tizi-meta-panel.has-warn{border-color:#e9c680;background:#fffdf8}
+.tizi-meta-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;cursor:pointer;font-size:12.5px;font-weight:600;color:#1d3329;background:linear-gradient(180deg,#f4f9f6,#fafcfb);list-style:none;flex-wrap:wrap}
+.tizi-meta-panel.has-warn .tizi-meta-sum{background:linear-gradient(180deg,#fef7e8,#fffcf5);color:#664008}
+.tizi-meta-hint{font-size:11px;font-weight:400;color:#6a7871}
+.tizi-meta-body{padding:10px 12px;border-top:1px solid #e6eee9}
+.tizi-meta-table{width:100%;border-collapse:collapse;font-size:12px}
+.tizi-meta-table th,.tizi-meta-table td{padding:6px 8px;border:1px solid #e4ebe7;vertical-align:middle}
+.tizi-meta-table th{background:#f3f7f5;color:#46544d;font-weight:600;text-align:left;white-space:nowrap}
+.tizi-meta-num{width:100%;min-width:68px;max-width:130px;padding:4px 6px!important;font-size:12px!important;text-align:right;border:1px solid #cfd9d3!important;border-radius:5px!important;background:#fff!important;font-variant-numeric:tabular-nums}
+.tizi-meta-num.is-warn{border-color:#d99426!important;background:#fff9ed!important}
+.tizi-meta-txt{width:100%;min-width:120px;padding:4px 6px!important;font-size:12px!important;border:1px solid #cfd9d3!important;border-radius:5px!important;background:#fff!important}
+.tizi-meta-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tizi-mon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.tizi-export-opts{display:flex;gap:14px;flex-wrap:wrap;padding:8px 10px;margin:6px 0;border-radius:8px;background:#f5faf7;border:1px solid #d7e8df}
+.tizi-hitl-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tizi-hitl-pager{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#5b6962}
 
 /* 基本信息分组表单视图（就地行内编辑，告别丑陋 prompt） */
 .tizi-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;padding:12px}
@@ -275,6 +332,46 @@
 dialog.tizi-dialog{width:min(1120px,94vw);max-width:94vw;height:min(86vh,820px);max-height:92vh;padding:20px 22px;overflow:hidden}
 dialog.tizi-dialog[open]{display:flex;flex-direction:column}
 dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94vh;padding:16px 20px}
+.tizi-relation-dialog{box-sizing:border-box;width:min(1040px,94vw);height:min(780px,88dvh);max-height:88dvh;margin:auto;padding:0;overflow:hidden}
+.tizi-relation-dialog[open]{display:flex;flex-direction:column}
+.tizi-relation-dialog [hidden]{display:none!important}
+.tizi-relation-header{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px;height:auto;padding:16px 20px 12px}
+.tizi-relation-header h2{margin:0;font-size:18px}
+.tizi-relation-header p{grid-row:2;grid-column:1/-1;margin:0;font-size:13px;overflow-wrap:anywhere}
+.tizi-relation-header [data-close]{grid-column:2;grid-row:1}
+.tizi-relation-tabs,.tizi-relation-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tizi-relation-tabs{padding:0 20px 12px;border-bottom:1px solid #dce3d5}
+.tizi-relation-tabs [aria-pressed=true]{border-color:#277456;background:#e7f3ec;color:#184b38;font-weight:600}
+.tizi-relation-body{min-height:0;flex:1;overflow:auto;padding:12px 20px 20px}
+.tizi-relation-status{margin:0;padding:9px 20px;border-top:1px solid #dce3d5}
+.tizi-relation-status:empty{display:none}
+.tizi-relation-dialog section{margin:0}
+.tizi-relation-filters{display:grid;grid-template-columns:minmax(140px,1fr) minmax(160px,2fr) auto;gap:10px;align-items:end;margin-bottom:12px}
+.tizi-relation-filters p{margin:0 0 7px;font-size:13px}
+.tizi-relation-table-scroll{overflow-x:auto}
+.tizi-relation-table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55}
+.tizi-relation-table th,.tizi-relation-table td{padding:8px;text-align:left;vertical-align:top;border-bottom:1px solid #e4e8df;overflow-wrap:anywhere}
+.tizi-relation-table th{color:#24372b}
+.tizi-relation-table thead th{background:#f2f6f2}
+.tizi-relation-table th:first-child{width:25%}
+.tizi-relation-table th:nth-child(2){width:25%}
+.tizi-relation-table small{display:block;color:#496252;font-weight:400}
+.tizi-relation-pending{color:#76501b}
+.tizi-chat-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tizi-chat-actions a.button{text-decoration:none}
+.tizi-chat-pending{display:block;padding:0 10px 5px;color:#496252;font-size:12px}
+.tizi-relation-dialog fieldset,.tizi-relation-scope{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0;padding:10px}
+.tizi-relation-dialog label{min-width:0;display:block}
+.tizi-relation-dialog input:not([type=checkbox]),.tizi-relation-dialog textarea,.tizi-relation-dialog select{display:block;width:100%;box-sizing:border-box;font:inherit}
+.tizi-relation-wide{grid-column:1/-1}
+.tizi-relation-dialog details{margin-top:10px}
+.tizi-relation-dialog blockquote{margin:4px 12px;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .tizi-relation-header,.tizi-relation-body,.tizi-relation-status{padding-left:12px;padding-right:12px}
+  .tizi-relation-tabs{padding-left:12px;padding-right:12px}
+  .tizi-relation-filters{grid-template-columns:1fr}
+  .tizi-relation-filters p{margin-bottom:0}
+}
 .tizi-dialog .dialog-head{margin-bottom:10px;flex-shrink:0}
 .tizi-dialog .dialog-head h2{margin:0;font-size:17px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
@@ -568,3 +665,3080 @@ dialog.tizi-drawing-dialog{width:95vw;max-width:1600px;height:93vh;max-height:94
 .tizi-sc-file-info small{display:block;font-size:10.5px;color:#738079;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tizi-sc-file-dl{font-size:12px;color:#1b6049;font-weight:650;flex-shrink:0;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#e8f4ed;border:1px solid #c5ddd2;transition:background .12s,border-color .12s}
 .tizi-sc-file:hover .tizi-sc-file-dl{background:#24745b;border-color:#24745b;color:#fff}
+
+/* ---------- N1-L 工程全貌语义地图 & N4-D 大模型专家归因诊断卡片 ---------- */
+.tizi-llm-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:#e4f4ec;color:#175c45;border:1px solid #bfe0d1;vertical-align:middle;margin-right:4px}
+.tizi-llm-tag.diag{background:#eef3fc;color:#274e8a;border-color:#c6d8f5}
+
+/* 中栏紧凑可折叠卡片 */
+.tizi-agent .tizi-llm-inline{margin:10px 0 0 26px;border-radius:11px;border:1px solid #d5e5dd;background:linear-gradient(180deg,#f7fbf9,#fff);overflow:hidden}
+.tizi-agent .tizi-llm-inline.tizi-llm-diag{border-color:#d5e0f0;background:linear-gradient(180deg,#f7faff,#fff)}
+.tizi-llm-inline-sum{list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 11px;cursor:pointer;user-select:none;font-size:12px;color:#1d2b24}
+.tizi-llm-inline-sum::-webkit-details-marker{display:none}
+.tizi-llm-inline-sum:hover{background:rgba(36,116,91,.04)}
+.tizi-llm-inline-title{font-weight:600;color:#1a2922}
+.tizi-llm-inline-caret{margin-left:auto;font-size:11px;color:#6c7b73}
+.tizi-llm-inline-caret::after{content:'展开 ▾'}
+.tizi-llm-inline[open] .tizi-llm-inline-caret::after{content:'收起 ▴'}
+.tizi-llm-inline-body{padding:0 11px 10px;border-top:1px dashed #e3ece7;display:flex;flex-direction:column;gap:8px;animation:tiziFadeIn .16s ease}
+.tizi-llm-inline.tizi-llm-diag .tizi-llm-inline-body{border-top-color:#e2e9f3}
+.tizi-llm-inline-foot{display:flex;justify-content:flex-end;padding-top:2px}
+
+/* 右栏完整卡片与共享内容样式 */
+.tizi-llm-card.tizi-llm-map{border-top:2.5px solid #24745b}
+.tizi-llm-card.tizi-llm-diag{border-top:2.5px solid #2e62b5}
+.tizi-llm-summary{margin:8px 0 0;padding:8px 11px;border-radius:8px;background:#f3faf6;border:1px solid #d4e8de;color:#1d352a;font-size:12.5px;line-height:1.55}
+.tizi-llm-summary.diag{background:#f4f8fe;border-color:#d4e2f7;color:#1e3354}
+.tizi-llm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tizi-llm-inline-body .tizi-llm-chips{margin-top:0}
+.tizi-llm-chip{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#f0f6f3;border:1px solid #d4e3dc;color:#24483a;font-size:11.5px;line-height:1.3}
+.tizi-llm-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tizi-llm-inline-body .tizi-llm-stats{margin-top:0}
+.tizi-llm-stat{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:#fff;border:1px solid #dce6e0;color:#415249;font-size:11px;font-variant-numeric:tabular-nums}
+.tizi-llm-stat b{color:#1b5c46;font-weight:600}
+.tizi-llm-role-pills{display:flex;flex-wrap:wrap;gap:5px}
+.tizi-llm-role-pill{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:2px 7px 2px 3px;border-radius:6px;background:#fff;border:1px solid #e2eae6;font-size:11px;color:#33423b}
+.tizi-llm-role-pill i{font-style:normal;font-size:10px;padding:1px 5px}
+.tizi-llm-role-pill span{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tizi-llm-notes{margin:8px 0 0;padding-left:18px;font-size:12px;color:#55635c;line-height:1.5}
+.tizi-llm-notes li{margin:2px 0}
+
+/* N4-D 专家归因条 */
+.tizi-diag-head-badges{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px}
+.tizi-diag-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:9px;margin-top:10px}
+.tizi-diag-list.compact{grid-template-columns:1fr;gap:6px;margin-top:0}
+.tizi-diag-item{padding:9px 11px;border-radius:9px;border:1px solid #e1e8e4;border-left:3.5px solid #24745b;background:#fff;display:flex;flex-direction:column;gap:5px}
+.tizi-diag-item.prio-high{border-color:#f0cbc7;border-left-color:#c93d33;background:#fffbfa}
+.tizi-diag-item.prio-medium{border-color:#f0dcb8;border-left-color:#d48c1c;background:#fffdf8}
+.tizi-diag-item.prio-low{border-color:#d2e5db;border-left-color:#24745b;background:#fafdfb}
+.tizi-diag-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tizi-diag-tags{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tizi-diag-code{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#edf1ef;color:#22312a;font-variant-numeric:tabular-nums}
+.tizi-diag-cat{font-size:11.5px;font-weight:600;color:#2c3a33}
+.tizi-diag-prio{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px}
+.tizi-diag-prio.prio-high{background:#fdecea;color:#a52822}
+.tizi-diag-prio.prio-medium{background:#fef5e4;color:#9d5f0a}
+.tizi-diag-prio.prio-low{background:#e7f5ee;color:#1a5e47}
+.tizi-diag-cause{margin:0;font-size:12px;color:#2e3a34;line-height:1.5}
+.tizi-diag-action{margin:0;padding:5px 8px;border-radius:6px;background:#f4f8f6;font-size:11.5px;color:#1b5340;line-height:1.45}
+.tizi-diag-item.prio-high .tizi-diag-action{background:#fdf2f1;color:#8c241d}
+.tizi-diag-item.prio-medium .tizi-diag-action{background:#fef8ec;color:#7e4e08}
+
+/* ---------- AI 对话修改 / 规则重提取 预览确认卡 & 批撤销条 ---------- */
+.tizi-agent .tizi-sc-proposal{margin:10px 0 0 26px;padding:10px 12px 11px;border-radius:12px;border:1px solid #c6dfd3;background:linear-gradient(180deg,#f5fbf8,#fff);display:flex;flex-direction:column;gap:8px}
+.tizi-sc-proposal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tizi-sc-proposal-title{font-size:12.5px;font-weight:600;color:#174737;display:inline-flex;align-items:center;gap:4px}
+.tizi-sc-proposal-rule{margin:0;padding:6px 9px;border-radius:7px;background:#eef7f2;border:1px solid #d2e6dc;font-size:11.5px;color:#1e3a2f;line-height:1.45}
+.tizi-prop-chk-strip{display:flex;flex-wrap:wrap;gap:6px}
+.tizi-prop-chk{font-size:11px;padding:2px 8px;border-radius:999px;background:#f0f3f1;color:#3d4b44;border:1px solid #dce3df}
+.tizi-prop-chk.good{background:#e7f6ee;color:#165c44;border-color:#bfe0d0}
+.tizi-prop-chk.bad{background:#fdecea;color:#a52822;border-color:#f0c3be}
+.tizi-prop-toolbar{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#5a6962}
+.tizi-prop-list{display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto;scrollbar-width:thin}
+.tizi-prop-row{display:flex;align-items:flex-start;gap:7px;padding:6px 8px;border-radius:8px;border:1px solid #e1ebe6;background:#fff;font-size:11.5px}
+.tizi-prop-row.warn{border-color:#f0c5c0;background:#fffafa}
+.tizi-prop-chkbox{padding-top:2px;cursor:pointer;flex-shrink:0}
+.tizi-prop-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.tizi-prop-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tizi-prop-col{font-size:11px;color:#5a6962;background:#f2f5f3;padding:0 5px;border-radius:4px}
+.tizi-prop-diff del{color:#8a948f;text-decoration:line-through;font-variant-numeric:tabular-nums}
+.tizi-prop-diff ins{color:#175c45;font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums}
+.tizi-prop-ev{font-size:10.5px;color:#6c7a73;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tizi-prop-warn{font-size:10.5px;color:#a52822}
+.tizi-agent .tizi-sc-batch-bar{margin:8px 0 0 26px;padding:6px 11px;border-radius:9px;border:1px dashed #c8dfd4;background:#f7fbf9;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#2c5646}
+
+/* ---------- 提资明细表右侧滑出 AI 修改抽屉（自适应推开/浮层） & 表内单元格实时 Diff 预览 ---------- */
+.tizi-ai-bar-toggle[aria-pressed="true"]{background:#e6f5ee!important;border-color:#24745b!important;color:#155a44!important;font-weight:600}
+.tizi-ai-bar-toggle.has-pending{background:#eef8f3!important;border-color:#24745b!important;color:#155a44!important;font-weight:600;box-shadow:0 0 0 2px rgba(36,116,91,.14)}
+.tizi-ev-ai-btn{border-color:#b8d9ca!important;color:#175c45!important;background:#f3faf6!important}
+.tizi-ev-ai-btn:hover{background:#e4f4ec!important;border-color:#24745b!important}
+.tizi-th-ai-pick{cursor:pointer;transition:background .12s,color .12s}
+.tizi-th-ai-pick:hover{background:#edf7f2!important;color:#155a44}
+.tizi-th-ai-locked{background:#dff3e9!important;color:#114d39!important;box-shadow:inset 0 -2px 0 #24745b}
+
+/* KPI 条内的轻量撤销回执芯片（抽屉关闭时显示，不挡表格） */
+.tizi-kpi-batch{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 9px;border-radius:999px;background:#e8f6ef;border:1px solid #bddccf;color:#155a44;font-size:11px;font-weight:500}
+.tizi-kpi-batch button{border:1px solid #b4d5c6;background:#fff;color:#165a44;border-radius:999px;padding:1px 7px;font-size:11px;cursor:pointer;line-height:1.3}
+.tizi-kpi-batch button:hover{background:#24745b;border-color:#24745b;color:#fff}
+.tizi-kpi-batch button.close{border:0;background:transparent;color:#6c867a;padding:0 3px}
+.tizi-kpi-batch button.close:hover{background:transparent;color:#1c2b24}
+
+/* 右侧滑出 AI 修改抽屉：宽屏无同屏原图时并排推开（可拖拽分隔条调宽），窄容器或开同屏原图时自动切为非模态右浮层（左边缘可拖拽调宽） */
+@keyframes tiziDrawerSlideIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.tizi-ai-resizer{width:10px;flex:0 0 10px}
+.tizi-ai-drawer{
+  position:relative;
+  flex:0 0 var(--tizi-ai-w,348px);
+  width:var(--tizi-ai-w,348px);
+  margin-left:0;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  background:#fff;
+  border:1px solid #cfe0d8;
+  border-radius:12px;
+  box-shadow:0 4px 18px rgba(17,45,34,.08);
+  overflow:hidden;
+  animation:tiziDrawerSlideIn .18s cubic-bezier(.22,.9,.36,1);
+}
+.tizi-aid-edge-resizer{
+  display:none;
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  width:7px;
+  cursor:col-resize;
+  z-index:5;
+  touch-action:none;
+}
+.tizi-aid-edge-resizer::after{
+  content:'';
+  position:absolute;
+  left:2px;
+  top:50%;
+  transform:translateY(-50%);
+  width:2px;
+  height:36px;
+  border-radius:2px;
+  background:transparent;
+  transition:background .15s,height .15s;
+}
+.tizi-aid-edge-resizer:hover::after,.tizi-aid-edge-resizer.dragging::after{
+  background:#24745b;
+  height:60px;
+}
+.tizi-split.split-on .tizi-ai-drawer{
+  position:absolute;
+  top:0;
+  bottom:0;
+  right:0;
+  left:auto;
+  margin-left:0;
+  width:min(var(--tizi-ai-w,360px),calc(100% - 28px));
+  z-index:30;
+  box-shadow:-14px 0 36px rgba(15,42,32,.18),0 0 0 1px rgba(36,116,91,.16);
+}
+.tizi-split.split-on .tizi-aid-edge-resizer{display:block}
+@container tizi-split (max-width: 879px){
+  .tizi-ai-resizer{display:none}
+  .tizi-ai-drawer{
+    position:absolute;
+    top:0;
+    bottom:0;
+    right:0;
+    left:auto;
+    margin-left:0;
+    width:min(var(--tizi-ai-w,352px),calc(100% - 20px));
+    z-index:30;
+    box-shadow:-14px 0 36px rgba(15,42,32,.18),0 0 0 1px rgba(36,116,91,.16);
+  }
+  .tizi-aid-edge-resizer{display:block}
+}
+@media(prefers-reduced-motion:reduce){.tizi-ai-drawer{animation:none}}
+
+.tizi-aid-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:linear-gradient(180deg,#f3faf6,#fafdfc);border-bottom:1px solid #e1ece6;flex-shrink:0}
+.tizi-aid-title{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:#15362a}
+.tizi-aid-title strong{white-space:nowrap;font-weight:650}
+.tizi-aid-spark{color:#24745b;font-size:14px;flex-shrink:0}
+.tizi-aid-sheet-tag{font-size:10.5px;padding:1px 7px;border-radius:999px;background:#e4f3ec;color:#185a44;border:1px solid #c3dfd2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.tizi-aid-head-acts{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+.tizi-aid-icon-btn{height:24px;padding:0 7px;border-radius:6px;border:1px solid transparent;background:transparent;color:#62756b;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.tizi-aid-icon-btn:hover{background:#e9f3ee;color:#154a38}
+.tizi-aid-icon-btn.close{width:24px;padding:0;font-size:12px}
+
+.tizi-aid-scope{padding:8px 12px;border-bottom:1px solid #edf2ef;background:#fbfdfc;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.tizi-aid-scope-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:2px;border-radius:8px;background:#edf2ef}
+.tizi-aid-scope-seg button{border:0!important;background:transparent!important;color:#52635b!important;font-size:11.5px!important;padding:4px 0!important;border-radius:6px!important;cursor:pointer;box-shadow:none!important;transition:all .12s}
+.tizi-aid-scope-seg button:hover:not(:disabled){color:#16382b!important}
+.tizi-aid-scope-seg button[aria-pressed="true"]{background:#fff!important;color:#155a44!important;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)!important}
+.tizi-aid-scope-seg button:disabled{opacity:.42;cursor:not-allowed}
+.tizi-aid-target{font-size:11.5px;color:#275242;background:#f0f8f4;border:1px solid #d4e7dd;border-radius:7px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.tizi-aid-body{flex:1;min-height:0;overflow:auto;padding:11px 12px;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin;background:#fcfdfd}
+.tizi-aid-empty{display:flex;flex-direction:column;gap:10px}
+.tizi-aid-empty p{margin:0;font-size:12px;line-height:1.55;color:#53635b;background:#f4f9f6;border:1px solid #deebe4;border-radius:9px;padding:9px 10px}
+.tizi-aid-empty b{color:#175c45}
+.tizi-aid-presets-inline{display:flex;flex-direction:column;gap:5px}
+.tizi-aid-presets-title{font-size:11px;font-weight:600;color:#62756c;padding-left:2px}
+.tizi-aid-preset-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 9px;border-radius:8px;border:1px solid #e1ebe6;background:#fff;color:#21382e;font-size:12px;text-align:left;cursor:pointer;transition:border-color .12s,background .12s}
+.tizi-aid-preset-btn:hover{border-color:#24745b;background:#f1f9f5;color:#145640}
+.tizi-aid-preset-btn i{font-style:normal;color:#7ca493;font-size:11px;flex-shrink:0}
+
+.tizi-aid-msg{display:flex;flex-direction:column;gap:3px;max-width:94%}
+.tizi-aid-msg.user{align-self:flex-end;align-items:flex-end}
+.tizi-aid-msg.bot{align-self:flex-start;align-items:flex-start}
+.tizi-aid-msg-meta{font-size:10.5px;color:#7c8c84;padding:0 3px}
+.tizi-aid-bubble{padding:7px 10px;border-radius:10px;font-size:12px;line-height:1.5;word-break:break-word}
+.tizi-aid-msg.user .tizi-aid-bubble{background:#24745b;color:#fff;border-bottom-right-radius:3px}
+.tizi-aid-msg.bot .tizi-aid-bubble{background:#f2f6f4;border:1px solid #dfe9e3;color:#23332c;border-bottom-left-radius:3px}
+.tizi-aid-msg.bot.warn .tizi-aid-bubble{background:#fef9ec;border-color:#edd7a9;color:#7d500a}
+.tizi-aid-msg.bot.err .tizi-aid-bubble{background:#fef2f1;border-color:#f0c3be;color:#a52822}
+.tizi-aid-msg.bot.good .tizi-aid-bubble{background:#ecf8f2;border-color:#c2e2d2;color:#165943}
+.tizi-aid-bubble.loading{color:#1d604b;background:#eef8f3;border-color:#c6e3d5}
+
+.tizi-aid-prop{display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:10px;border:1px solid #bcd9cb;background:linear-gradient(180deg,#f4fbf7,#fff);box-shadow:0 2px 10px rgba(23,90,68,.06)}
+.tizi-aid-prop-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tizi-aid-prop-title{font-size:12.5px;font-weight:650;color:#14533e}
+.tizi-aid-prop-meta{font-size:11px;color:#4f695d;font-variant-numeric:tabular-nums}
+.tizi-aid-prop-rule{margin:0;padding:6px 8px;border-radius:7px;background:#eaf6f0;border:1px solid #cde4d8;font-size:11.5px;color:#1b3b2f;line-height:1.45}
+.tizi-aid-switch-btn{width:100%;padding:5px 8px;border-radius:7px;border:1px dashed #24745b;background:#f3faf6;color:#165a44;font-size:11.5px;font-weight:500;cursor:pointer;text-align:center}
+.tizi-aid-switch-btn:hover{background:#e4f4ec}
+.tizi-aid-prop-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:2px}
+.tizi-aid-prop-list{max-height:240px}
+.tizi-prop-row.clickable .tizi-prop-main{cursor:pointer}
+.tizi-prop-row.clickable:hover{border-color:#98c8b3;background:#f7fcf9}
+.tizi-aid-prop-acts{display:flex;justify-content:flex-end;gap:7px;padding-top:5px;border-top:1px dashed #dfebe5}
+.tizi-aid-prop-acts .button,.tizi-aid-prop-acts .primary{padding:5px 11px!important;font-size:12px!important;border-radius:7px!important}
+
+.tizi-aid-batch{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;border:1px dashed #bedbcf;background:#f4fbf7;font-size:11.5px;color:#1a4f3d}
+.tizi-aid-batch b{display:block;font-weight:600}
+.tizi-aid-batch small{display:block;font-size:11px;color:#5d7469;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tizi-aid-batch .button{padding:4px 9px!important;font-size:11.5px!important;flex-shrink:0}
+
+.tizi-aid-foot{padding:8px 10px 10px;border-top:1px solid #e3ece7;background:#fff;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.tizi-aid-presets-pop{display:flex;flex-direction:column;gap:4px;max-height:132px;overflow:auto;padding-bottom:2px;scrollbar-width:thin}
+.tizi-aid-composer{display:flex;flex-direction:column;gap:5px;padding:7px 9px 7px;border-radius:10px;border:1px solid #c9dcd3;background:#f9fcfb;transition:border-color .14s,box-shadow .14s,background .14s}
+.tizi-aid-composer:focus-within{border-color:#24745b;background:#fff;box-shadow:0 0 0 3px rgba(36,116,91,.1)}
+.tizi-aid-textarea{
+  width:100%;
+  min-height:46px;
+  max-height:116px;
+  resize:none;
+  border:0!important;
+  outline:none!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  padding:0!important;
+  margin:0!important;
+  font-family:inherit;
+  font-size:12.5px;
+  line-height:1.45;
+  color:#1b2822;
+}
+.tizi-aid-textarea::placeholder{color:#8c9a93}
+.tizi-aid-composer-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:2px}
+.tizi-aid-hint{font-size:10.5px;color:#87968f}
+.tizi-aid-preset-toggle{border:1px solid #d2e3db;background:#f2f8f5;color:#1b5a44;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer}
+.tizi-aid-preset-toggle:hover,.tizi-aid-preset-toggle.active{border-color:#24745b;background:#e4f4ec}
+.tizi-aid-send{height:28px;padding:0 12px;border-radius:7px;border:0;background:#24745b;color:#fff;font-size:12px;font-weight:500;cursor:pointer;transition:background .12s;flex-shrink:0}
+.tizi-aid-send:hover:not(:disabled){background:#1b5c47}
+.tizi-aid-send:disabled{opacity:.52;cursor:not-allowed}
+
+/* 表格单元格内联 Diff 实时高亮 */
+.tizi-cell-ai-diff{background:#e7f8ef!important;outline:1.5px dashed #24745b;outline-offset:-2px}
+.tizi-cell-ai-warn{background:#fef2f1!important;outline:1.5px dashed #c93d33;outline-offset:-2px}
+.tizi-cell-diff{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.tizi-cell-diff-old{color:#86918b;text-decoration:line-through;font-size:11px}
+.tizi-cell-diff-arr{color:#24745b;font-weight:600;font-size:11px}
+.tizi-cell-diff-new{color:#12543e;font-weight:700}
+.tizi-cell-ai-warn .tizi-cell-diff-arr,.tizi-cell-ai-warn .tizi-cell-diff-new{color:#a52822}
+
+/* ==========================================================================
+   Phase 3：三步可视化「新工程冷启动向导」与设计院版式模板弹窗
+   ========================================================================== */
+dialog.tizi-onboard-dialog{width:min(980px,94vw);height:min(84vh,780px);padding:0!important;border-radius:14px;overflow:hidden}
+dialog.tizi-onboard-dialog[open]{display:flex;flex-direction:column}
+.tizi-onboard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:1px solid #e4ebe7;background:linear-gradient(180deg,#f5faf7,#fff);flex-shrink:0}
+.tizi-onboard-head h2{margin:0;font-size:17px;color:#172720;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tizi-onboard-stepper{display:flex;align-items:center;gap:8px;padding:10px 20px;background:#fafcfb;border-bottom:1px solid #e8eeeb;flex-shrink:0;overflow-x:auto}
+.tizi-onboard-stepper button{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:8px;border:1px solid #dce4df;background:#fff;color:#55635c;font-size:12.5px;cursor:pointer;white-space:nowrap;transition:all .14s}
+.tizi-onboard-stepper button em{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#edf2ef;color:#52615a}
+.tizi-onboard-stepper button.active{border-color:#24745b;background:#eaf6f0;color:#145640;font-weight:600}
+.tizi-onboard-stepper button.active em{background:#24745b;color:#fff}
+.tizi-onboard-stepper button.done em{background:#24745b;color:#fff}
+.tizi-ob-line{flex:1;min-width:16px;height:1.5px;background:#dce5e0}
+.tizi-onboard-body{flex:1;min-height:0;overflow:auto;padding:14px 20px;display:flex;flex-direction:column;gap:12px;background:#fbfdfc}
+.tizi-ob-card{background:#fff;border:1px solid #e0e8e3;border-radius:10px;padding:12px 14px}
+.tizi-ob-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.tizi-ob-card-head h3{margin:0;font-size:13.5px;font-weight:600;color:#1c2b24}
+.tizi-ob-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.tizi-ob-lbl{display:block;font-size:11.5px;color:#5e6c65;margin-bottom:5px;font-weight:500}
+.tizi-ob-folder-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:7px;background:#f5f8f6;border:1px solid #dfe7e2}
+.tizi-ob-folder-box code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#1f2e27}
+.tizi-ob-select,.tizi-ob-role-sel{padding:5px 8px!important;font-size:12px!important;border-radius:6px!important;border:1px solid #cfd9d3!important;background:#fff!important}
+.tizi-ob-select{width:100%}
+.tizi-ob-row-edited{background:#f1f8ff}
+.tizi-ob-tpl-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+.tizi-ob-tpl-card{padding:10px 12px;border-radius:9px;border:1px solid #dce5e0;background:#fcfdfd;transition:all .14s}
+.tizi-ob-tpl-card.active{border-color:#24745b;background:#eff9f4;box-shadow:0 0 0 1px rgba(36,116,91,.18)}
+.tizi-onboard-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 20px;border-top:1px solid #e4ebe7;background:#fff;flex-shrink:0}
+.tizi-onboard-status{font-size:12px;color:#246b52;min-height:18px}
+.tizi-onboard-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+
+/* ==========================================================================
+   v2 中栏统一交付卡（Unified Center Delivery Card）
+   单卡 5 态演进 · 低噪业务层次 · 窄栏自适应容器查询
+   ========================================================================== */
+.tizi-sc-chk.muted{border-color:#e4e8e6;background:#f7f8f7;color:#6c7771}
+
+.tizi-v2-card{
+  container-type:inline-size;
+  container-name:tizi-v2;
+  background:#fff;
+  border:1px solid #dde6e1;
+  border-radius:14px;
+  box-shadow:0 2px 12px rgba(17,36,28,.05);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.tizi-v2-card.running{border-color:#c6dfd3}
+.tizi-v2-card.action-needed{border-color:#e8d9be}
+.tizi-v2-card.ready{border-color:#c8e2d5}
+.tizi-v2-card.exported{border-color:#badbc9}
+.tizi-v2-card.error{border-color:#ecc6c2}
+
+/* Running 态头部与进度 */
+.tizi-v2-card.running .tizi-sc-prog{margin:0;border-radius:0}
+.tizi-v2-run-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px 8px;flex-wrap:wrap}
+.tizi-v2-run-title{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#17261f;min-width:0}
+.tizi-v2-run-title b{font-weight:600}
+.tizi-v2-card.running .tizi-agent-live{margin:0 14px 8px;padding:7px 10px;border-radius:8px;font-size:12px}
+.tizi-v2-card.running .tizi-sc-steps{margin:0;padding:4px 14px 10px}
+
+/* 1 行自动折叠顶部过程胶囊 + 内嵌图纸分册抽屉 */
+.tizi-v2-capsule{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  padding:8px 13px;
+  border:0;
+  border-bottom:1px solid #eaefec;
+  background:#f7faf8;
+  color:#4f5f57;
+  font-size:11.5px;
+  text-align:left;
+  cursor:pointer;
+  transition:background .12s,color .12s;
+}
+.tizi-v2-capsule:hover{background:#eff6f2;color:#1b5a45}
+.tizi-v2-capsule-left{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tizi-v2-capsule-left b{color:#1f3229;font-weight:600;font-variant-numeric:tabular-nums}
+.tizi-v2-capsule-arrow{color:#24745b;font-size:11px;flex-shrink:0}
+.tizi-v2-capsule-toggle{color:#24745b;font-weight:500;flex-shrink:0;white-space:nowrap}
+
+.tizi-v2-process-drawer{
+  padding:10px 14px 11px;
+  border-bottom:1px solid #e6ede9;
+  background:#fbfdfc;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  animation:tiziFadeIn .16s ease;
+}
+.tizi-v2-process-drawer .tizi-sc-steps{padding:0;margin:0}
+.tizi-v2-drawer-sec{
+  padding-top:8px;
+  border-top:1px dashed #dfeae4;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.tizi-v2-drawer-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#22342c}
+.tizi-v2-drawer-sum{margin:0;font-size:11.5px;line-height:1.5;color:#4a5c53}
+
+/* 执行摘要 + 状态徽章 */
+.tizi-v2-summary-row{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px 14px 8px;
+}
+.tizi-v2-summary{
+  margin:0;
+  font-size:13px;
+  line-height:1.55;
+  color:#192620;
+  font-weight:500;
+  flex:1;
+  min-width:0;
+}
+.tizi-v2-state-pill{
+  flex-shrink:0;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+  white-space:nowrap;
+  line-height:1.5;
+}
+.tizi-v2-state-pill.ok{background:#e7f6ee;color:#165c44;border:1px solid #c3e2d3}
+.tizi-v2-state-pill.warn{background:#fef6e4;color:#985c0b;border:1px solid #f0d7a3}
+.tizi-v2-state-pill.bad{background:#fdecea;color:#a52822;border:1px solid #f0c0bb}
+
+/* 4 卡业务 KPI 条（容器宽 < 460px 时自动切换 2x2） */
+.tizi-v2-kpis{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;
+  padding:2px 14px 12px;
+}
+@container tizi-v2 (max-width: 470px){
+  .tizi-v2-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.tizi-v2-kpi{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  padding:8px 10px;
+  border-radius:9px;
+  border:1px solid #e4ebe7;
+  background:#fafcfb;
+  text-align:left;
+  cursor:pointer;
+  transition:border-color .13s,background .13s,box-shadow .13s;
+  min-width:0;
+}
+.tizi-v2-kpi:hover{border-color:#9cc6b4;background:#f3faf6;box-shadow:0 2px 6px rgba(24,78,58,.06)}
+.tizi-v2-kpi-lbl{font-size:10.5px;color:#738079;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tizi-v2-kpi-val{font-size:13.5px;font-weight:650;color:#1b2822;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tizi-v2-kpi-val.good{color:#1b684e}
+.tizi-v2-kpi-val.warn{color:#a8640c}
+.tizi-v2-kpi-val.bad{color:#b53028}
+.tizi-v2-kpi-sub{font-size:10.5px;color:#828f88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+
+/* 修订待重签柔黄提示 & 错误框 */
+.tizi-v2-resign-banner{
+  margin:0 14px 10px;
+  padding:7px 10px;
+  border-radius:8px;
+  border:1px solid #edd6a4;
+  background:#fffaf0;
+  color:#80510a;
+  font-size:11.5px;
+  line-height:1.45;
+}
+.tizi-v2-err-box{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:12px 14px;
+  background:#fffafa;
+  color:#8f241d;
+}
+.tizi-v2-err-box b{display:block;font-size:13px;margin-bottom:2px}
+.tizi-v2-err-box p{margin:0;font-size:12px;line-height:1.5;color:#78332e}
+
+/* 统一风险分级清单（红区 / 黄区） */
+.tizi-v2-tier{
+  margin:0 14px 10px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.tizi-v2-tier-head{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:11.5px;
+  font-weight:600;
+  color:#3a4740;
+}
+.tizi-v2-tier.tier-red .tizi-v2-tier-head{color:#9a261f}
+.tizi-v2-tier.tier-amber .tizi-v2-tier-head{color:#8c540a}
+.tizi-v2-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+.tizi-v2-dot.red{background:#d43f35}
+.tizi-v2-dot.amber{background:#d88c1a}
+
+.tizi-v2-risk-list{display:flex;flex-direction:column;gap:6px}
+.tizi-v2-risk-item{
+  padding:9px 11px;
+  border-radius:9px;
+  border:1px solid #e5eae7;
+  background:#fff;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.tizi-v2-risk-item.tier-red{border-color:#f0c7c3;border-left:3px solid #d43f35;background:#fffbfb}
+.tizi-v2-risk-item.tier-amber{border-color:#f0dcb6;border-left:3px solid #d88c1a;background:#fffdf8}
+.tizi-v2-risk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tizi-v2-risk-title{display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:#1b2721;flex-wrap:wrap}
+.tizi-v2-risk-title b{font-weight:600}
+.tizi-v2-risk-tag{padding:0 5px;border-radius:4px;font-size:10px;font-weight:650;line-height:1.55;flex-shrink:0}
+.tizi-v2-risk-tag.tier-red{background:#fde5e3;color:#a52822}
+.tizi-v2-risk-tag.tier-amber{background:#fef1d6;color:#8f5509}
+.tizi-v2-chk-code{font-size:10.5px;color:#7a8780;font-variant-numeric:tabular-nums}
+.tizi-v2-risk-metric{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#54625b;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.tizi-v2-delta{font-style:normal;padding:0 5px;border-radius:4px;font-size:10.5px;font-weight:600}
+.tizi-v2-delta.tier-red{background:#fdecea;color:#a52822}
+.tizi-v2-delta.tier-amber{background:#fef4df;color:#945909}
+.tizi-v2-risk-cause{
+  margin:0;
+  font-size:11.5px;
+  line-height:1.48;
+  color:#43524b;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.tizi-v2-risk-cause b{color:#273830;font-weight:600}
+.tizi-v2-risk-acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding-top:2px}
+
+/* 聚合单元格待办条（替代 15 页单元格表格） */
+.tizi-v2-cell-bar{
+  margin:0 14px 10px;
+  padding:8px 11px;
+  border-radius:9px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:11.5px;
+  line-height:1.45;
+}
+.tizi-v2-tier .tizi-v2-cell-bar{margin:0}
+.tizi-v2-cell-bar.is-conflict{background:#fef3f2;border:1px solid #f0c2bd;color:#8f241d}
+.tizi-v2-cell-bar.is-pending{background:#f7faf8;border:1px solid #dbe6e0;color:#2c3d35}
+
+/* Tier 3 灰区脚注（单行弱提示） & 草稿快捷条 */
+.tizi-v2-muted-foot{
+  margin:0 14px 10px;
+  padding:6px 10px;
+  border-radius:7px;
+  background:#f5f7f6;
+  color:#6c7872;
+  font-size:11px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.tizi-v2-muted-txt{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.tizi-v2-muted-txt i{font-style:normal;color:#8a9690}
+.tizi-v2-muted-links{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
+.tizi-v2-foot-link{
+  border:0;
+  background:transparent;
+  padding:0;
+  color:#24745b;
+  font-size:11px;
+  font-weight:500;
+  cursor:pointer;
+  text-decoration:none;
+}
+.tizi-v2-foot-link:hover{text-decoration:underline;color:#175541}
+
+.tizi-v2-draft-strip{
+  margin:0 14px 10px;
+  padding:6px 10px;
+  border-radius:7px;
+  border:1px dashed #c8ddd3;
+  background:#f6fbf8;
+  color:#295142;
+  font-size:11.5px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+/* 带偏差签发内联抽屉 */
+.tizi-v2-waiver-drawer{
+  margin:0 14px 10px;
+  padding:11px 12px;
+  border-radius:10px;
+  border:1px solid #e8ca93;
+  background:linear-gradient(180deg,#fffbf2,#fff);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  animation:tiziFadeIn .16s ease;
+}
+.tizi-v2-waiver-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:650;color:#7e4b08}
+.tizi-v2-waiver-close{border:0;background:transparent;color:#8e7147;cursor:pointer;font-size:12px;padding:2px 5px;border-radius:5px}
+.tizi-v2-waiver-close:hover{background:#f8ebd2;color:#5c3706}
+.tizi-v2-waiver-list{margin:0;padding-left:16px;font-size:11.5px;color:#4f4331;line-height:1.5}
+.tizi-v2-waiver-sub{margin:0;font-size:11px;color:#786446}
+.tizi-v2-waiver-chips{display:flex;flex-wrap:wrap;gap:5px}
+.tizi-v2-waiver-chip{
+  border:1px solid #e4cca0;
+  background:#fff;
+  color:#6c450d;
+  font-size:11px;
+  padding:3px 8px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:all .12s;
+}
+.tizi-v2-waiver-chip:hover{background:#fef4df;border-color:#c98f2b}
+.tizi-v2-waiver-input{
+  width:100%;
+  box-sizing:border-box;
+  padding:7px 9px;
+  border-radius:8px;
+  border:1px solid #dcc496;
+  background:#fff;
+  font-family:inherit;
+  font-size:12px;
+  line-height:1.45;
+  color:#1f2823;
+  resize:vertical;
+  min-height:52px;
+}
+.tizi-v2-waiver-input:focus{outline:none;border-color:#c68116;box-shadow:0 0 0 2px rgba(216,140,26,.16)}
+.tizi-v2-waiver-err{font-size:11px;color:#b53028;font-weight:500}
+.tizi-v2-waiver-foot{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+
+/* 交付范围配置 + 底部动态 CTA */
+.tizi-v2-footer{
+  padding:10px 14px 12px;
+  border-top:1px solid #e7eeea;
+  background:#fafcfb;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.tizi-v2-scope-wrap{display:flex;flex-direction:column;gap:6px}
+.tizi-v2-scope-line{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:11.5px;
+  color:#596860;
+}
+.tizi-v2-scope-line b{color:#213029;font-weight:600}
+.tizi-v2-scope-edit{
+  border:0;
+  background:transparent;
+  color:#24745b;
+  font-size:11.5px;
+  font-weight:500;
+  cursor:pointer;
+  padding:0 2px;
+  flex-shrink:0;
+}
+.tizi-v2-scope-edit:hover{text-decoration:underline}
+.tizi-v2-scope-pop{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid #d9e5df;
+  background:#fff;
+  animation:tiziFadeIn .14s ease;
+}
+.tizi-v2-chk-opt{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#33423b;cursor:pointer;user-select:none}
+.tizi-v2-cta-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+/* 统一按钮体系 */
+.tizi-v2-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:6px 12px;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:500;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .13s;
+  border:1px solid transparent;
+}
+.tizi-v2-btn:disabled{opacity:.48;cursor:not-allowed}
+.tizi-v2-btn.primary{background:#24745b;border-color:#24745b;color:#fff}
+.tizi-v2-btn.primary:hover:not(:disabled){background:#1c5f4a}
+.tizi-v2-btn.primary.full-ready{padding:7px 16px;font-weight:600}
+.tizi-v2-btn.ghost{background:#fff;border-color:#cfd9d3;color:#2b3831;padding:5px 10px;font-size:11.5px}
+.tizi-v2-btn.ghost:hover:not(:disabled){border-color:#24745b;background:#f2faf6;color:#175742}
+.tizi-v2-btn.link{background:transparent;border-color:transparent;color:#24745b;padding:4px 6px;font-size:11.5px}
+.tizi-v2-btn.link:hover:not(:disabled){background:#edf7f2;color:#15523e}
+.tizi-v2-btn.warn{background:#c87a12;border-color:#c87a12;color:#fff;font-weight:600}
+.tizi-v2-btn.warn:hover:not(:disabled){background:#ab660c}
+.tizi-v2-btn.warn-outline{background:#fffaf0;border-color:#e5bd73;color:#8c540a}
+.tizi-v2-btn.warn-outline:hover:not(:disabled){background:#fef2d9;border-color:#cc8d1f}
+.tizi-v2-btn.danger{background:#c93d33;border-color:#c93d33;color:#fff;font-weight:600}
+.tizi-v2-btn.danger:hover:not(:disabled){background:#ad3128}
+.tizi-v2-btn.danger-soft{background:#fff;border-color:#e8aaa4;color:#a52822;padding:4px 9px;font-size:11.5px}
+.tizi-v2-btn.danger-soft:hover:not(:disabled){background:#fdecea;border-color:#c93d33}
+
+/* 卡片内 AI 提案 / 批次撤销 / 正式交付区无多余左缩进 */
+.tizi-v2-card .tizi-sc-proposal{margin:0 14px 10px;border-radius:10px}
+.tizi-v2-card .tizi-sc-batch-bar{margin:0 14px 10px}
+.tizi-v2-card .tizi-sc-delivery{margin:0;border-top:1px solid #d4e8dd;border-radius:0}
+.tizi-v2-card .tizi-sc-delivery::before{display:none}
+.tizi-v2-signoff-note{
+  padding:6px 10px;
+  border-radius:7px;
+  background:#fffaf0;
+  border:1px solid #ebd5a8;
+  color:#6f4a10;
+  font-size:11.5px;
+  line-height:1.45;
+}
+.tizi-v2-signoff-note b{font-weight:600}
+
+/* ==========================================================================
+   v2.1 《基本信息》1:1 母版合并表头表格 & 全表单项工程筛选与派生关联列
+   ========================================================================== */
+.tizi-proj-filter-wrap{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:2px 6px 2px 8px;
+  border-radius:7px;
+  border:1px solid #cfe0d7;
+  background:#f4faf7;
+  font-size:11.5px;
+  color:#235442;
+  max-width:290px;
+}
+.tizi-proj-filter-lbl{white-space:nowrap;font-weight:600;color:#1d5944;flex-shrink:0}
+.tizi-proj-filter-sel{
+  border:0!important;
+  background:transparent!important;
+  color:#192822!important;
+  font-size:11.5px!important;
+  font-weight:500;
+  padding:2px 2px!important;
+  max-width:195px;
+  min-width:84px;
+  cursor:pointer;
+  outline:none;
+}
+.tizi-proj-filter-clear{
+  border:0;
+  background:transparent;
+  color:#4f7a68;
+  font-size:11px;
+  line-height:1;
+  padding:2px 4px;
+  border-radius:4px;
+  cursor:pointer;
+}
+.tizi-proj-filter-clear:hover{background:#dfeee7;color:#174c39}
+
+/* 下游表前置 virtual=True 单项工程关联只读列 */
+.tizi-col-virt-tag.proj{background:#e2f2eb;color:#155841;border:1px solid #c3dfd2}
+.tizi-table td.tizi-td-proj-link{
+  max-width:178px;
+  min-width:118px;
+  cursor:pointer;
+  background:#f6faf8;
+  border-right:1px solid #dce6e0;
+}
+.tizi-proj-link-badge{
+  display:inline-block;
+  max-width:158px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  vertical-align:middle;
+  padding:1px 6px;
+  border-radius:5px;
+  background:#eaf4ef;
+  border:1px solid #cde2d7;
+  color:#174f3c;
+  font-size:11.5px;
+  font-weight:500;
+}
+
+/* 《基本信息》1:1 母版 3 行合并表头 + 12 行槽位 + 严格 4 级 z-index 吸顶/首列固定 */
+.tizi-bi-scroll{
+  overflow:auto;
+  contain:none;
+}
+.tizi-basic-table,
+.tizi-bi-table{
+  --bi-h1:28px;
+  --bi-h2:30px;
+  --bi-h3:36px;
+  --bi-col1-w:220px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+}
+.tizi-basic-table tbody tr{content-visibility:visible;contain-intrinsic-size:auto;height:27px}
+.tizi-basic-table tbody td{z-index:1;padding:3px 8px;line-height:1.35;font-size:12px}
+.tizi-basic-table tbody td.tizi-selected{z-index:5}
+.tizi-basic-table td.tizi-td-default{opacity:1}
+.tizi-basic-table .tizi-inline-edit{padding:1px 5px!important;font-size:12px!important;height:22px;box-sizing:border-box}
+
+/* 3 行 Excel 风格合并表头：显式行高与 top 偏移，严格不换行漂移，100% 实色背景 */
+.tizi-basic-table thead th{
+  box-sizing:border-box;
+  white-space:nowrap;
+  text-align:center;
+  vertical-align:middle;
+  font-weight:600;
+  border-right:1px solid #b8ccb0;
+  border-bottom:1px solid #b8ccb0;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r1 th{
+  position:sticky;
+  top:0;
+  z-index:25;
+  height:var(--bi-h1);
+  line-height:1.1;
+  padding:0 10px;
+  font-size:12px;
+  font-weight:700;
+  border-top:1px solid #b8ccb0;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r1 th.tizi-bi-r1-basic{
+  background:#e2efd9;
+  color:#1f4426;
+  padding:0;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r1 th.tizi-bi-r1-default{
+  background:#ddebf7;
+  color:#1f446b;
+  border-top-color:#b4c9df;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+  text-align:left;
+  padding:0 14px;
+  overflow:visible;
+}
+.tizi-bi-r1-sticky-text{
+  position:sticky;
+  left:calc(var(--bi-col1-w) + 16px);
+  display:inline-block;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r2 th{
+  position:sticky;
+  top:var(--bi-h1);
+  z-index:25;
+  height:var(--bi-h2);
+  line-height:1.2;
+  padding:0 8px;
+  font-size:11.5px;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r2 th[rowspan="2"]{
+  height:calc(var(--bi-h2) + var(--bi-h3));
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r3 th{
+  position:sticky;
+  top:calc(var(--bi-h1) + var(--bi-h2));
+  z-index:25;
+  height:var(--bi-h3);
+  line-height:1.25;
+  padding:0 8px;
+  font-size:11px;
+  border-bottom:1.5px solid #a9bfa3;
+}
+
+/* 基本信息（绿色母版区 A1:S3 + 虚拟列）实色背景 */
+.tizi-basic-table thead tr.tizi-bi-hdr-r2 th.tizi-bi-r2-basic{
+  background:#e2efd9;
+  color:#1e3f24;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r3 th.tizi-bi-r3-basic{
+  background:#edf5e7;
+  color:#24422a;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r3 th.tizi-bi-th-ttype{min-width:118px;background:#eaf3e3;color:#24422a}
+.tizi-basic-table thead tr.tizi-bi-hdr-r3 th.tizi-bi-th-tcol{min-width:68px}
+.tizi-basic-table thead tr.tizi-bi-hdr-r3 th.tizi-bi-th-flat{min-width:74px;background:#e6f0e4;color:#415c45;border-left:1px dashed #9db897}
+.tizi-basic-table thead tr.tizi-bi-hdr-r3 th.tizi-bi-th-sum{min-width:72px;background:#e6f0e4;color:#1e472d}
+
+/* 默认值（淡蓝母版区 T1:DI3）实色背景与清晰边框 */
+.tizi-basic-table thead tr.tizi-bi-hdr-r2 th.tizi-bi-r2-default{
+  background:#ddebf7;
+  color:#1e4066;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r2 th.tizi-bi-r2-default[rowspan="2"]{
+  border-bottom:1.5px solid #9db8d6;
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r3 th.tizi-bi-r3-default{
+  background:#eaf2fa;
+  color:#25466b;
+  border-right-color:#bfd2e6;
+  border-bottom:1.5px solid #9db8d6;
+}
+
+/* 第 1 列（单项工程名称）左上角 A1、表头 A2:A3、表体单元格：严格锁宽 220px + 最高层级 + 实色防穿透 */
+.tizi-basic-table thead tr.tizi-bi-hdr-r1 th.tizi-bi-sticky-corner{
+  position:sticky;
+  left:0;
+  top:0;
+  z-index:45;
+  width:var(--bi-col1-w);
+  min-width:var(--bi-col1-w);
+  max-width:var(--bi-col1-w);
+  background:#e2efd9;
+  color:#1f4426;
+  border-right:1px solid #e2efd9;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.12);
+}
+.tizi-basic-table thead tr.tizi-bi-hdr-r2 th.tizi-bi-sticky-head{
+  position:sticky;
+  left:0;
+  top:var(--bi-h1);
+  z-index:40;
+  width:var(--bi-col1-w);
+  min-width:var(--bi-col1-w);
+  max-width:var(--bi-col1-w);
+  background:#e2efd9;
+  color:#1e3f24;
+  border-right:1px solid #b8ccb0;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.12);
+}
+.tizi-basic-table tbody td.tizi-bi-sticky-col,
+.tizi-basic-table tbody td.tizi-bi-sticky-proj{
+  position:sticky;
+  left:0;
+  z-index:15;
+  width:var(--bi-col1-w);
+  min-width:var(--bi-col1-w);
+  max-width:var(--bi-col1-w);
+  box-sizing:border-box;
+  background:#fbfdfc;
+  white-space:normal;
+  word-break:break-word;
+  vertical-align:top;
+  padding:8px 10px;
+  border-right:1px solid #c5d3cc;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.12);
+}
+.tizi-basic-table tbody td.tizi-bi-sticky-col.tizi-selected{z-index:16}
+
+.tizi-basic-table th.tizi-bi-def-start,
+.tizi-basic-table td.tizi-bi-def-start{
+  border-left:2px solid #7c9ec4!important;
+}
+.tizi-bi-defaults-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 8px;
+  border-radius:6px;
+  font-size:11px;
+  font-weight:600;
+  background:#edf4fb;
+  border:1px solid #c4d7ec;
+  color:#244c78;
+  white-space:nowrap;
+  line-height:1.2;
+}
+
+/* 单项工程分组块：粗顶线清晰区分独立单项工程 + 隔块微底色 + 4+4+4 地形分界线 */
+.tizi-basic-table tbody.tizi-bi-proj-block tr.tizi-bi-first-row > td{border-top:2.5px solid #2d7a60}
+.tizi-basic-table tbody.tizi-bi-proj-block:first-of-type tr.tizi-bi-first-row > td{border-top:1px solid #d7dfda}
+.tizi-basic-table tbody.tizi-bi-proj-block tr.tizi-bi-tband-start > td{border-top:1px solid #d5ded9}
+.tizi-basic-table tbody.tizi-bi-proj-block.is-alt td.tizi-st-empty,
+.tizi-basic-table tbody.tizi-bi-proj-block.is-alt td.tizi-bi-empty-slot,
+.tizi-basic-table tbody.tizi-bi-proj-block.is-alt td.tizi-bi-terrain-lbl,
+.tizi-basic-table tbody.tizi-bi-proj-block.is-alt td.tizi-bi-flat-cell,
+.tizi-basic-table tbody.tizi-bi-proj-block.is-alt td.tizi-bi-sum-cell,
+.tizi-basic-table tbody.tizi-bi-proj-block.is-alt td.tizi-bi-terrain-pad{background:#f7f9f8}
+.tizi-basic-table tbody td.tizi-bi-proj-cell{background:#fbfdfc}
+.tizi-basic-table tbody.is-alt td.tizi-bi-proj-cell{background:#f3f7f5}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-extract{background:#f1f9f4}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-rule{background:#eff5fc}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-conflict{background:#fdecea}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-pending{background:#fef6e4}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-ai_pending{background:linear-gradient(135deg,#f8f0ff 0%,#fef6e6 100%)}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-manual{background:#eef4ff}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-drawing{background:#e7f7f4}
+.tizi-basic-table tbody.tizi-bi-proj-block td.tizi-bi-proj-cell.tizi-st-empty{background:#fafafa}
+
+.tizi-bi-proj-idx{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  margin-right:5px;
+  padding:0 5px;
+  border-radius:4px;
+  font-size:10.5px;
+  font-weight:700;
+  background:#e1f1ea;
+  color:#155942;
+  font-variant-numeric:tabular-nums;
+  vertical-align:middle;
+}
+.tizi-bi-proj-cell .tizi-bi-val{font-weight:600;color:#16251f;line-height:1.45}
+.tizi-bi-proj-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-top:8px;
+  padding-top:6px;
+  border-top:1px dashed #d6e2dc;
+}
+.tizi-bi-proj-meta{font-size:10.5px;color:#5f7068;font-variant-numeric:tabular-nums}
+.tizi-bi-add-seg-btn{
+  border:1px solid #b9d7c9;
+  background:#fff;
+  color:#175a43;
+  font-size:10.5px;
+  font-weight:500;
+  padding:2px 7px;
+  border-radius:5px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .12s;
+}
+.tizi-bi-add-seg-btn:hover:not(:disabled){background:#24745b;border-color:#24745b;color:#fff}
+.tizi-bi-add-seg-btn:disabled{opacity:.45;cursor:not-allowed}
+
+.tizi-basic-table td.tizi-bi-proj-meta-cell,
+.tizi-basic-table td.tizi-bi-haul-cell,
+.tizi-basic-table td.tizi-bi-proj-def-cell{vertical-align:middle;white-space:normal}
+.tizi-basic-table td.tizi-bi-proj-def-cell{min-width:86px;max-width:190px}
+.tizi-basic-table td.tizi-bi-haul-cell{min-width:102px;max-width:168px}
+.tizi-basic-table td.tizi-bi-haul-cell.is-haul-warn{background:#fff5f3;box-shadow:inset 0 0 0 1.5px #d94136}
+.tizi-haul-warn-pill{
+  margin-top:5px;
+  padding:2px 6px;
+  border-radius:5px;
+  background:#fde5e3;
+  border:1px solid #efb0aa;
+  color:#9c221b;
+  font-size:10.5px;
+  font-weight:600;
+  line-height:1.35;
+  text-align:left;
+  white-space:normal;
+}
+.tizi-bi-adopt-list{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+.tizi-bi-adopt-btn{
+  border:1px solid #c7d9d0;
+  background:#fff;
+  color:#155841;
+  font-size:10.5px;
+  font-weight:500;
+  padding:2px 6px;
+  border-radius:5px;
+  cursor:pointer;
+  text-align:left;
+  white-space:normal;
+  line-height:1.35;
+}
+.tizi-bi-adopt-btn:hover{background:#eaf6f0;border-color:#24745b}
+
+.tizi-basic-table td.tizi-bi-seg-name{min-width:140px;max-width:220px;font-weight:500}
+.tizi-basic-table td.tizi-bi-empty-slot{
+  color:#b6c1bb;
+  text-align:center;
+  background:#fafbfa;
+  border-bottom:1px dashed #e6ebe8;
+  cursor:cell;
+  transition:background .1s;
+}
+.tizi-basic-table td.tizi-bi-empty-slot:hover{background:#eef6f2}
+.tizi-basic-table td.tizi-bi-empty-slot.tizi-td-default{background:#f9fbfd}
+.tizi-basic-table td.tizi-bi-empty-slot.tizi-td-default:hover{background:#edf4fb}
+.tizi-basic-table td.tizi-bi-slot-name-cell{text-align:left}
+.tizi-bi-slot-label{color:#8c9992;font-style:italic;font-size:11.5px;font-weight:400}
+.tizi-bi-slot-hint{color:#7e8fa1;font-size:11px;font-style:italic}
+.tizi-bi-slot-dash{color:#ccd3cf;font-size:11px}
+.tizi-bi-def-val{color:#617890;font-style:italic}
+
+.tizi-basic-table td.tizi-bi-terrain-lbl{
+  background:#faf9fc;
+  color:#3c2c59;
+  font-weight:600;
+  font-size:11.5px;
+  white-space:nowrap;
+  cursor:default;
+  vertical-align:middle;
+  border-left:1.5px solid #dcd5e8;
+}
+.tizi-bi-sync-btn{
+  display:block;
+  margin-top:4px;
+  padding:1px 6px;
+  border-radius:4px;
+  border:1px solid #cbbce6;
+  background:#fff;
+  color:#4e3085;
+  font-size:10px;
+  font-weight:500;
+  cursor:pointer;
+  transition:all .12s;
+}
+.tizi-bi-sync-btn:hover{background:#5d3a9e;border-color:#5d3a9e;color:#fff}
+.tizi-basic-table td.tizi-bi-tcell{min-width:58px;text-align:right;vertical-align:middle;font-variant-numeric:tabular-nums}
+.tizi-basic-table td.tizi-bi-flat-cell{
+  background:#f8f9f8;
+  color:#6a7670;
+  border-left:1px dashed #cbd4cf;
+  border-right:1px dashed #cbd4cf;
+  font-style:italic;
+  vertical-align:middle;
+  cursor:help;
+}
+.tizi-basic-table td.tizi-bi-flat-cell.is-over{background:#fdecea;color:#a52822;font-weight:600}
+.tizi-basic-table td.tizi-bi-sum-cell{text-align:center;vertical-align:middle;cursor:default;background:#fbfdfc}
+.tizi-bi-sum-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:1px 6px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:600;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-bi-sum-pill.ok{background:#e7f6ee;color:#175b44;border:1px solid #c0e0d0}
+.tizi-bi-sum-pill.over{background:#fdecea;color:#a52822;border:1px solid #efb2ac}
+.tizi-bi-sum-pill.muted{background:#f0f2f1;color:#7a857f;font-weight:500}
+.tizi-basic-table td.tizi-bi-terrain-pad{
+  background:#fafbfa;
+  color:#8a948e;
+  font-size:11px;
+  text-align:center;
+  vertical-align:middle;
+  border-left:1.5px solid #dcd5e8;
+  cursor:default;
+}
+.tizi-basic-table td.tizi-bi-merged-label{
+  vertical-align:middle;
+  white-space:normal;
+  text-align:center;
+  background:#f8fafc;
+  color:#42566b;
+  font-weight:500;
+}
+.tizi-basic-table td.tizi-bi-gen-type{
+  vertical-align:middle;
+  text-align:center;
+  white-space:nowrap;
+  background:#f4f8fc;
+  color:#27496b;
+  font-weight:600;
+  font-size:11.5px;
+  cursor:default;
+  border-left:1px solid #d4e0ec;
+}
+.tizi-basic-table td.tizi-bi-gen-cell{
+  min-width:74px;
+  cursor:cell;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-basic-table td.tizi-bi-gen-cell:hover{background:#edf5fc}
+.tizi-basic-table td.tizi-bi-gen-warn{background:#fff8eb}
+
+.tizi-bi-footer{justify-content:space-between;flex-wrap:wrap;gap:8px}
+.tizi-bi-footer b{color:#174f3c;font-variant-numeric:tabular-nums}
+.tizi-bi-footer-hint{font-size:11px;color:#7a8680}
+
+/* ==========================================================================
+   v2.2 《杆塔明细表》1:1 母版 58 列三行表头、3 列左冻结、按单项工程分组小计、
+   表内 BC:BF 在线监测、同塔多跨越续行与模板下拉编辑
+   ========================================================================== */
+.tizi-inline-select{
+  width:100%;
+  min-width:86px;
+  height:24px;
+  padding:1px 4px!important;
+  font-size:12px!important;
+  border:1.5px solid #24745b!important;
+  border-radius:4px!important;
+  background:#fff!important;
+  color:#1a2621!important;
+  cursor:pointer;
+}
+
+/* 列分组快速定位胶囊条 */
+.tizi-tw-jump-bar{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 12px;
+  border-bottom:1px solid #e6ece9;
+  background:linear-gradient(180deg,#fafcfb,#f4f7f5);
+  overflow-x:auto;
+  flex-shrink:0;
+  scrollbar-width:none;
+}
+.tizi-tw-jump-bar::-webkit-scrollbar{display:none}
+.tizi-tw-jump-lbl{
+  font-size:11px;
+  font-weight:600;
+  color:#5b6a62;
+  white-space:nowrap;
+  flex-shrink:0;
+  margin-right:2px;
+}
+.tizi-tw-jump-pill{
+  border:1px solid #d2ddd7;
+  background:#fff;
+  color:#384940;
+  font-size:11px;
+  font-weight:500;
+  padding:2px 8px;
+  border-radius:999px;
+  white-space:nowrap;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:all .12s;
+}
+.tizi-tw-jump-pill:hover{
+  border-color:#24745b;
+  background:#eef7f3;
+  color:#16543f;
+}
+.tizi-tw-jump-pill.active{
+  background:#24745b;
+  border-color:#24745b;
+  color:#fff;
+  font-weight:600;
+}
+
+/* 独立滚动容器与严格 5 级 z-index（禁用 contain 以保障 position:sticky 零抖动） */
+.tizi-tw-scroll{
+  overflow:auto;
+  contain:none;
+}
+.tizi-tw-table{
+  --tw-h1:28px;
+  --tw-h2:30px;
+  --tw-h3:36px;
+  --tw-c0-w:42px;
+  --tw-c1-w:152px;
+  --tw-c2-w:82px;
+  --tw-frozen-w:276px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+}
+.tizi-tw-table tbody tr{
+  content-visibility:visible;
+  contain-intrinsic-size:auto;
+}
+.tizi-tw-table tbody td{
+  z-index:1;
+  padding:4px 8px;
+  line-height:1.35;
+  font-size:12px;
+  scroll-margin-top:102px;
+  scroll-margin-left:280px;
+}
+.tizi-tw-table tbody td.tizi-selected{z-index:5}
+.tizi-tw-table td.tizi-td-default{opacity:1}
+.tizi-tw-table .tizi-inline-edit{padding:1px 5px!important;font-size:12px!important;height:23px;box-sizing:border-box}
+
+/* 3 行 Excel 风格合并表头：显式高度 + 100% 实色背景 + 严格 z-index 25/40/45 */
+.tizi-tw-table thead th{
+  box-sizing:border-box;
+  white-space:nowrap;
+  text-align:center;
+  vertical-align:middle;
+  font-weight:600;
+  border-right:1px solid #b8ccb0;
+  border-bottom:1px solid #b8ccb0;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r1 th{
+  position:sticky;
+  top:0;
+  z-index:25;
+  height:var(--tw-h1);
+  line-height:1.1;
+  padding:0 10px;
+  font-size:12px;
+  font-weight:700;
+  border-top:1px solid #b8ccb0;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r1 th.tizi-tw-r1-core{
+  background:#e2efd9;
+  color:#1f4426;
+  padding:0;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r1 th.tizi-tw-r1-default{
+  background:#ddebf7;
+  color:#1f446b;
+  border-top-color:#b4c9df;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+  text-align:left;
+  padding:0 14px;
+  overflow:visible;
+}
+.tizi-tw-r1-sticky-text{
+  position:sticky;
+  left:calc(var(--tw-frozen-w) + 16px);
+  display:inline-block;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r2 th{
+  position:sticky;
+  top:var(--tw-h1);
+  z-index:25;
+  height:var(--tw-h2);
+  line-height:1.2;
+  padding:0 8px;
+  font-size:11.5px;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r2 th[rowspan="2"]{
+  height:calc(var(--tw-h2) + var(--tw-h3));
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r3 th{
+  position:sticky;
+  top:calc(var(--tw-h1) + var(--tw-h2));
+  z-index:25;
+  height:var(--tw-h3);
+  line-height:1.25;
+  padding:0 8px;
+  font-size:11px;
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r2 th.tizi-tw-r2-core{
+  background:#e2efd9;
+  color:#1e3f24;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r3 th.tizi-tw-r3-core{
+  background:#edf5e7;
+  color:#24422a;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r2 th.tizi-tw-r2-default{
+  background:#ddebf7;
+  color:#1e4066;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r2 th.tizi-tw-r2-default[rowspan="2"]{
+  border-bottom:1.5px solid #9db8d6;
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r3 th.tizi-tw-r3-default{
+  background:#eaf2fa;
+  color:#25466b;
+  border-right-color:#bfd2e6;
+  border-bottom:1.5px solid #9db8d6;
+}
+
+/* 左上角 R1 冻结拐角 (z-index: 45) + 3 列冻结 R2/R3 表头 (z-index: 40) */
+.tizi-tw-table thead tr.tizi-tw-hdr-r1 th.tizi-tw-sticky-corner{
+  position:sticky;
+  left:0;
+  top:0;
+  z-index:45;
+  width:var(--tw-frozen-w);
+  min-width:var(--tw-frozen-w);
+  max-width:var(--tw-frozen-w);
+  background:#e2efd9;
+  color:#1f4426;
+  text-align:left;
+  padding:0 12px;
+  border-right:1px solid #e2efd9;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.12);
+}
+.tizi-tw-table thead tr.tizi-tw-hdr-r2 th.tizi-tw-sticky-head{
+  position:sticky;
+  top:var(--tw-h1);
+  z-index:40;
+  background:#e2efd9;
+  color:#1e3f24;
+  border-right:1px solid #b8ccb0;
+}
+.tizi-tw-table thead th.tizi-tw-sticky-0,
+.tizi-tw-table tbody td.tizi-tw-sticky-0{
+  position:sticky;
+  left:0;
+  width:var(--tw-c0-w);
+  min-width:var(--tw-c0-w);
+  max-width:var(--tw-c0-w);
+  box-sizing:border-box;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-tw-table thead th.tizi-tw-sticky-1,
+.tizi-tw-table tbody td.tizi-tw-sticky-1{
+  position:sticky;
+  left:var(--tw-c0-w);
+  width:var(--tw-c1-w);
+  min-width:var(--tw-c1-w);
+  max-width:var(--tw-c1-w);
+  box-sizing:border-box;
+}
+.tizi-tw-table thead th.tizi-tw-sticky-2,
+.tizi-tw-table tbody td.tizi-tw-sticky-2{
+  position:sticky;
+  left:calc(var(--tw-c0-w) + var(--tw-c1-w));
+  width:var(--tw-c2-w);
+  min-width:var(--tw-c2-w);
+  max-width:var(--tw-c2-w);
+  box-sizing:border-box;
+  border-right:1px solid #b4c8bc;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.13);
+}
+
+/* 3 列冻结表体单元格：z-index 15 + 100% 不透明实色背景防透字 */
+.tizi-tw-table tbody td.tizi-tw-sticky-0{
+  z-index:15;
+  background:#f5f8f6;
+  color:#6c7871;
+  border-right:1px solid #e3eae6;
+}
+.tizi-tw-table tbody td.tizi-tw-sticky-1{
+  z-index:15;
+  background:#fbfdfc;
+  font-weight:500;
+  border-right:1px solid #e3eae6;
+}
+.tizi-tw-table tbody td.tizi-tw-sticky-2{
+  z-index:15;
+  background:#fbfdfc;
+  font-weight:600;
+  color:#1a2923;
+}
+.tizi-tw-table tbody.is-alt td.tizi-tw-sticky-0{background:#eef3f0}
+.tizi-tw-table tbody.is-alt td.tizi-tw-sticky-1,
+.tizi-tw-table tbody.is-alt td.tizi-tw-sticky-2{background:#f5f9f7}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-extract,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-extract{background:#f1f9f4}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-rule,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-rule{background:#eff5fc}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-pending,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-pending{background:#fef6e4}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-ai_pending,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-ai_pending{background:linear-gradient(135deg,#f8f0ff 0%,#fef6e6 100%)}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-conflict,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-conflict{background:#fdecea}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-manual,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-manual{background:#eef4ff}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-drawing,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-drawing{background:#e7f7f4}
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-st-empty,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-st-empty{background:#fafafa}
+.tizi-tw-table tbody td.tizi-tw-sticky-0.tizi-selected,
+.tizi-tw-table tbody td.tizi-tw-sticky-1.tizi-selected,
+.tizi-tw-table tbody td.tizi-tw-sticky-2.tizi-selected{z-index:16}
+
+.tizi-tw-table th.tizi-tw-def-start,
+.tizi-tw-table td.tizi-tw-def-start{
+  border-left:2px solid #7c9ec4!important;
+}
+
+/* 多 <tbody> 单项工程分组横幅 + 小计行 */
+.tizi-tw-table tbody.tizi-tw-proj-block tr.tizi-tw-proj-hdr > td{
+  border-top:2.5px solid #2d7a60;
+}
+.tizi-tw-table tbody.tizi-tw-proj-block:first-of-type tr.tizi-tw-proj-hdr > td{
+  border-top:1px solid #d5e2db;
+}
+.tizi-tw-table td.tizi-tw-proj-hdr-cell{
+  padding:0!important;
+  background:#eef6f2!important;
+  border-bottom:1px solid #c6ddd2!important;
+  cursor:default!important;
+  max-width:none!important;
+  overflow:visible!important;
+}
+.tizi-tw-sticky-banner{
+  position:sticky;
+  left:0;
+  z-index:15;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:5px 12px;
+  background:#eef6f2;
+  white-space:nowrap;
+  max-width:calc(100vw - 80px);
+}
+.tizi-tw-collapse-btn{
+  border:1px solid #c2d9cd;
+  background:#fff;
+  color:#1c5944;
+  width:20px;
+  height:20px;
+  border-radius:5px;
+  display:inline-grid;
+  place-items:center;
+  padding:0;
+  font-size:11px;
+  line-height:1;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.tizi-tw-collapse-btn:hover{background:#24745b;border-color:#24745b;color:#fff}
+.tizi-tw-proj-name{
+  font-size:12.5px;
+  font-weight:700;
+  color:#153629;
+  max-width:340px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.tizi-tw-kv-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:1px 6px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:600;
+  background:#ddebf7;
+  color:#1e456e;
+  border:1px solid #b8d0e8;
+}
+.tizi-tw-stat-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:1px 7px;
+  border-radius:999px;
+  font-size:11px;
+  color:#3c5449;
+  background:#fff;
+  border:1px solid #cfe0d7;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-tw-stat-pill b{color:#154936;font-weight:650}
+.tizi-tw-stat-pill.warn{background:#fff8eb;border-color:#e6c47f;color:#82530a;font-weight:600}
+.tizi-tw-stat-pill.bad{background:#fdecea;border-color:#ebaaa4;color:#a52822;font-weight:600}
+.tizi-tw-banner-acts{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  margin-left:6px;
+}
+.tizi-tw-proj-btn{
+  border:1px solid #b9d7c9;
+  background:#fff;
+  color:#175a43;
+  font-size:11px;
+  font-weight:500;
+  padding:2px 8px;
+  border-radius:5px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .12s;
+}
+.tizi-tw-proj-btn:hover{background:#24745b;border-color:#24745b;color:#fff}
+.tizi-tw-proj-btn.active{background:#1b5e49;border-color:#1b5e49;color:#fff}
+
+/* 单项工程小计行 */
+.tizi-tw-table tr.tizi-tw-proj-sub td.tizi-tw-sub-cell{
+  background:#f1f7f4;
+  color:#174f3c;
+  font-weight:600;
+  border-top:1.5px solid #bed7cb;
+  border-bottom:1.5px solid #c9ddd3;
+  cursor:default;
+}
+.tizi-tw-table tr.tizi-tw-proj-sub td.tizi-tw-sticky-0,
+.tizi-tw-table tr.tizi-tw-proj-sub td.tizi-tw-sticky-1,
+.tizi-tw-table tr.tizi-tw-proj-sub td.tizi-tw-sticky-2{
+  background:#eaf4ef;
+  color:#154d3a;
+}
+.tizi-tw-table tr.tizi-tw-proj-sub td.tizi-tw-sub-sym{font-weight:700;color:#1d664d}
+.tizi-tw-table tr.tizi-tw-proj-sub td.tizi-tw-sub-lbl{font-weight:650;overflow:hidden;text-overflow:ellipsis}
+.tizi-tw-table tr.tizi-tw-proj-sub td.tizi-tw-sub-num{font-weight:700;color:#134736;font-variant-numeric:tabular-nums}
+
+/* 同塔多跨越续行 + 增删按钮 */
+.tizi-tw-table tr.tizi-tw-cross-sub td,
+.tizi-tw-table tr.tizi-tw-mon-extra td{
+  background:#f8faf9;
+  padding-top:3px;
+  padding-bottom:3px;
+  font-size:11.5px;
+  border-bottom:1px dashed #dde5e0;
+}
+.tizi-tw-table tr.tizi-tw-cross-sub td.tizi-tw-sticky-0,
+.tizi-tw-table tr.tizi-tw-cross-sub td.tizi-tw-sticky-1,
+.tizi-tw-table tr.tizi-tw-cross-sub td.tizi-tw-sticky-2,
+.tizi-tw-table tr.tizi-tw-mon-extra td.tizi-tw-sticky-0,
+.tizi-tw-table tr.tizi-tw-mon-extra td.tizi-tw-sticky-1,
+.tizi-tw-table tr.tizi-tw-mon-extra td.tizi-tw-sticky-2{
+  background:#f2f6f4;
+  color:#586961;
+  font-weight:500;
+}
+.tizi-tw-cross-idx{color:#24745b!important;font-weight:700}
+.tizi-tw-cross-lbl{font-style:italic;color:#3d5d4f!important}
+.tizi-tw-cross-zero{color:#7c8882!important;font-variant-numeric:tabular-nums}
+.tizi-tw-cross-muted{color:#c0c9c4!important;text-align:center;cursor:default!important}
+.tizi-tw-cross-cell{background:#f5faf7!important;color:#1f332a!important;cursor:cell}
+.tizi-tw-cross-cell:hover{background:#eaf5ef!important}
+.tizi-tw-cross-s-wrap{
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:5px;
+  width:100%;
+}
+.tizi-tw-add-cross-btn{
+  border:1px dashed #b4d1c3;
+  background:#fff;
+  color:#1e664d;
+  font-size:10px;
+  font-weight:500;
+  padding:0 5px;
+  line-height:1.5;
+  border-radius:4px;
+  cursor:pointer;
+  opacity:.72;
+  transition:all .12s;
+  flex-shrink:0;
+}
+tr:hover .tizi-tw-add-cross-btn,
+.tizi-tw-add-cross-btn:focus{opacity:1}
+.tizi-tw-add-cross-btn:hover{background:#24745b;border-color:#24745b;border-style:solid;color:#fff;opacity:1}
+.tizi-tw-del-cross-btn{
+  border:1px solid #e5b7b2;
+  background:#fff;
+  color:#b33128;
+  font-size:11px;
+  font-weight:700;
+  line-height:1;
+  width:16px;
+  height:16px;
+  border-radius:4px;
+  padding:0;
+  display:inline-grid;
+  place-items:center;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.tizi-tw-del-cross-btn:hover{background:#c93d33;border-color:#c93d33;color:#fff}
+
+/* 直线塔 E 列豁免展示（留空筛选下不标黄） */
+.tizi-tw-straight-hint{
+  color:#98a39d;
+  font-style:italic;
+  font-size:11px;
+}
+.tizi-table.flt-blank td.tizi-tw-e-exempt{
+  background:#fafafa!important;
+  box-shadow:none!important;
+  color:#98a39d!important;
+}
+
+/* 表内 BC:BF 在线监测单元格 */
+.tizi-tw-table td.tizi-tw-mon-cell{
+  min-width:76px;
+  cursor:cell;
+}
+.tizi-tw-table td.tizi-tw-mon-cell:hover{background:#edf5fc}
+.tizi-tw-table td.tizi-tw-mon-warn{background:#fff8eb}
+
+/* =========================================================================
+   《基础库》1:1 母版 47 列空表可编辑骨架（2 列冻结 # 42px + A 160px，5 级 z-index）
+   ========================================================================= */
+.tizi-flib-info-strip{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:6px 12px;
+  background:#f3f8f6;
+  border-bottom:1px solid #d4e4de;
+  color:#27584a;
+  font-size:12px;
+  line-height:1.45;
+  flex-shrink:0;
+}
+.tizi-flib-info-strip.compact{
+  padding:4px 12px;
+  background:#f7faf9;
+}
+.tizi-flib-info-text{
+  flex:1 1 280px;
+  min-width:0;
+}
+.tizi-flib-paste-hint{
+  font-size:11px;
+  color:#56766b;
+  background:#eaf3ef;
+  border:1px solid #d3e4dc;
+  border-radius:999px;
+  padding:1px 8px;
+  white-space:nowrap;
+}
+.tizi-flib-strip-actions{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  flex-shrink:0;
+}
+.tizi-flib-seed-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 10px!important;
+  font-size:11.5px!important;
+  font-weight:600;
+  color:#185a44!important;
+  background:#ffffff!important;
+  border:1px solid #96c5b3!important;
+  border-radius:6px!important;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .12s;
+  line-height:1.35;
+}
+.tizi-flib-seed-btn:hover:not(:disabled){
+  background:#e6f4ee!important;
+  border-color:#24745b!important;
+}
+.tizi-flib-seed-btn:disabled{
+  opacity:.55;
+  cursor:not-allowed;
+}
+.tizi-flib-parse-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 10px!important;
+  font-size:11.5px!important;
+  font-weight:500;
+  color:#2b4c70!important;
+  background:#f4f8fc!important;
+  border:1px solid #aec5de!important;
+  border-radius:6px!important;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .12s;
+  line-height:1.35;
+}
+.tizi-flib-parse-btn:hover:not(:disabled){
+  background:#e6f0fa!important;
+  border-color:#4b7cb0!important;
+}
+.tizi-flib-parse-btn:disabled{
+  opacity:.55;
+  cursor:not-allowed;
+}
+.tizi-flib-handoff-tip{
+  flex:1 0 100%;
+  margin-top:2px;
+  font-size:11.5px;
+  color:#3c5b50;
+}
+.tizi-flib-handoff-tip summary{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  cursor:pointer;
+  font-weight:600;
+  color:#1e5d48;
+  user-select:none;
+}
+.tizi-flib-handoff-tip summary:hover{
+  text-decoration:underline;
+}
+.tizi-flib-handoff-list{
+  margin:5px 0 2px;
+  padding:6px 10px 6px 24px;
+  background:#ffffff;
+  border:1px solid #d5e4dd;
+  border-radius:6px;
+  line-height:1.55;
+  color:#2e463d;
+}
+.tizi-flib-handoff-list li + li{
+  margin-top:3px;
+}
+.tizi-flib-handoff-list code{
+  font-size:11px;
+  padding:0 4px;
+  border-radius:3px;
+  background:#eef5f2;
+  color:#18513d;
+}
+@keyframes tiziSpin{to{transform:rotate(360deg)}}
+.tizi-mini-spinner{
+  display:inline-block;
+  width:11px;
+  height:11px;
+  border:1.8px solid currentColor;
+  border-right-color:transparent;
+  border-radius:50%;
+  animation:tiziSpin .7s linear infinite;
+  flex-shrink:0;
+}
+.tizi-survey-act-btn{
+  background:#eef7f3!important;
+  border-color:#9bc7b6!important;
+  color:#175943!important;
+  font-weight:500;
+}
+.tizi-survey-act-btn:hover:not(:disabled){
+  background:#e0f1ea!important;
+  border-color:#24745b!important;
+}
+.tizi-survey-forest-btn{
+  background:#f8faf7!important;
+  border-color:#c8d6c4!important;
+  color:#3f5e39!important;
+}
+.tizi-survey-forest-btn:hover:not(:disabled){
+  background:#edf4ea!important;
+  border-color:#69945f!important;
+}
+.tizi-batch-confirm-btn{
+  background:#eef7f3!important;
+  border-color:#96c5b3!important;
+  color:#175943!important;
+  font-weight:500;
+}
+.tizi-batch-confirm-btn:hover:not(:disabled){
+  background:#e0f1ea!important;
+  border-color:#24745b!important;
+}
+.tizi-batch-confirm-btn[hidden]{
+  display:none!important;
+}
+.tizi-bcol-lbl{
+  max-width:170px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tizi-bcol-cnt{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:18px;
+  height:16px;
+  padding:0 5px;
+  border-radius:999px;
+  background:#24745b;
+  color:#fff;
+  font-size:10px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-flib-info-icon{
+  display:inline-grid;
+  place-items:center;
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:#dfeee8;
+  color:#1f6450;
+  font-size:11px;
+  font-weight:700;
+  flex-shrink:0;
+}
+.tizi-flib-scroll{
+  overflow:auto;
+  contain:none;
+}
+.tizi-flib-table{
+  --flib-h1:28px;
+  --flib-h2:30px;
+  --flib-h3:36px;
+  --flib-c0-w:42px;
+  --flib-c1-w:160px;
+  --flib-frozen-w:202px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+}
+.tizi-flib-table tbody tr{
+  content-visibility:visible;
+  contain-intrinsic-size:auto;
+}
+.tizi-flib-table tbody td{
+  z-index:1;
+  padding:4px 8px;
+  line-height:1.35;
+  font-size:12px;
+  scroll-margin-top:102px;
+  scroll-margin-left:206px;
+}
+.tizi-flib-table tbody td.tizi-selected{z-index:5}
+.tizi-flib-table td.tizi-td-default{opacity:1}
+.tizi-flib-table .tizi-inline-edit{padding:1px 5px!important;font-size:12px!important;height:23px;box-sizing:border-box}
+
+.tizi-flib-table thead th{
+  box-sizing:border-box;
+  white-space:nowrap;
+  text-align:center;
+  vertical-align:middle;
+  font-weight:600;
+  border-right:1px solid #b8ccb0;
+  border-bottom:1px solid #b8ccb0;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r1 th{
+  position:sticky;
+  top:0;
+  z-index:25;
+  height:var(--flib-h1);
+  line-height:1.1;
+  padding:0 10px;
+  font-size:12px;
+  font-weight:700;
+  border-top:1px solid #b8ccb0;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r1 th.tizi-flib-r1-core{
+  background:#e2efd9;
+  color:#1f4426;
+  padding:0;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r1 th.tizi-flib-r1-default{
+  background:#ddebf7;
+  color:#1f446b;
+  border-top-color:#b4c9df;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+  text-align:left;
+  padding:0 14px;
+  overflow:visible;
+}
+.tizi-flib-r1-sticky-text{
+  position:sticky;
+  left:calc(var(--flib-frozen-w) + 16px);
+  display:inline-block;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r2 th{
+  position:sticky;
+  top:var(--flib-h1);
+  z-index:25;
+  height:var(--flib-h2);
+  line-height:1.2;
+  padding:0 8px;
+  font-size:11.5px;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r2 th[rowspan="2"]{
+  height:calc(var(--flib-h2) + var(--flib-h3));
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r3 th{
+  position:sticky;
+  top:calc(var(--flib-h1) + var(--flib-h2));
+  z-index:25;
+  height:var(--flib-h3);
+  line-height:1.25;
+  padding:0 8px;
+  font-size:11px;
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r2 th.tizi-flib-r2-core{
+  background:#e2efd9;
+  color:#1e3f24;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r3 th.tizi-flib-r3-core{
+  background:#edf5e7;
+  color:#24422a;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r2 th.tizi-flib-r2-default{
+  background:#ddebf7;
+  color:#1e4066;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r2 th.tizi-flib-r2-default[rowspan="2"]{
+  border-bottom:1.5px solid #9db8d6;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r3 th.tizi-flib-r3-default{
+  background:#eaf2fa;
+  color:#25466b;
+  border-right-color:#bfd2e6;
+  border-bottom-color:#9db8d6;
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r1 th.tizi-flib-sticky-corner{
+  position:sticky;
+  left:0;
+  top:0;
+  z-index:45;
+  width:var(--flib-frozen-w);
+  min-width:var(--flib-frozen-w);
+  max-width:var(--flib-frozen-w);
+  background:#e2efd9;
+  color:#1f4426;
+  text-align:left;
+  padding:0 12px;
+  border-right:1px solid #e2efd9;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.12);
+}
+.tizi-flib-table thead tr.tizi-flib-hdr-r2 th.tizi-flib-sticky-head{
+  position:sticky;
+  top:var(--flib-h1);
+  z-index:40;
+  background:#e2efd9;
+  color:#1e3f24;
+  border-right:1px solid #b8ccb0;
+}
+.tizi-flib-table thead th.tizi-flib-sticky-0,
+.tizi-flib-table tbody td.tizi-flib-sticky-0{
+  position:sticky;
+  left:0;
+  width:var(--flib-c0-w);
+  min-width:var(--flib-c0-w);
+  max-width:var(--flib-c0-w);
+  box-sizing:border-box;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-flib-table thead th.tizi-flib-sticky-1,
+.tizi-flib-table tbody td.tizi-flib-sticky-1{
+  position:sticky;
+  left:var(--flib-c0-w);
+  width:var(--flib-c1-w);
+  min-width:var(--flib-c1-w);
+  max-width:var(--flib-c1-w);
+  box-sizing:border-box;
+  border-right:1px solid #b4c8bc;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.13);
+}
+.tizi-flib-table tbody td.tizi-flib-sticky-0{
+  z-index:15;
+  background:#f5f8f6;
+  color:#6c7871;
+  border-right:1px solid #e3eae6;
+}
+.tizi-flib-table tbody td.tizi-flib-sticky-1{
+  z-index:15;
+  background:#fbfdfc;
+  font-weight:600;
+  color:#1a2923;
+}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-extract{background:#f1f9f4}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-rule{background:#eff5fc}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-pending{background:#fef6e4}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-ai_pending{background:linear-gradient(135deg,#f8f0ff 0%,#fef6e6 100%)}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-conflict{background:#fdecea}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-manual{background:#eef4ff}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-drawing{background:#e7f7f4}
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-st-empty{background:#fafafa}
+.tizi-flib-table tbody td.tizi-flib-sticky-0.tizi-selected,
+.tizi-flib-table tbody td.tizi-flib-sticky-1.tizi-selected{z-index:16}
+
+.tizi-flib-table th.tizi-flib-def-start,
+.tizi-flib-table td.tizi-flib-def-start{
+  border-left:2px solid #7c9ec4!important;
+}
+.tizi-flib-table td.tizi-flib-empty-slot{
+  background:#fcfdfc;
+  color:#97a39d;
+  cursor:cell;
+}
+.tizi-flib-table td.tizi-flib-empty-slot.tizi-td-default{
+  background:#f8fbfe;
+}
+.tizi-flib-table td.tizi-flib-empty-slot.tizi-flib-sticky-1{
+  background:#f7faf8;
+  font-weight:500;
+}
+.tizi-flib-table td.tizi-flib-empty-slot:hover{
+  background:#eef7f3;
+}
+.tizi-flib-slot-num{
+  color:#9aa59f!important;
+}
+.tizi-flib-slot-ph{
+  color:#6b8a7e;
+  font-size:11px;
+  font-style:italic;
+}
+
+/* 《基础明细表》B 杆塔号一键 PDF 定位按钮 */
+.tizi-fdn-tower-wrap{
+  display:inline-flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:3px;
+  width:100%;
+}
+.tizi-fdn-pdf-btn{
+  border:0;
+  background:transparent;
+  padding:0 2px;
+  font-size:11px;
+  line-height:1;
+  cursor:pointer;
+  opacity:0;
+  transition:opacity .12s,transform .12s;
+  flex-shrink:0;
+}
+.tizi-fdn-table tr:hover .tizi-fdn-pdf-btn,
+.tizi-fdn-pdf-btn:focus{
+  opacity:.95;
+}
+.tizi-fdn-pdf-btn:hover{
+  opacity:1;
+  transform:scale(1.12);
+}
+
+/* =========================================================================
+   实验辅助五表 1:1 母版统一渲染器（2行/3行合并表头 + 2列/3列零重叠冻结 + 5级 z-index）
+   串型汇总表(3x23, 2列冻结) / 勘测信息一览表(3x34, 2列冻结) /
+   结构设备材料表(2x8, 3列冻结+类别分隔) / 电气/光缆设备材料表(2x10, 3列冻结)
+   ========================================================================= */
+.tizi-aux-scroll{
+  overflow:auto;
+  contain:none;
+}
+.tizi-aux-table{
+  --aux-h1:28px;
+  --aux-h2:30px;
+  --aux-h3:36px;
+  --aux-hdr-h:94px;
+  --aux-c0-w:42px;
+  --aux-c1-w:160px;
+  --aux-c2-w:0px;
+  --aux-frozen-w:202px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+}
+.tizi-aux-table.is-hdr-2{
+  --aux-h1:28px;
+  --aux-h2:34px;
+  --aux-h3:0px;
+  --aux-hdr-h:62px;
+}
+.tizi-aux-table.tizi-aux-string{
+  --aux-c0-w:42px;
+  --aux-c1-w:160px;
+  --aux-c2-w:0px;
+  --aux-frozen-w:202px;
+}
+.tizi-aux-table.tizi-aux-survey{
+  --aux-c0-w:42px;
+  --aux-c1-w:92px;
+  --aux-c2-w:0px;
+  --aux-frozen-w:134px;
+}
+.tizi-aux-table.tizi-aux-struct{
+  --aux-c0-w:42px;
+  --aux-c1-w:120px;
+  --aux-c2-w:180px;
+  --aux-frozen-w:342px;
+}
+.tizi-aux-table.tizi-aux-elec,
+.tizi-aux-table.tizi-aux-cable{
+  --aux-c0-w:42px;
+  --aux-c1-w:152px;
+  --aux-c2-w:200px;
+  --aux-frozen-w:394px;
+}
+.tizi-aux-table tbody tr{
+  content-visibility:visible;
+  contain-intrinsic-size:auto;
+}
+.tizi-aux-table tbody td{
+  z-index:1;
+  padding:4px 8px;
+  line-height:1.35;
+  font-size:12px;
+  scroll-margin-top:calc(var(--aux-hdr-h) + 8px);
+  scroll-margin-left:calc(var(--aux-frozen-w) + 6px);
+}
+.tizi-aux-table tbody td.tizi-selected{z-index:5}
+.tizi-aux-table td.tizi-td-default{opacity:1}
+.tizi-aux-table .tizi-inline-edit{padding:1px 5px!important;font-size:12px!important;height:23px;box-sizing:border-box}
+
+/* 2行 / 3行 Excel 风格合并表头：显式高度 + 100% 实色背景 + z-index 25/40/45 */
+.tizi-aux-table thead th{
+  box-sizing:border-box;
+  white-space:nowrap;
+  text-align:center;
+  vertical-align:middle;
+  font-weight:600;
+  border-right:1px solid #b8ccb0;
+  border-bottom:1px solid #b8ccb0;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r1 th{
+  position:sticky;
+  top:0;
+  z-index:25;
+  height:var(--aux-h1);
+  line-height:1.1;
+  padding:0 10px;
+  font-size:12px;
+  font-weight:700;
+  border-top:1px solid #b8ccb0;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r1 th.tizi-aux-r1-core{
+  background:#e2efd9;
+  color:#1f4426;
+  padding:0;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r1 th.tizi-aux-r1-default{
+  background:#ddebf7;
+  color:#1f446b;
+  border-top-color:#b4c9df;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+  text-align:left;
+  padding:0 14px;
+  overflow:visible;
+}
+.tizi-aux-r1-sticky-text{
+  position:sticky;
+  left:calc(var(--aux-frozen-w) + 16px);
+  display:inline-block;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r2 th{
+  position:sticky;
+  top:var(--aux-h1);
+  z-index:25;
+  height:var(--aux-h2);
+  line-height:1.2;
+  padding:0 8px;
+  font-size:11.5px;
+}
+.tizi-aux-table.is-hdr-2 thead tr.tizi-aux-hdr-r2 th{
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r2 th[rowspan="2"]{
+  height:calc(var(--aux-h2) + var(--aux-h3));
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r3 th{
+  position:sticky;
+  top:calc(var(--aux-h1) + var(--aux-h2));
+  z-index:25;
+  height:var(--aux-h3);
+  line-height:1.25;
+  padding:0 8px;
+  font-size:11px;
+  border-bottom:1.5px solid #a9bfa3;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r2 th.tizi-aux-r2-core{
+  background:#e2efd9;
+  color:#1e3f24;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r3 th.tizi-aux-r3-core{
+  background:#edf5e7;
+  color:#24422a;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r2 th.tizi-aux-r2-default{
+  background:#ddebf7;
+  color:#1e4066;
+  border-right-color:#b4c9df;
+  border-bottom-color:#b4c9df;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r2 th.tizi-aux-r2-default[rowspan="2"]{
+  border-bottom:1.5px solid #9db8d6;
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r3 th.tizi-aux-r3-default{
+  background:#eaf2fa;
+  color:#25466b;
+  border-right-color:#bfd2e6;
+  border-bottom-color:#9db8d6;
+}
+
+/* 左上角 R1 冻结拐角 (z-index: 45) + 冻结 R2 表头 (z-index: 40) */
+.tizi-aux-table thead tr.tizi-aux-hdr-r1 th.tizi-aux-sticky-corner{
+  position:sticky;
+  left:0;
+  top:0;
+  z-index:45;
+  width:var(--aux-frozen-w);
+  min-width:var(--aux-frozen-w);
+  max-width:var(--aux-frozen-w);
+  background:#e2efd9;
+  color:#1f4426;
+  text-align:left;
+  padding:0 12px;
+  border-right:1px solid #e2efd9;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.12);
+}
+.tizi-aux-table thead tr.tizi-aux-hdr-r2 th.tizi-aux-sticky-head{
+  position:sticky;
+  top:var(--aux-h1);
+  z-index:40;
+  background:#e2efd9;
+  color:#1e3f24;
+  border-right:1px solid #b8ccb0;
+}
+.tizi-aux-table thead th.tizi-aux-sticky-0,
+.tizi-aux-table tbody td.tizi-aux-sticky-0{
+  position:sticky;
+  left:0;
+  width:var(--aux-c0-w);
+  min-width:var(--aux-c0-w);
+  max-width:var(--aux-c0-w);
+  box-sizing:border-box;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-aux-table thead th.tizi-aux-sticky-1,
+.tizi-aux-table tbody td.tizi-aux-sticky-1{
+  position:sticky;
+  left:var(--aux-c0-w);
+  width:var(--aux-c1-w);
+  min-width:var(--aux-c1-w);
+  max-width:var(--aux-c1-w);
+  box-sizing:border-box;
+}
+.tizi-aux-table thead th.tizi-aux-sticky-2,
+.tizi-aux-table tbody td.tizi-aux-sticky-2{
+  position:sticky;
+  left:calc(var(--aux-c0-w) + var(--aux-c1-w));
+  width:var(--aux-c2-w);
+  min-width:var(--aux-c2-w);
+  max-width:var(--aux-c2-w);
+  box-sizing:border-box;
+}
+.tizi-aux-table thead th.tizi-aux-sticky-last,
+.tizi-aux-table tbody td.tizi-aux-sticky-last{
+  border-right:1px solid #b4c8bc;
+  box-shadow:2px 0 6px -2px rgba(15,23,42,.13);
+}
+
+/* 冻结表体单元格：z-index 15 + 100% 不透明实色背景防透字 */
+.tizi-aux-table tbody td.tizi-aux-sticky-0{
+  z-index:15;
+  background:#f5f8f6;
+  color:#6c7871;
+  border-right:1px solid #e3eae6;
+}
+.tizi-aux-table tbody td.tizi-aux-sticky-1{
+  z-index:15;
+  background:#fbfdfc;
+  font-weight:500;
+  color:#1a2923;
+  border-right:1px solid #e3eae6;
+}
+.tizi-aux-table tbody td.tizi-aux-sticky-2{
+  z-index:15;
+  background:#fbfdfc;
+  font-weight:500;
+  color:#1a2923;
+}
+.tizi-aux-table tbody.is-alt td.tizi-aux-sticky-0{background:#eef3f0}
+.tizi-aux-table tbody.is-alt td.tizi-aux-sticky-1,
+.tizi-aux-table tbody.is-alt td.tizi-aux-sticky-2{background:#f5f9f7}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-extract,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-extract{background:#f1f9f4}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-rule,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-rule{background:#eff5fc}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-pending,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-pending{background:#fef6e4}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-ai_pending,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-ai_pending{background:linear-gradient(135deg,#f8f0ff 0%,#fef6e6 100%)}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-conflict,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-conflict{background:#fdecea}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-manual,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-manual{background:#eef4ff}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-drawing,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-drawing{background:#e7f7f4}
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-st-empty,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-st-empty{background:#fafafa}
+.tizi-aux-table tbody td.tizi-aux-sticky-0.tizi-selected,
+.tizi-aux-table tbody td.tizi-aux-sticky-1.tizi-selected,
+.tizi-aux-table tbody td.tizi-aux-sticky-2.tizi-selected{z-index:16}
+
+.tizi-aux-table th.tizi-aux-def-start,
+.tizi-aux-table td.tizi-aux-def-start{
+  border-left:2px solid #7c9ec4!important;
+}
+
+/* 单项工程分组横幅 + 小计行（与核心宽表视觉统一） */
+.tizi-aux-table tbody.tizi-tw-proj-block tr.tizi-tw-proj-hdr > td{
+  border-top:2.5px solid #2d7a60;
+}
+.tizi-aux-table tbody.tizi-tw-proj-block:first-of-type tr.tizi-tw-proj-hdr > td{
+  border-top:1px solid #d5e2db;
+}
+.tizi-aux-table td.tizi-tw-proj-hdr-cell{
+  padding:0!important;
+  background:#eef6f2!important;
+  border-bottom:1px solid #c6ddd2!important;
+  cursor:default!important;
+  max-width:none!important;
+  overflow:visible!important;
+}
+.tizi-aux-table tr.tizi-tw-proj-sub td.tizi-tw-sub-cell{
+  background:#f1f7f4;
+  color:#174f3c;
+  font-weight:600;
+  border-top:1.5px solid #bed7cb;
+  border-bottom:1.5px solid #c9ddd3;
+  cursor:default;
+}
+.tizi-aux-table tr.tizi-tw-proj-sub td.tizi-aux-sticky-0,
+.tizi-aux-table tr.tizi-tw-proj-sub td.tizi-aux-sticky-1,
+.tizi-aux-table tr.tizi-tw-proj-sub td.tizi-aux-sticky-2{
+  background:#eaf4ef;
+  color:#154d3a;
+}
+
+/* 《结构设备材料表》固定 26 行全工程骨架：材料大类切换视觉分隔线 */
+.tizi-aux-table.tizi-aux-struct tbody td.tizi-aux-sticky-1{
+  font-weight:600;
+  color:#183a2d;
+}
+.tizi-aux-table.tizi-aux-struct tbody tr.tizi-aux-cat-start > td{
+  border-top:2px solid #8eb5a2;
+}
+.tizi-aux-table.tizi-aux-struct tbody tr.tizi-aux-cat-start > td.tizi-aux-sticky-1{
+  font-weight:700;
+  color:#12382a;
+}
+
+/* 《勘测信息一览表》4 行单塔块视觉分组（清晰分隔每基塔多层土质与青苗/林木块） */
+.tizi-aux-table.tizi-aux-survey tbody tr.tizi-survey-tower-start > td{
+  border-top:2px solid #8eb5a2;
+}
+.tizi-aux-table.tizi-aux-survey tbody tr.tizi-tw-proj-hdr + tr.tizi-survey-tower-start > td{
+  border-top:1px solid #d5e2db;
+}
+.tizi-aux-table.tizi-aux-survey tbody tr.tizi-survey-tower-start > td.tizi-aux-sticky-1{
+  font-weight:700;
+  color:#133d2e;
+}
+.tizi-aux-table.tizi-aux-survey tbody tr.tizi-survey-tower-cont > td.tizi-aux-sticky-1{
+  color:#7a8982;
+  font-weight:400;
+}
+.tizi-aux-table.tizi-aux-survey tbody tr.tizi-survey-blk-alt > td:not(.tizi-st-conflict):not(.tizi-st-pending):not(.tizi-st-ai_pending):not(.tizi-st-manual):not(.tizi-st-drawing){
+  background-image:linear-gradient(rgba(36,116,91,.04),rgba(36,116,91,.04));
+}
+
+/* 串型汇总表双源核对条 & 结构设备材料表分工程拆分构成胶囊 */
+.tizi-prov-extra{
+  margin-top:8px;
+  padding:8px 12px;
+  border-radius:9px;
+  border:1px solid #d4e3dc;
+  background:linear-gradient(180deg,#f7fbf9,#ffffff);
+  font-size:12px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.tizi-prov-extra-head{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.tizi-prov-extra-tag{
+  font-weight:600;
+  color:#19523e;
+  font-size:12px;
+}
+.tizi-prov-extra-sub{
+  font-size:11.5px;
+  color:#607069;
+}
+.tizi-dual-src-cols{
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.tizi-dual-src-box{
+  flex:1 1 160px;
+  padding:6px 10px;
+  border-radius:7px;
+  border:1px solid #e0e9e4;
+  background:#fff;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.tizi-dual-src-box.is-diff{
+  flex:0 0 auto;
+  min-width:96px;
+  background:#fcfaf4;
+  border-color:#e7d5ad;
+}
+.tizi-dual-src-box small{
+  font-size:10.5px;
+  color:#72807a;
+}
+.tizi-dual-src-box b{
+  font-size:13px;
+  color:#1b2822;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-dual-src-box span{
+  font-size:11px;
+  color:#5f6f67;
+}
+.tizi-dual-src-vs{
+  align-self:center;
+  font-size:11px;
+  font-weight:700;
+  color:#7c8c85;
+  text-transform:uppercase;
+}
+.tizi-dual-src-note{
+  font-size:11.5px;
+  color:#40524a;
+  line-height:1.45;
+  word-break:break-word;
+}
+.tizi-byproj-pills{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.tizi-byproj-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 9px;
+  border-radius:999px;
+  border:1px solid #cfe0d8;
+  background:#f1f8f5;
+  font-size:11.5px;
+  color:#1d4e3d;
+  line-height:1.35;
+}
+.tizi-byproj-pill b{
+  font-weight:600;
+}
+.tizi-byproj-pill span{
+  font-variant-numeric:tabular-nums;
+  color:#2b6350;
+}
+.tizi-byproj-pill.is-unassigned{
+  background:#fff6e5;
+  border-color:#e6c27a;
+  color:#854f08;
+}
+.tizi-byproj-pill.is-unassigned span{
+  color:#995a06;
+  font-weight:600;
+}
+.tizi-byproj-mini{
+  display:inline-flex;
+  align-items:center;
+  padding:0 5px;
+  border-radius:4px;
+  font-size:10px;
+  font-weight:600;
+  background:#e6f3ed;
+  color:#1d5e48;
+  border:1px solid #c3dfd2;
+  line-height:1.45;
+  flex-shrink:0;
+}
+.tizi-byproj-mini.is-warn{
+  background:#fef3db;
+  color:#8f5408;
+  border-color:#e5bd6e;
+}
+.tizi-unassigned-struct-card{
+  border-color:#e8cd97!important;
+  background:linear-gradient(180deg,#fffdf8,#ffffff)!important;
+}
+.tizi-unassigned-struct-card .card-head h3{
+  color:#7a4a09;
+}
+.tizi-unassigned-head-acts{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.tizi-apply-split-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 12px;
+  font-size:12px;
+  font-weight:600;
+  border-radius:7px;
+  background:#b86b08!important;
+  border-color:#9e5a05!important;
+  color:#fff!important;
+  box-shadow:0 1px 2px rgba(138,79,8,.18);
+  transition:background .15s ease,transform .12s ease,opacity .15s ease;
+}
+.tizi-apply-split-btn:hover:not(:disabled){
+  background:#9d5a05!important;
+  border-color:#844b04!important;
+}
+.tizi-apply-split-btn:disabled{
+  opacity:.65;
+  cursor:not-allowed;
+}
+
+/* =========================================================================
+   #11 电气/光缆设备材料表：大类快捷筛选胶囊栏 + 单重自校异常徽标与溯源卡
+   ========================================================================= */
+.tizi-mat-cat-bar{
+  flex:1 0 100%;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  padding:5px 8px;
+  margin-top:2px;
+  border-radius:8px;
+  background:#f4f8f6;
+  border:1px solid #d9e6df;
+  font-size:11.5px;
+}
+.tizi-mat-cat-lbl{
+  font-size:11px;
+  font-weight:600;
+  color:#51645b;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.tizi-mat-cat-pills{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+.tizi-mat-cat-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:2.5px 9px;
+  border-radius:999px;
+  border:1px solid #cfdcd5;
+  background:#fff;
+  color:#31433b;
+  font-size:11.5px;
+  font-weight:500;
+  line-height:1.45;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:border-color .14s ease,background .14s ease,color .14s ease;
+}
+.tizi-mat-cat-pill:hover{
+  border-color:#24745b;
+  background:#eef7f3;
+  color:#174f3d;
+}
+.tizi-mat-cat-pill.active{
+  border-color:#24745b;
+  background:#24745b;
+  color:#fff;
+  font-weight:600;
+}
+.tizi-mat-cat-cnt{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:16px;
+  padding:0 4px;
+  border-radius:999px;
+  background:#ecf2ef;
+  color:#486055;
+  font-size:10px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-mat-cat-pill.active .tizi-mat-cat-cnt{
+  background:rgba(255,255,255,.22);
+  color:#fff;
+}
+.tizi-mat-cat-sep{
+  width:1px;
+  height:14px;
+  background:#d2dfd8;
+  margin:0 2px;
+  flex-shrink:0;
+}
+.tizi-mat-cat-pill.is-wt-warn{
+  border-color:#e7b973;
+  background:#fff8eb;
+  color:#994e06;
+  font-weight:600;
+}
+.tizi-mat-cat-pill.is-wt-warn .tizi-mat-cat-cnt{
+  background:#fde4be;
+  color:#8c4404;
+}
+.tizi-mat-cat-pill.is-wt-warn:hover{
+  border-color:#d27f18;
+  background:#ffefcf;
+  color:#7f3c02;
+}
+.tizi-mat-cat-pill.is-wt-warn.active{
+  border-color:#c93d33;
+  background:#c93d33;
+  color:#fff;
+}
+.tizi-mat-cat-pill.is-wt-warn.active .tizi-mat-cat-cnt{
+  background:rgba(255,255,255,.24);
+  color:#fff;
+}
+.tizi-mat-cat-hit{
+  margin-left:auto;
+  font-size:11px;
+  color:#586b62;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-mat-cat-hit b{
+  color:#1a5a44;
+}
+.tizi-mat-cat-reset{
+  font-size:11px;
+  color:#24745b;
+  white-space:nowrap;
+  padding:0 4px;
+}
+
+.tizi-unit-wt-warn-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:0 5px;
+  border-radius:4px;
+  font-size:10px;
+  font-weight:700;
+  line-height:1.5;
+  background:#fff0ec;
+  color:#b62b21;
+  border:1px solid #f0b1a8;
+  white-space:nowrap;
+  flex-shrink:0;
+  font-variant-numeric:tabular-nums;
+}
+tr.tizi-row-unit-wt-warn td{
+  background-image:linear-gradient(180deg,rgba(255,244,234,.35),rgba(255,244,234,.35));
+}
+td.tizi-td-unit-wt-warn{
+  box-shadow:inset 2px 0 0 #d95a38;
+}
+.tizi-unit-wt-card{
+  border-color:#d8e6df;
+  background:#f7fbf9;
+}
+.tizi-unit-wt-card.is-warn{
+  border-color:#efc0a8;
+  background:linear-gradient(180deg,#fff8f4,#ffffff);
+}
+.tizi-unit-wt-card.is-warn .tizi-prov-extra-tag{
+  color:#a82a20;
+}
+.tizi-unit-wt-jump-flt{
+  margin-left:auto;
+  font-size:11px;
+  color:#b62b21;
+  font-weight:600;
+  white-space:nowrap;
+}
+.tizi-collapse-empty-def-btn{
+  border-color:#c6d8e8;
+  background:#f4f8fc;
+  color:#23496d;
+  font-variant-numeric:tabular-nums;
+}
+.tizi-collapse-empty-def-btn:hover{
+  background:#e8f1fa;
+  border-color:#9ebcd8;
+}
+.tizi-collapse-empty-def-btn.active,
+.tizi-collapse-empty-def-btn[aria-pressed="true"]{
+  background:#1f5d8c;
+  border-color:#1f5d8c;
+  color:#fff;
+}
+
+/* 解析引擎健康徽标、MCP 服务抽屉与 Word 审计报告导出按钮 */
+.tizi-engine-badge{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:3px 10px;
+  border-radius:999px;
+  border:1px solid #cbd5e1;
+  background:#f8fafc;
+  color:#334155;
+  font-size:11.5px;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.tizi-engine-badge:hover{background:#eef6f2;border-color:#94b8a8;color:#154c39}
+.tizi-engine-badge.ok{border-color:#b7decb;background:#effaf4;color:#145840}
+.tizi-engine-badge.warn{border-color:#f0cf90;background:#fff9eb;color:#8f5507}
+.tizi-eng-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#64748b;
+  display:inline-block;
+}
+.tizi-engine-badge.ok .tizi-eng-dot{background:#1d8a5e}
+.tizi-engine-badge.warn .tizi-eng-dot{background:#d48c1c}
+.tizi-word-audit-btn{
+  border-color:#bfd6ec;
+  background:#f2f7fd;
+  color:#1d4e78;
+}
+.tizi-word-audit-btn:hover{background:#e4effa;border-color:#8cb6dd}
+
+/* ==========================================================================
+   WorkBuddy 风格：可折叠 技能 / MCP / 引擎 / 护栏 透明执行轨迹
+   ========================================================================== */
+.tizi-wb-cap-pills,.tizi-wb-step-pills{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  flex-shrink:0;
+  margin-left:4px;
+}
+.tizi-wb-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:1px 6px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:600;
+  line-height:1.45;
+  border:1px solid transparent;
+  white-space:nowrap;
+}
+.tizi-wb-pill.compact{padding:0 5px;font-size:10px}
+.tizi-wb-pill.is-skill,.tizi-wb-badge.is-skill,.tizi-wb-chip.is-skill{
+  background:#f3f0ff;color:#5b3fd6;border-color:#ddd6fe;
+}
+.tizi-wb-pill.is-mcp,.tizi-wb-badge.is-mcp,.tizi-wb-chip.is-mcp{
+  background:#eef6ff;color:#1d64b8;border-color:#cde1fa;
+}
+.tizi-wb-pill.is-engine,.tizi-wb-badge.is-engine,.tizi-wb-chip.is-engine{
+  background:#edf7f2;color:#1d6f56;border-color:#c7e3d6;
+}
+.tizi-wb-pill.is-guard,.tizi-wb-badge.is-guard,.tizi-wb-chip.is-guard{
+  background:#fff8eb;color:#a35b00;border-color:#f3d9a8;
+}
+.tizi-wb-sec-title{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+.tizi-v2-process-drawer.is-live{
+  border-top:1px dashed #e2ebe6;
+  border-bottom:0;
+  padding-top:8px;
+}
+.tizi-wb-list{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.tizi-wb-row{
+  border:1px solid #e6ece8;
+  border-radius:8px;
+  background:#fff;
+  transition:border-color .15s ease,background-color .15s ease;
+}
+.tizi-wb-row:hover{border-color:#cfdcd5}
+.tizi-wb-row[open]{border-color:#bfd4c9;background:#fcfefd}
+.tizi-wb-row-static{padding:6px 9px}
+.tizi-wb-row-trigger{
+  list-style:none;
+  cursor:pointer;
+  padding:6px 9px;
+  user-select:none;
+}
+.tizi-wb-row-trigger::-webkit-details-marker{display:none}
+.tizi-wb-row-head{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+  font-size:12px;
+  line-height:1.4;
+}
+.tizi-wb-caret{
+  display:inline-block;
+  font-size:10px;
+  color:#7c8c84;
+  transition:transform .14s ease;
+  flex-shrink:0;
+}
+.tizi-wb-row[open] > .tizi-wb-row-trigger .tizi-wb-caret,
+.tizi-wb-chat-box[open] > .tizi-wb-chat-head .tizi-wb-caret{
+  transform:rotate(90deg);
+  color:#24745b;
+}
+.tizi-wb-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:0 5px;
+  border-radius:4px;
+  border:1px solid transparent;
+  font-size:9.5px;
+  font-weight:700;
+  letter-spacing:.03em;
+  line-height:1.55;
+  flex-shrink:0;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.tizi-wb-title{
+  font-weight:600;
+  color:#1f2e27;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tizi-wb-code{
+  padding:0 5px;
+  border-radius:4px;
+  background:#f3f6f4;
+  color:#485b52;
+  font-size:10.5px;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  max-width:210px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.tizi-wb-spacer{flex:1;min-width:4px}
+.tizi-wb-dur{
+  font-size:10.5px;
+  color:#8a9790;
+  font-variant-numeric:tabular-nums;
+  flex-shrink:0;
+}
+.tizi-wb-st{
+  font-size:10.5px;
+  font-weight:600;
+  flex-shrink:0;
+}
+.tizi-wb-st.is-done{color:#1d8a5e}
+.tizi-wb-st.is-degraded{color:#b4690e}
+.tizi-wb-st.is-blocked{color:#c0392b}
+.tizi-wb-st.is-error{color:#c0392b}
+.tizi-wb-st.is-running{color:#24745b}
+.tizi-wb-row-sum{
+  margin-top:3px;
+  padding-left:16px;
+  font-size:11.5px;
+  color:#586760;
+  line-height:1.45;
+  word-break:break-word;
+}
+.tizi-wb-row-static .tizi-wb-row-sum{padding-left:0}
+.tizi-wb-detail{
+  margin:0 9px 7px 25px;
+  padding:7px 9px;
+  border-radius:6px;
+  background:#f6f9f7;
+  border:1px solid #e6eeea;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font-size:11px;
+  color:#384740;
+}
+.tizi-wb-kv{
+  display:grid;
+  grid-template-columns:56px minmax(0,1fr);
+  gap:6px;
+  align-items:start;
+  line-height:1.45;
+}
+.tizi-wb-kv > span{color:#77867f;font-weight:500}
+.tizi-wb-kv code{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:10.5px;
+  color:#2b3e35;
+  word-break:break-all;
+}
+.tizi-wb-detail-foot{
+  margin-top:2px;
+  padding-top:4px;
+  border-top:1px dashed #dde7e2;
+  display:flex;
+  justify-content:flex-end;
+}
+.tizi-wb-link{
+  border:0;
+  background:transparent;
+  padding:0;
+  color:#24745b;
+  font-size:11px;
+  font-weight:500;
+  cursor:pointer;
+}
+.tizi-wb-link:hover{text-decoration:underline;color:#15523e}
+
+/* 对话气泡顶部 WorkBuddy 折叠执行条 */
+.tizi-wb-chat-box{
+  margin:0 0 8px;
+  border:1px solid #e3ebe6;
+  border-radius:9px;
+  background:#f8fbf9;
+  overflow:hidden;
+}
+.tizi-wb-chat-box[open]{
+  background:#fcfefd;
+  border-color:#c8dcd1;
+}
+.tizi-wb-chat-head{
+  list-style:none;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  font-size:11.5px;
+  color:#35473e;
+  user-select:none;
+  flex-wrap:wrap;
+}
+.tizi-wb-chat-head::-webkit-details-marker{display:none}
+.tizi-wb-chat-head:hover{background:#eff6f2}
+.tizi-wb-chat-label{font-weight:600;color:#23362d;flex-shrink:0}
+.tizi-wb-chat-chips{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+.tizi-wb-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:1px 6px;
+  border-radius:999px;
+  border:1px solid transparent;
+  font-size:10.5px;
+  line-height:1.45;
+  max-width:220px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tizi-wb-chip b{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:9.5px;
+  font-weight:700;
+}
+.tizi-wb-chip.is-more{background:#eef2f0;color:#5b6a63;border-color:#d8e1dc}
+.tizi-wb-chat-toggle{color:#24745b;font-size:11px;font-weight:500;flex-shrink:0}
+.tizi-wb-chat-box[open] .tizi-wb-chat-toggle{opacity:.75}
+.tizi-wb-chat-body{
+  padding:6px 8px 8px;
+  border-top:1px solid #e7efea;
+  background:#f9fcfa;
+}
+
+/* 过程结果与证据沿用中栏进度卡、右侧表格和原图分屏。 */
+.tizi-sc-results { margin: 10px 0; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.tizi-sc-results summary, .tizi-wb-drawer-sec summary { cursor: pointer; }
+.tizi-sc-results details { padding: 5px 0; }
+.tizi-sc-results details details { padding-left: 12px; }
+.tizi-sc-results ul { margin: 4px 0; padding-left: 18px; max-height: 240px; overflow: auto; }
+.tizi-sc-results li { padding: 3px 0; }
+.tizi-sc-sheet-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 2px 14px; }
+.tizi-sc-result-row, .tizi-sc-audit { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tizi-sc-result-row { border-bottom: 1px solid #94a3b833; padding: 4px 0; }
+.tizi-sc-preview, .tizi-sc-audit { background: #fff6de; color: #794700; padding: 8px 12px; font-size: 12px; border-radius: 6px; }
+.tizi-sc-preview { margin-bottom: 6px; }
+.tizi-sc-response { font-size: 11px; opacity: .8; }
+.tizi-sc-step.paused .tizi-sc-step-icon { background: #d97706; }

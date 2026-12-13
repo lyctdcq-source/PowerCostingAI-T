@@ -214,3 +214,48 @@
 .ew-prep-pager select{max-width:230px;padding:4px 6px;border:1px solid #d9dee5;border-radius:5px;background:#fff;font:inherit;font-size:12.5px}
 .ew-wait{max-width:620px;margin:40px auto}
 .ew-wait p{color:#5f6b7a;line-height:1.7}
+/* 建构筑物三维建模（含地下）及二次开挖算量页 */
+.ew-struct-layout{grid-template-columns:342px minmax(0,1fr)}
+.ew-struct-scheme{padding:8px 10px;border:1px solid #d5e2f2;border-radius:8px;background:#f4f8fd;margin-bottom:8px}
+.ew-struct-list{max-height:245px;overflow-y:auto;border:1px solid #e5e9ee;border-radius:8px;background:#fafbfc;padding:4px;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin}
+.ew-struct-item{display:flex;align-items:flex-start;gap:7px;padding:6px 7px;border:1px solid transparent;border-radius:6px;background:#fff;cursor:pointer}
+.ew-struct-item:hover{background:#f2f6fb}
+.ew-struct-item.sel{border-color:#1f5fae;background:#edf4fc}
+.ew-struct-item input{margin-top:3px;flex:none}
+.ew-struct-item-body{flex:1;min-width:0}
+.ew-struct-item-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12.5px}
+.ew-struct-item-top b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ew-struct-item-top span{font-weight:600;color:#1f5fae;white-space:nowrap;font-size:12px}
+.ew-struct-info{width:315px}
+.ew-link-x{border:0;background:none;font-size:16px;line-height:1;color:#888;cursor:pointer;padding:0 3px}
+.ew-modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.52);display:flex;align-items:center;justify-content:center;z-index:110;padding:18px}
+.ew-modal-mask[hidden]{display:none}
+.ew-modal-card{width:min(1180px,95vw);height:min(800px,88vh);background:#fff;border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
+.ew-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #e5e9ee;background:#fafbfc}
+.ew-modal-body{flex:1;min-height:0;display:grid;grid-template-columns:390px minmax(0,1fr);overflow:hidden}
+.ew-modal-left{overflow-y:auto;padding:10px 12px;border-right:1px solid #e5e9ee;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.ew-pdf-group{border:1px solid #e6eaf0;border-radius:8px;padding:8px 10px;background:#fcfdfe}
+.ew-pdf-ghead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#1f5fae}
+.ew-pdf-ghead span{font-size:11.5px;color:#64748b}
+.ew-pdf-row{padding:5px 7px;border-radius:6px;border:1px solid #eef1f5;background:#fff;margin-top:4px;cursor:pointer}
+.ew-pdf-row:hover{background:#f3f7fc}
+.ew-pdf-row.on{border-color:#1f5fae;background:#eaf2fd}
+.ew-modal-right{display:flex;flex-direction:column;min-height:0;background:#eef1f5}
+.ew-modal-pbar{padding:8px 12px;background:#fff;border-bottom:1px solid #e5e9ee;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}
+.ew-modal-pstage{flex:1;min-height:0;overflow:auto;display:flex;padding:12px}
+.ew-modal-pstage img{max-width:100%;height:auto;margin:auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+.ew-struct-edit-btn{border:1px solid #d5dde7;background:#fff;border-radius:4px;padding:1px 6px;font-size:11px;color:#475569;cursor:pointer;flex:none}
+.ew-struct-edit-btn:hover{border-color:#1f5fae;color:#1f5fae;background:#eff6ff}
+.ew-badge-core,.ew-badge-aux{display:inline-block;font-size:10.5px;padding:1px 5px;border-radius:4px;margin-right:4px;font-weight:600}
+.ew-badge-core{background:#dbeafe;color:#1d4ed8}
+.ew-badge-aux{background:#f1f5f9;color:#64748b}
+.ew-edit-card{width:min(1240px,96vw);height:min(820px,90vh)}
+.ew-edit-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid #e5e9ee;background:#f8fafc;flex-wrap:wrap;font-size:12.5px}
+.ew-edit-wrap{flex:1;min-height:0;overflow:auto;padding:10px 14px}
+.ew-edit-table{width:100%;border-collapse:collapse;font-size:12px}
+.ew-edit-table th{position:sticky;top:0;background:#f1f5f9;color:#334155;font-weight:600;text-align:left;padding:7px 6px;border-bottom:1px solid #cbd5e1;z-index:2;white-space:nowrap}
+.ew-edit-table td{padding:6px 5px;border-bottom:1px solid #eef2f6;vertical-align:middle}
+.ew-edit-table tr.hl{background:#eff6ff}
+.ew-edit-table input[type="text"],.ew-edit-table input[type="number"],.ew-edit-table select{padding:4px 6px;border:1px solid #cbd5e1;border-radius:5px;font:inherit;font-size:12px;background:#fff}
+.ew-edit-table input[type="number"]{width:58px;text-align:right}
+.ew-edit-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #e5e9ee;background:#fafbfc}

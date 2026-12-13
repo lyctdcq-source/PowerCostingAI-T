@@ -50,16 +50,20 @@ function renderConversation(){
  const bottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<90,oldTop=chat.scrollTop;
  for(const r of state.executions||[]){if(conversationStatuses.get(r.id)==='running'&&r.status!=='running')conversationOpened.delete(r.id);conversationStatuses.set(r.id,r.status);}
  const groups=conversationGroups(state.messages||[],state.executions||[]);
+ const drafts=skillFormDrafts(chat);
  chat.innerHTML=groups.map(g=>{
   const user=g.messages[0]?.role==='user';
   if(user)return `<div class="message user-message">${g.messages[0].refs?.length?`<div class="message-refs">${g.messages[0].refs.map(l=>`<span class="ref-chip"><span>${esc(l)}</span></span>`).join('')}</div>`:''}<div class="content">${esc(g.messages[0].text)}</div></div>`;
   const active=g.record?.status==='running',hasProcess=Boolean(g.record||g.legacy);
   const final=active?null:g.messages.at(-1);
-  const steps=[...(hasProcess?(active?g.messages:g.messages.slice(0,-1)):[]),...(g.record?.steps||[])];
+  // 技能卡片不进执行过程，单独显示在本轮回答上方
+  const cards=g.messages.filter(m=>m.skill&&m!==final);
+  const steps=[...(hasProcess?(active?g.messages:g.messages.slice(0,-1)):[]).filter(m=>!m.skill),...(g.record?.steps||[])];
   const label=active?'正在处理…':g.record?`用时 ${elapsedLabel(g.record.elapsed_seconds||0)}${g.record.status==='failed'?' · 未完成':g.record.status==='paused'?' · 已暂停':''}`:'查看执行过程';
-  return `<article class="message assistant-turn" data-turn="${esc(g.id)}">${hasProcess?`<button class="process-toggle ${active?'processing':''}" type="button" data-process="${esc(g.id)}" aria-expanded="${conversationOpened.has(g.id)}">${label}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>${toolTrailHTML(steps)}<div aria-hidden="${!conversationOpened.has(g.id)}" class="process-panel ${conversationOpened.has(g.id)?'expanded':''}" ${conversationOpened.has(g.id)?'':'inert'}><div><div class="process-steps">${steps.length?steps.map(processStepHTML).join(''):'<p>正在等待本步骤执行结果。</p>'}${typeof executionExcelHTML==='function'?executionExcelHTML(g):''}</div></div></div>`:''}${approvalCardHTML(g)}${final?`<div class="content final-answer">${final.mode?`<span class="answer-mode">${{result:'结果追问',project:'项目问答',knowledge:'知识问答',earthwork:'土石方算量',agent:'对话',edit:'结果修改',document:'文档'}[final.mode]||''}</span>`:''}${answerHTML(final)}${editCardsHTML(final)}${typeof filesHTML==='function'?filesHTML(final):''}</div><div class="answer-time">${esc(final.time)}</div>`:''}</article>`;
+  return `<article class="message assistant-turn" data-turn="${esc(g.id)}">${cards.map(skillCardHTML).join('')}${hasProcess&&(steps.length||active&&!cards.length)?`<button class="process-toggle ${active?'processing':''}" type="button" data-process="${esc(g.id)}" aria-expanded="${conversationOpened.has(g.id)}">${label}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>${toolTrailHTML(steps)}<div aria-hidden="${!conversationOpened.has(g.id)}" class="process-panel ${conversationOpened.has(g.id)?'expanded':''}" ${conversationOpened.has(g.id)?'':'inert'}><div><div class="process-steps">${steps.length?steps.map(processStepHTML).join(''):'<p>正在等待本步骤执行结果。</p>'}${typeof executionExcelHTML==='function'?executionExcelHTML(g):''}</div></div></div>`:''}${approvalCardHTML(g)}${final?.skill?skillCardHTML(final):final?`<div class="content final-answer">${final.mode?`<span class="answer-mode">${{result:'结果追问',project:'项目问答',knowledge:'知识问答',earthwork:'土石方算量',skill:'技能',agent:'对话',edit:'结果修改',document:'文档'}[final.mode]||''}</span>`:''}${answerHTML(final)}${editCardsHTML(final)}${typeof filesHTML==='function'?filesHTML(final):''}</div><div class="answer-time">${esc(final.time)}</div>`:''}</article>`;
  }).join('');
  conversationSignature=signature;
+ restoreSkillForms(chat,drafts);afterSkillCards();
  chat.querySelectorAll('[data-process]').forEach(button=>button.onclick=()=>{
   const id=button.dataset.process,open=!conversationOpened.has(id);if(open)conversationOpened.add(id);else conversationOpened.delete(id);
   button.setAttribute('aria-expanded',String(open));const panel=button.nextElementSibling;panel.classList.toggle('expanded',open);panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));
@@ -189,10 +193,59 @@ renderCanvas=function(){
 const originalSwitchView=switchView;
 switchView=function(v){originalSwitchView(v);if(v==='knowledge'){$('viewTitle').textContent='电力知识库';$('canvasTitle').textContent='知识、出处与引用'}};
 const originalOpenSettings=openSettings;
-openSettings=function(){originalOpenSettings();const c=state.vision_config||{};$('visionUrl').value=c.base_url||'';$('visionModel').value=c.model||'qwen3.8-max';$('visionKey').value='';$('visionStatus').textContent=c.has_key?'已配置密钥（仅本次运行）':'尚未配置视觉密钥'};
+function ensureVisionReuseControl(){
+  let chk=$('visionReuseMultimodalInput');
+  if(chk)return chk;
+  const statusEl=$('visionStatus');
+  if(!statusEl||!statusEl.parentElement)return null;
+  const wrap=document.createElement('label');
+  wrap.id='visionReuseMultimodalWrap';
+  wrap.style.cssText='display:flex;align-items:flex-start;gap:6px;margin:6px 0 8px;font-size:12.5px;line-height:1.45';
+  chk=document.createElement('input');
+  chk.type='checkbox';
+  chk.id='visionReuseMultimodalInput';
+  chk.style.cssText='width:auto;margin:2px 0 0;flex-shrink:0';
+  const txt=document.createElement('span');
+  txt.textContent='当前对话模型为原生多模态模型（如 deepseek-flash / qwen3.8-max / kimi-k3 / gpt-4o / gemini）且未单独配置视觉接口时，自动复用其视觉通道用于图纸 VLM 识别';
+  wrap.append(chk,txt);
+  statusEl.after(wrap);
+  return chk;
+}
+openSettings=function(){
+  originalOpenSettings();
+  const c=state.vision_config||{};
+  $('visionUrl').value=c.base_url||'';
+  $('visionModel').value=c.model||'qwen3.8-max';
+  $('visionKey').value='';
+  const chk=ensureVisionReuseControl();
+  if(chk)chk.checked=c.reuse_active_multimodal!==false;
+  const statusEl=$('visionStatus');
+  if(statusEl){
+    if(c.has_key&&c.base_url){
+      statusEl.textContent='已配置独立视觉密钥（仅本次运行），将优先使用下方独立视觉服务';
+    }else if(c.active_multimodal_ready){
+      const eff=c.effective_vision_model||state?.config?.model||'当前多模态模型';
+      statusEl.textContent=`已自动复用当前多模态对话模型（${eff}）作为提资视觉通道；如需单独指定视觉服务可在下方填写`;
+    }else{
+      statusEl.textContent='尚未配置独立视觉密钥（若当前对话模型支持原生多模态，保持下方复用开关勾选即可直接使用 VLM 通道）';
+    }
+  }
+};
 saveSettings=async function(e){e.preventDefault();try{
-  await api('config',{mode:'online',base_url:$('urlInput').value,model:$('modelInput').value,api_key:$('keyInput').value,batch:Number($('batchInput').value),web_search:$('webSearchInput').checked});
-  await api('vision/config',{base_url:$('visionUrl').value,model:$('visionModel').value,api_key:$('visionKey').value});
+  const prevVis=state.vision_config||{};
+  const reuseChk=$('visionReuseMultimodalInput');
+  const reuseActive=reuseChk?Boolean(reuseChk.checked):(prevVis.reuse_active_multimodal!==false);
+  await api('config',{mode:'online',base_url:$('urlInput').value,model:$('modelInput').value,api_key:$('keyInput').value,batch:Number($('batchInput').value),web_search:$('webSearchInput').checked,reuse_active_multimodal:reuseActive});
+  const vUrl=String($('visionUrl')?.value||'').trim();
+  const vModel=String($('visionModel')?.value||'').trim();
+  const vKey=String($('visionKey')?.value||'');
+  const prevUrl=String(prevVis.base_url||'').trim();
+  const prevModel=String(prevVis.model||'qwen3.8-max').trim();
+  const hasVisionInput=Boolean(vUrl||vKey);
+  const visionChanged=(vUrl!==prevUrl)||Boolean(vKey)||(hasVisionInput&&vModel!==prevModel)||(Boolean(prevVis.has_key)&&vModel!==prevModel);
+  if(visionChanged){
+    await api('vision/config',{base_url:vUrl,model:vModel,api_key:vKey,reuse_active_multimodal:reuseActive});
+  }
   $('keyInput').value='';$('visionKey').value='';closeDialog('settingsDialog');
 }catch(err){toast(err.message)}};
 

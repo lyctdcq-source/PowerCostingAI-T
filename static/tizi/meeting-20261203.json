@@ -1,0 +1,898 @@
+[
+  {
+    "attribute": "basic.source_pool",
+    "sheet": "基本信息",
+    "target": null,
+    "label": "基本信息总体资料",
+    "section": "3.1",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": null
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": null
+      }
+    ],
+    "source_policy": "unranked",
+    "intent": "按线路名称核对清册和设计总说明书。具体字段依已确认口径启用。",
+    "grain": "line",
+    "mode": "document_pool",
+    "status": "table_level",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.human_haul_km",
+    "sheet": "基本信息",
+    "target": "J4",
+    "label": "人力运距",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "查本线路由卸料点到施工现场的人力搬运距离。排除汽车运距和未注明方式的小运。原单位换算为 km。同线路清册缺项时才查说明书。",
+    "grain": "line",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.vehicle_haul_km",
+    "sheet": "基本信息",
+    "target": "K4",
+    "label": "汽车运距",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "查本线路明确标注为汽车运输的运距，排除人力搬运。原单位换算为 km。同线路清册缺项时查说明书。",
+    "grain": "line",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain_use",
+    "sheet": "基本信息",
+    "target": "L4,L8,L12",
+    "label": "地形用途",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "固定母版",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "保持架线地形、运输地形、杆塔地形三个区块标签。",
+    "grain": "line",
+    "mode": "template_default",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain.hill",
+    "sheet": "基本信息",
+    "target": "M4,M8,M12",
+    "label": "丘陵",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "按本线路和架线、运输、杆塔三个用途分别查丘陵百分比。清册缺项时查同线说明书，保持一致统计口径。",
+    "grain": "line_terrain_use",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain.marsh",
+    "sheet": "基本信息",
+    "target": "N4,N8,N12",
+    "label": "泥沼",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "按本线路和架线、运输、杆塔三个用途分别查泥沼百分比。清册缺项时查同线说明书，保持一致统计口径。",
+    "grain": "line_terrain_use",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain.mountain",
+    "sheet": "基本信息",
+    "target": "O4,O8,O12",
+    "label": "一般山地",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "按本线路和架线、运输、杆塔三个用途分别查一般山地百分比。清册缺项时查同线说明书，保持一致统计口径。",
+    "grain": "line_terrain_use",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain.water_network",
+    "sheet": "基本信息",
+    "target": "P4,P8,P12",
+    "label": "河网",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "按本线路和架线、运输、杆塔三个用途分别查河网百分比。清册缺项时查同线说明书，保持一致统计口径。",
+    "grain": "line_terrain_use",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain.high_mountain",
+    "sheet": "基本信息",
+    "target": "Q4,Q8,Q12",
+    "label": "高山大岭",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "按本线路和架线、运输、杆塔三个用途分别查高山大岭百分比。清册缺项时查同线说明书，保持一致统计口径。",
+    "grain": "line_terrain_use",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain.ridge",
+    "sheet": "基本信息",
+    "target": "R4,R8,R12",
+    "label": "峻岭",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "按本线路和架线、运输、杆塔三个用途分别查峻岭百分比。清册缺项时查同线说明书，保持一致统计口径。",
+    "grain": "line_terrain_use",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.terrain.desert",
+    "sheet": "基本信息",
+    "target": "S4,S8,S12",
+    "label": "沙漠",
+    "section": "3.2",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "施工图设计说明书",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "按本线路和架线、运输、杆塔三个用途分别查沙漠百分比。清册缺项时查同线说明书，保持一致统计口径。",
+    "grain": "line_terrain_use",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.conductor_bundle_count",
+    "sheet": "基本信息",
+    "target": "X",
+    "label": "导线分裂数",
+    "section": "3.3",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "≥220kV 线路从材料清册编制说明读取导线分裂前缀（如 2× 表示二分裂），对齐母版枚举；<220kV 不填。",
+    "grain": "line",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "电压等级 ≥ 220kV",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.line_type",
+    "sheet": "基本信息",
+    "target": "Z:AB",
+    "label": "线路类型（气象与高程）",
+    "section": "3.4",
+    "sources": [
+      {
+        "role": "施工图设计说明书",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从设计总说明书读取冰区（mm）、基本风速（m/s）与平均海拔高程（m），落位母版第二处线路类型分组下 Z:AB 列。",
+    "grain": "line",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.generator_transfer",
+    "sheet": "基本信息",
+    "target": "CS:CU",
+    "label": "发电机转供",
+    "section": "3.5",
+    "sources": [
+      {
+        "role": "线路停电及转供电报告",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "有转供事项时读取本线路转供报告，区分发电车和柴油发电机。仅写明确对应的数量、单位与价格。",
+    "grain": "line_transfer_item",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "本线路存在发电机转供事项",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.identity",
+    "sheet": "杆塔明细表",
+    "target": "A:C",
+    "label": "线路段、塔号及型号",
+    "section": "4.1–4.2",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从塔位明细逐基查找本线路段的真实塔号与同一行的完整塔型。名称用型号，排除例示行、汇总、小计。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.count",
+    "sheet": "杆塔明细表",
+    "target": "D",
+    "label": "基数",
+    "section": "4.3",
+    "sources": [
+      {
+        "role": "同线路有效塔基清单",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "每基确认的有效物理塔位填 1。",
+    "grain": "tower",
+    "mode": "constant",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.angle_deg",
+    "sheet": "杆塔明细表",
+    "target": "E",
+    "label": "线路转角度数",
+    "section": "4.1、4.4",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "在同塔位对应列查转角，保留原角度表示和方向。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "J 类耐张塔适用，Z 类直线塔为空，型号无法判断则待核。",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.full_height_m",
+    "sheet": "杆塔明细表",
+    "target": "F",
+    "label": "杆塔全高",
+    "section": "4.5",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "杆塔预览图",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "优先查本线路同型号与配置的清册全高，缺项时查匹配的杆塔预览图，单位 m。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": "呼称高加塔头高的推导公式待签认。"
+  },
+  {
+    "attribute": "tower.full_weight_t",
+    "sheet": "杆塔明细表",
+    "target": "G",
+    "label": "杆塔全重",
+    "section": "4.5",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      },
+      {
+        "role": "杆塔一览图",
+        "priority": 20
+      }
+    ],
+    "source_policy": "fallback",
+    "intent": "优先查本线路清册，缺项时查同型号、同呼高和配置的杆塔一览图，换算为 t。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.front_root_span_m",
+    "sheet": "杆塔明细表",
+    "target": "I",
+    "label": "基础正面根开",
+    "section": "4.6–4.7",
+    "sources": [
+      {
+        "role": "杆塔型号对应图",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "用完整塔型与图号匹配图纸，读取正面根开尺寸。毫米除以 1000 转米。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.anchor_bolt_kg",
+    "sheet": "杆塔明细表",
+    "target": "H",
+    "label": "每基地脚螺栓重量",
+    "section": "4.8",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": null
+      },
+      {
+        "role": "同线路有效塔基清单",
+        "priority": null
+      }
+    ],
+    "source_policy": "joint_inputs",
+    "intent": "材料清册中经核实的全线路总重换算 kg，再除以同线路所有有效塔的总基数。",
+    "grain": "tower",
+    "mode": "aggregate",
+    "status": "confirmed",
+    "condition": "全线分子分母须同口径且分母大于零。",
+    "dependencies": [
+      "tower.count"
+    ],
+    "pending": "只有角钢塔小计时须核实是否覆盖全线。"
+  },
+  {
+    "attribute": "tower.uneven_legs",
+    "sheet": "杆塔明细表",
+    "target": "J",
+    "label": "是否高低腿",
+    "section": "4.9",
+    "sources": [
+      {
+        "role": "杆塔及基础配置明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "同塔位对照结构配置接腿型号短横线后的数字。适用腿后缀数值不同表示高低腿。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": "缺腿、后缀不明或非四腿结构须复核。"
+  },
+  {
+    "attribute": "tower.ground_model",
+    "sheet": "杆塔明细表",
+    "target": "K",
+    "label": "接地装置型号",
+    "section": "4.10",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "直接读本塔电气塔位明细中的完整接地型号，保留后缀。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.ground_depth_m",
+    "sheet": "杆塔明细表",
+    "target": "M",
+    "label": "接地装置埋深",
+    "section": "4.10",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "读取本塔电气塔位明细中埋深原值，换算为米。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.ground_length_m",
+    "sheet": "杆塔明细表",
+    "target": "L",
+    "label": "接地装置长度",
+    "section": "4.11",
+    "sources": [
+      {
+        "role": "防雷接地装置图",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "以完整接地型号及适用图册版次查长度，换算为米。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.ground_model"
+    ],
+    "pending": "接地装置图册名称与清单存在歧义，登记前核实实际图号。"
+  },
+  {
+    "attribute": "tower.ground_galvanized_t",
+    "sheet": "杆塔明细表",
+    "target": "N",
+    "label": "镀锌接地材料重量",
+    "section": "4.12",
+    "sources": [
+      {
+        "role": "防雷接地装置图",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "以同一完整接地型号查常规接地镀锌材料重量，换算为吨。",
+    "grain": "tower",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.ground_model"
+    ],
+    "pending": "图册名称核实沿用 4.11。"
+  },
+  {
+    "attribute": "tower.crossing.obstacle",
+    "sheet": "杆塔明细表",
+    "target": "O",
+    "label": "障碍物种类",
+    "section": "4.13–4.14",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从电气塔位明细的跨越内容与跨越方式识别每个跨越子项的障碍物种类，保留子项身份与原文。",
+    "grain": "crossing",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "塔位存在跨越",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.crossing.voltage",
+    "sheet": "杆塔明细表",
+    "target": "P",
+    "label": "障碍物电压等级",
+    "section": "4.13–4.14",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从电气塔位明细的跨越内容与跨越方式识别每个跨越子项的障碍物电压等级，保留子项身份与原文。",
+    "grain": "crossing",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "跨越障碍物为电力线",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.crossing.circuit",
+    "sheet": "杆塔明细表",
+    "target": "Q",
+    "label": "障碍物回路类型",
+    "section": "4.13–4.14",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从电气塔位明细的跨越内容与跨越方式识别每个跨越子项的障碍物回路类型，保留子项身份与原文。",
+    "grain": "crossing",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "跨越障碍物为电力线",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.crossing.method",
+    "sheet": "杆塔明细表",
+    "target": "R",
+    "label": "跨越方式",
+    "section": "4.13–4.14",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从电气塔位明细的跨越内容与跨越方式识别每个跨越子项的跨越方式，保留子项身份与原文。",
+    "grain": "crossing",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "普通→脚手架普通跨越，带电→脚手架带电跨越，封网→无跨越架索道封网式跨越，钻/穿→穿越电力线",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.crossing.count",
+    "sheet": "杆塔明细表",
+    "target": "S",
+    "label": "跨越数量（处）",
+    "section": "4.13–4.14",
+    "sources": [
+      {
+        "role": "电气部分杆塔明细表",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从电气塔位明细的跨越内容与跨越方式识别每个跨越子项的跨越数量（处），保留子项身份与原文。",
+    "grain": "crossing",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "按当条跨越子项计量",
+    "dependencies": [
+      "tower.identity"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.monitor.type",
+    "sheet": "杆塔明细表",
+    "target": "BC",
+    "label": "在线监测装置类型",
+    "section": "4.15–4.16",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "从本线路清册设备表查装置类型，按线路输出，无须关联具体杆塔。",
+    "grain": "line_device",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.monitor.qty",
+    "sheet": "杆塔明细表",
+    "target": "BD",
+    "label": "在线监测装置数量",
+    "section": "4.15–4.17",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "读取本线路相应设备数量，按设备条目取数，无须关联具体杆塔。",
+    "grain": "line_device",
+    "mode": "ai_interpret",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.monitor.component_type",
+    "sheet": "杆塔明细表",
+    "target": "BE",
+    "label": "安装组件类型",
+    "section": "4.17",
+    "sources": [
+      {
+        "role": "固定母版",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "使用母版默认组件类型。",
+    "grain": "line_device",
+    "mode": "template_default",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.monitor.component_qty",
+    "sheet": "杆塔明细表",
+    "target": "BF",
+    "label": "安装组件数量",
+    "section": "4.17",
+    "sources": [
+      {
+        "role": "线路设备材料清册",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "保留母版默认安装组件类型，组件数量为全部在线监测装置数量之和（=SUM(BD)）。",
+    "grain": "line_device",
+    "mode": "aggregate",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [
+      "tower.monitor.qty"
+    ],
+    "pending": ""
+  },
+  {
+    "attribute": "basic.unlisted",
+    "sheet": "基本信息",
+    "target": null,
+    "label": "未逐条说明的属性",
+    "section": "一、4",
+    "sources": [
+      {
+        "role": "固定母版",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "沿用固定母版默认策略。",
+    "grain": "line",
+    "mode": "template_default",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "tower.unlisted",
+    "sheet": "杆塔明细表",
+    "target": null,
+    "label": "未逐条说明的属性",
+    "section": "一、4",
+    "sources": [
+      {
+        "role": "固定母版",
+        "priority": 10
+      }
+    ],
+    "source_policy": "direct",
+    "intent": "沿用固定母版默认策略。",
+    "grain": "tower",
+    "mode": "template_default",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "foundation.library",
+    "sheet": "基础库",
+    "target": null,
+    "label": "基础库",
+    "section": "五",
+    "sources": [],
+    "source_policy": "direct",
+    "intent": "找不到时可保持空缺。",
+    "grain": "line",
+    "mode": "optional",
+    "status": "table_level",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  },
+  {
+    "attribute": "foundation.detail",
+    "sheet": "基础明细表",
+    "target": null,
+    "label": "基础明细表",
+    "section": "六",
+    "sources": [
+      {
+        "role": "杆塔及基础配置明细表",
+        "priority": null
+      }
+    ],
+    "source_policy": "unranked",
+    "intent": "取杆塔及基础配置明细表 A~D 腿基础型号，剥离括号内最小埋深值（如 WK1490(8.5)→WK1490）。",
+    "grain": "line",
+    "mode": "document_pool",
+    "status": "confirmed",
+    "condition": "",
+    "dependencies": [],
+    "pending": ""
+  }
+]

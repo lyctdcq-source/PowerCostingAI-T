@@ -124,14 +124,15 @@ class ConsentAndEditTests(unittest.TestCase):
         app.price_review()
         result = app.STATE['price_results'][0]
         self.assertAlmostEqual(result['delta'], 20)
-        self.assertIn('参考比较', result['reason'])
+        self.assertIn('按现价水平比较', result['reason'])
         self.assertTrue(any(h['label'] == '价格评审完成' for h in app.STATE['history']))
         app.STATE['rows'] = app.pair_rows(app.STATE['dataset']['sources'], app.STATE['dataset']['targets'], {'1': '1'})
         path = app.DATA / 'out.xlsx'
         app.write_results_xlsx(copy.deepcopy(app.STATE), path)
         book = openpyxl.load_workbook(path)
         self.assertEqual(book.sheetnames, ['结论汇总', '数量评审明细', '价格评审', '造价清洗数据', '清册清洗数据'])
-        self.assertEqual(book['价格评审']['H2'].value, 20)
+        self.assertEqual(book['价格评审']['L1'].value, '偏差率(%)')
+        self.assertEqual(book['价格评审']['L2'].value, 20)
 
 
 if __name__ == '__main__':

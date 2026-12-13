@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+from unittest.mock import patch
 
 import openpyxl
 
@@ -145,6 +146,44 @@ class TiziJobAndApiTests(unittest.TestCase):
         code, data, _ = self.client.post_json("/api/tizi/open", {"folder": str(self.fixture_dir)}, include_demo=False)
         self.assertEqual(code, 400)
         self.assertIn("仅允许工作台本地请求", data["error"])
+
+    def test_chat_uses_shared_model_and_binds_only_confirmed_user_directory(self):
+        from tizi.harness.gateway import VlmGateway
+
+        prompts = []
+
+        def model(gateway, **kwargs):
+            self.assertEqual(gateway.llm_model, "shared-chat-test")
+            prompts.append(kwargs["user_prompt"])
+            if "把这套图里的量提出来" in kwargs["user_prompt"]:
+                return {"action": "start"}, {}
+            if "不要" in kwargs["user_prompt"]:
+                return {"action": "bind_folder", "folder": str(self.tmp_root)}, {}
+            return {"action": "choose_folder"}, {}
+
+        with patch.dict(app.CONFIG, {"model": "shared-chat-test", "base_url": "https://example.invalid/v1",
+                                     "api_key": "test-only"}), patch.dict(os.environ, {"TIZI_LLM_MODE": "llm_hybrid"}), \
+                patch.object(VlmGateway, "call_text_json", autospec=True, side_effect=model):
+            code, result, _ = self.client.post_json("/api/tizi/chat", {"text": "先让我挑一套施工图"})
+            self.assertEqual((code, result["intent"], result["planned_by"]), (200, "choose_folder", "model"))
+            code, result, _ = self.client.post_json(
+                "/api/tizi/chat", {"text": f'打开图纸目录 "{self.fixture_dir}"'},
+            )
+            self.assertEqual((code, result["intent"]), (200, "bind_folder"))
+            self.assertEqual(result["tizi"]["folder"], str(self.fixture_dir))
+            sid = app.STATE["session_id"]
+
+            other = self.tmp_root / "第二套图纸"
+            other.mkdir()
+            code, result, _ = self.client.post_json("/api/tizi/chat", {"text": f'不要切换到 "{other}"'})
+            self.assertEqual((code, result["intent"]), (200, "reply"))
+            self.assertEqual(app.STATE["session_id"], sid)
+            self.assertNotIn(str(other), prompts[-1])
+
+            with patch.object(app.tizi_job(sid), "run_harness_graph", return_value={"run_id": "test-start"}) as start:
+                code, result, _ = self.client.post_json("/api/tizi/chat", {"text": "把这套图里的量提出来"})
+            self.assertEqual((code, result["intent"], result["planned_by"]), (200, "start_harness", "model"))
+            self.assertTrue(start.call_args.kwargs["hitl_required"])
 
     def test_path_traversal_rejected(self):
         """越权路径（.. / 绝对路径 / 下载逃逸）一律拒绝返回 403。"""

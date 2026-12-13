@@ -162,7 +162,8 @@ class Iter2MaterialBookTests(unittest.TestCase):
         self.assertEqual(priced[0]["status"], "pending")
 
         # 4) 验证标准导入版 .xlsx 三张材料表原位回填准确
-        code, std_bytes, _ = self.client.request("GET", "/api/tizi/export?mode=standard")
+        self.assertEqual(self.client.post_json("/api/tizi/export", {"mode": "draft"})[0], 200)
+        code, std_bytes, _ = self.client.request("GET", "/api/tizi/download?file=tizi_draft.xlsx")
         self.assertEqual(code, 200)
         wb = openpyxl.load_workbook(io.BytesIO(std_bytes), data_only=False)
         ws_s = wb["结构设备材料表"]
